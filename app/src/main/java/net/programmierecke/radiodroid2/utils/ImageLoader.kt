@@ -1,0 +1,188 @@
+package net.programmierecke.radiodroid2.utils
+
+import android.content.Context
+import android.graphics.Bitmap
+import android.graphics.drawable.Drawable
+import android.util.TypedValue
+import android.widget.ImageView
+import com.bumptech.glide.Glide
+import com.bumptech.glide.load.engine.DiskCacheStrategy
+import com.bumptech.glide.load.resource.bitmap.CenterCrop
+import com.bumptech.glide.load.resource.bitmap.CircleCrop
+import com.bumptech.glide.load.resource.bitmap.RoundedCorners
+import com.bumptech.glide.request.RequestOptions
+import com.bumptech.glide.request.target.CustomTarget
+import com.bumptech.glide.request.transition.Transition
+import net.programmierecke.radiodroid2.R
+import net.programmierecke.radiodroid2.Utils
+
+/**
+ * Utility class for loading images using Glide.
+ * Replaces the deprecated Picasso implementation.
+ */
+object ImageLoader {
+
+    /**
+     * Interface for bitmap loading callbacks.
+     */
+    interface BitmapTarget {
+        fun onBitmapLoaded(bitmap: Bitmap)
+        fun onBitmapFailed(errorDrawable: Drawable?)
+        fun onPrepareLoad(placeHolderDrawable: Drawable?)
+    }
+
+    /**
+     * Load image into ImageView with standard options.
+     */
+    @JvmStatic
+    fun loadImage(context: Context, url: String?, imageView: ImageView) {
+        Glide.with(context)
+            .load(url)
+            .apply(
+                RequestOptions()
+                    .error(R.drawable.ic_launcher)
+                    .transform(CenterCrop())
+            )
+            .into(imageView)
+    }
+
+    /**
+     * Load image into ImageView bypassing cache (for forced refresh).
+     */
+    @JvmStatic
+    fun loadImageFresh(context: Context, url: String?, imageView: ImageView) {
+        Glide.with(context)
+            .load(url)
+            .apply(
+                RequestOptions()
+                    .error(R.drawable.ic_launcher)
+                    .transform(CenterCrop())
+                    .diskCacheStrategy(DiskCacheStrategy.NONE)
+                    .skipMemoryCache(true)
+            )
+            .into(imageView)
+    }
+
+    /**
+     * Load image into ImageView with transformations for radio station icons.
+     */
+    @JvmStatic
+    fun loadStationIcon(context: Context, url: String?, imageView: ImageView) {
+        var options = RequestOptions()
+            .error(R.drawable.ic_launcher)
+            .transform(CenterCrop())
+
+        options = if (Utils.useCircularIcons(context)) {
+            options.transform(CircleCrop())
+        } else {
+            options.transform(RoundedCorners(12))
+        }
+
+        Glide.with(context)
+            .load(url)
+            .apply(options)
+            .into(imageView)
+    }
+
+    /**
+     * Load image with specific size and transformations for media browser.
+     */
+    @JvmStatic
+    fun loadStationIconForBrowser(
+        context: Context,
+        url: String?,
+        size: Int,
+        useCircular: Boolean,
+        target: BitmapTarget
+    ) {
+        var options = RequestOptions()
+            .error(R.drawable.ic_launcher)
+            .override(size, size)
+
+        options = if (useCircular) {
+            options.transform(CenterCrop(), CircleCrop())
+        } else {
+            options.transform(CenterCrop(), RoundedCorners(12))
+        }
+
+        Glide.with(context)
+            .asBitmap()
+            .load(url)
+            .apply(options)
+            .into(object : CustomTarget<Bitmap>() {
+                override fun onResourceReady(
+                    resource: Bitmap,
+                    transition: Transition<in Bitmap>?
+                ) {
+                    target.onBitmapLoaded(resource)
+                }
+
+                override fun onLoadFailed(errorDrawable: Drawable?) {
+                    target.onBitmapFailed(errorDrawable)
+                }
+
+                override fun onLoadCleared(placeholder: Drawable?) {
+                    target.onPrepareLoad(placeholder)
+                }
+            })
+    }
+
+    /**
+     * Cancel image loading for a specific ImageView.
+     */
+    @JvmStatic
+    fun cancelRequest(context: Context, imageView: ImageView) {
+        Glide.with(context).clear(imageView)
+    }
+
+    /**
+     * Cancel image loading for a specific target.
+     */
+    @JvmStatic
+    fun cancelRequest(context: Context, target: CustomTarget<*>) {
+        Glide.with(context).clear(target)
+    }
+
+    /**
+     * Load station icon with offline-first strategy and fallback.
+     * Mimics Picasso's NetworkPolicy.OFFLINE behavior.
+     */
+    @JvmStatic
+    fun loadStationIconOfflineFirst(
+        context: Context,
+        url: String?,
+        imageView: ImageView,
+        placeholder: Drawable?
+    ) {
+        val px = TypedValue.applyDimension(
+            TypedValue.COMPLEX_UNIT_DIP,
+            70f,
+            context.resources.displayMetrics
+        ).toInt()
+
+        val offlineOptions = RequestOptions()
+            .placeholder(placeholder)
+            .override(px, px) // Force square aspect ratio
+            .transform(CenterCrop())
+            .diskCacheStrategy(DiskCacheStrategy.DATA)
+            .onlyRetrieveFromCache(true)
+
+        val fallbackOptions = RequestOptions()
+            .placeholder(placeholder)
+            .override(px, px) // Force square aspect ratio
+            .transform(CenterCrop())
+            .diskCacheStrategy(DiskCacheStrategy.ALL)
+
+        // Create a fallback request using Glide's error() method
+        val fallbackRequest = Glide.with(context)
+            .load(url)
+            .apply(fallbackOptions)
+
+        // First try to load from cache only, with network fallback on error
+        Glide.with(context)
+            .load(url)
+            .apply(offlineOptions)
+            .error(fallbackRequest)
+            .into(imageView)
+    }
+}
