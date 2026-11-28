@@ -85,7 +85,7 @@ private class CastAvailable(val castContext: CastContext,
             PlayerServiceUtil.pause(PauseReason.USER)
 
             val station = PlayerServiceUtil.getCurrentStation()!!
-            play(station.Name, station.playableUrl, station.IconUrl)
+            play(station.Name, station.playableUrl ?: station.StreamUrl, station.IconUrl)
         }
     }
 
