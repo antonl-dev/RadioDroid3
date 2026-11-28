@@ -36,7 +36,7 @@ open class MPDAsyncTask : Runnable {
     private lateinit var mpdServerData: MPDServerData
     private lateinit var mpdClient: MPDClient
 
-    protected fun setStages(
+    internal fun setStages(
         readStages: Array<ReadStage>,
         writeStages: Array<WriteStage>,
         failureCallback: FailureCallback?
@@ -46,11 +46,11 @@ open class MPDAsyncTask : Runnable {
         this.failureCallback = failureCallback
     }
 
-    protected fun setTimeout(timeoutMs: Long) {
+    internal fun setTimeout(timeoutMs: Long) {
         this.timeoutMs = timeoutMs
     }
 
-    protected fun fail() {
+    internal fun fail() {
         failureCallback?.onFailure(this)
     }
 
@@ -124,7 +124,7 @@ open class MPDAsyncTask : Runnable {
         private const val TAG = "MPDAsyncTask"
 
         @JvmStatic
-        protected fun okReadStage(): ReadStage {
+        internal fun okReadStage(): ReadStage {
             return ReadStage { task, result ->
                 val ok = result.startsWith("OK")
                 if (!ok) {
@@ -135,7 +135,7 @@ open class MPDAsyncTask : Runnable {
         }
 
         @JvmStatic
-        protected fun statusWriteStage(): WriteStage {
+        internal fun statusWriteStage(): WriteStage {
             return WriteStage { _, bufferedWriter ->
                 bufferedWriter.write("status\n")
                 true
@@ -143,7 +143,7 @@ open class MPDAsyncTask : Runnable {
         }
 
         @JvmStatic
-        protected fun loginWriteStage(password: String): WriteStage {
+        internal fun loginWriteStage(password: String): WriteStage {
             return WriteStage { _, bufferedWriter ->
                 bufferedWriter.write("password $password\n")
                 true
@@ -151,7 +151,7 @@ open class MPDAsyncTask : Runnable {
         }
 
         @JvmStatic
-        protected fun statusReadStage(c: Boolean): ReadStage {
+        internal fun statusReadStage(c: Boolean): ReadStage {
             return ReadStage { task, result ->
                 task.getMpdServerData().updateStatus(result)
                 task.notifyServerUpdated()
