@@ -21,6 +21,7 @@ import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.ElevatedCard
 import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.FilterChip
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
@@ -43,24 +44,52 @@ import net.programmierecke.radiodroid2.data.DataCategory
 import net.programmierecke.radiodroid2.station.StationsFilter
 import net.programmierecke.radiodroid2.ui.theme.RadioDroidTheme
 
+private enum class CategorySortOrder(val label: String) {
+    COUNT_DESC("Count ↓"),
+    COUNT_ASC("Count ↑"),
+    NAME_ASC("A–Z")
+}
+
 class FragmentCategories : FragmentBase() {
     private data class CategoriesUiState(
         val categories: List<DataCategory> = emptyList(),
-        val isRefreshing: Boolean = false
+        val isRefreshing: Boolean = false,
+        val sortOrder: CategorySortOrder = CategorySortOrder.NAME_ASC
     )
 
     private val uiState = MutableStateFlow(CategoriesUiState())
+    private var rawCategories: List<DataCategory> = emptyList()
     private var searchStyle = StationsFilter.SearchStyle.ByName
     private var singleUseFilter = false
     private var sharedPref: SharedPreferences? = null
 
     fun SetBaseSearchLink(searchStyle: StationsFilter.SearchStyle) {
         this.searchStyle = searchStyle
+        val defaultSort = if (searchStyle == StationsFilter.SearchStyle.ByTagExact) {
+            CategorySortOrder.COUNT_DESC
+        } else {
+            CategorySortOrder.NAME_ASC
+        }
+        uiState.update { it.copy(sortOrder = defaultSort) }
     }
 
     internal fun ClickOnItem(theData: DataCategory) {
         val m = activity as? ActivityMain ?: return
         m.Search(searchStyle, theData.Name)
+    }
+
+    private fun sortCategories(list: List<DataCategory>, order: CategorySortOrder): List<DataCategory> {
+        return when (order) {
+            CategorySortOrder.COUNT_DESC -> list.sortedWith(
+                compareByDescending<DataCategory> { it.UsedCount }
+                    .thenBy { it.getSortField().lowercase() }
+            )
+            CategorySortOrder.COUNT_ASC -> list.sortedWith(
+                compareBy<DataCategory> { it.UsedCount }
+                    .thenBy { it.getSortField().lowercase() }
+            )
+            CategorySortOrder.NAME_ASC -> list.sorted()
+        }
     }
 
     override fun RefreshListGui() {
@@ -90,11 +119,10 @@ class FragmentCategories : FragmentBase() {
             }
         }
 
-        if (searchStyle == StationsFilter.SearchStyle.ByCountryCodeExact) {
-            filteredCategoriesList.sort()
+        rawCategories = filteredCategoriesList
+        uiState.update { state ->
+            state.copy(categories = sortCategories(rawCategories, state.sortOrder))
         }
-
-        uiState.update { it.copy(categories = filteredCategoriesList) }
     }
 
     override fun onCreateView(
@@ -112,6 +140,15 @@ class FragmentCategories : FragmentBase() {
                     CategoriesScreen(
                         categories = state.categories,
                         isRefreshing = state.isRefreshing,
+                        sortOrder = state.sortOrder,
+                        onSortOrderChange = { newOrder ->
+                            uiState.update {
+                                it.copy(
+                                    sortOrder = newOrder,
+                                    categories = sortCategories(rawCategories, newOrder)
+                                )
+                            }
+                        },
                         onRefresh = {
                             if (BuildConfig.DEBUG) {
                                 Log.d(TAG, "onRefresh called from PullToRefreshBox")
@@ -144,6 +181,8 @@ class FragmentCategories : FragmentBase() {
 private fun CategoriesScreen(
     categories: List<DataCategory>,
     isRefreshing: Boolean,
+    sortOrder: CategorySortOrder,
+    onSortOrderChange: (CategorySortOrder) -> Unit,
     onRefresh: () -> Unit,
     onCategoryClick: (DataCategory) -> Unit
 ) {
@@ -151,24 +190,41 @@ private fun CategoriesScreen(
         modifier = Modifier.fillMaxSize(),
         color = MaterialTheme.colorScheme.background
     ) {
-        PullToRefreshBox(
-            isRefreshing = isRefreshing,
-            onRefresh = onRefresh,
-            modifier = Modifier.fillMaxSize()
-        ) {
-            LazyColumn(
-                modifier = Modifier.fillMaxSize(),
-                contentPadding = PaddingValues(horizontal = 16.dp, vertical = 12.dp),
-                verticalArrangement = Arrangement.spacedBy(8.dp)
+        Column(modifier = Modifier.fillMaxSize()) {
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(horizontal = 16.dp, vertical = 6.dp),
+                horizontalArrangement = Arrangement.spacedBy(8.dp)
             ) {
-                itemsIndexed(
-                    items = categories,
-                    key = { index, item -> "${item.Name}_${item.UsedCount}_$index" }
-                ) { _, category ->
-                    CategoryRowCard(
-                        category = category,
-                        onClick = { onCategoryClick(category) }
+                CategorySortOrder.entries.forEach { order ->
+                    FilterChip(
+                        selected = sortOrder == order,
+                        onClick = { onSortOrderChange(order) },
+                        label = { Text(order.label) }
                     )
+                }
+            }
+
+            PullToRefreshBox(
+                isRefreshing = isRefreshing,
+                onRefresh = onRefresh,
+                modifier = Modifier.weight(1f)
+            ) {
+                LazyColumn(
+                    modifier = Modifier.fillMaxSize(),
+                    contentPadding = PaddingValues(horizontal = 16.dp, vertical = 8.dp),
+                    verticalArrangement = Arrangement.spacedBy(8.dp)
+                ) {
+                    itemsIndexed(
+                        items = categories,
+                        key = { index, item -> "${item.Name}_${item.UsedCount}_$index" }
+                    ) { _, category ->
+                        CategoryRowCard(
+                            category = category,
+                            onClick = { onCategoryClick(category) }
+                        )
+                    }
                 }
             }
         }
