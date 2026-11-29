@@ -6,19 +6,51 @@ import android.util.Log
 import android.view.LayoutInflater
 import android.view.View
 import android.view.ViewGroup
+import android.widget.ImageView
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.ElevatedCard
+import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Surface
+import androidx.compose.material3.Text
+import androidx.compose.material3.pulltorefresh.PullToRefreshBox
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.ComposeView
+import androidx.compose.ui.platform.ViewCompositionStrategy
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.viewinterop.AndroidView
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.preference.PreferenceManager
-import androidx.recyclerview.widget.LinearLayoutManager
-import androidx.recyclerview.widget.RecyclerView
-import androidx.swiperefreshlayout.widget.SwipeRefreshLayout
-import net.programmierecke.radiodroid2.adapters.ItemAdapterCategory
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.update
 import net.programmierecke.radiodroid2.data.DataCategory
 import net.programmierecke.radiodroid2.station.StationsFilter
+import net.programmierecke.radiodroid2.ui.theme.RadioDroidTheme
 
 class FragmentCategories : FragmentBase() {
+    private data class CategoriesUiState(
+        val categories: List<DataCategory> = emptyList(),
+        val isRefreshing: Boolean = false
+    )
 
-    private var rvCategories: RecyclerView? = null
+    private val uiState = MutableStateFlow(CategoriesUiState())
     private var searchStyle = StationsFilter.SearchStyle.ByName
-    private var swipeRefreshLayout: SwipeRefreshLayout? = null
     private var singleUseFilter = false
     private var sharedPref: SharedPreferences? = null
 
@@ -32,7 +64,6 @@ class FragmentCategories : FragmentBase() {
     }
 
     override fun RefreshListGui() {
-        val recyclerView = rvCategories ?: return
         val ctx = context ?: return
 
         if (BuildConfig.DEBUG) Log.d(TAG, "refreshing the categories list.")
@@ -53,7 +84,7 @@ class FragmentCategories : FragmentBase() {
             if (!singleUseFilter || showSingleUseTags || aData.UsedCount > 1) {
                 if (searchStyle == StationsFilter.SearchStyle.ByCountryCodeExact) {
                     aData.Label = countryDict.getCountryByCode(aData.Name)
-                    aData.Icon = flagsDict.getFlag(requireContext(), aData.Name)
+                    aData.Icon = flagsDict.getFlag(ctx, aData.Name)
                 }
                 filteredCategoriesList.add(aData)
             }
@@ -63,42 +94,36 @@ class FragmentCategories : FragmentBase() {
             filteredCategoriesList.sort()
         }
 
-        val adapter = recyclerView.adapter as? ItemAdapterCategory
-        adapter?.updateList(filteredCategoriesList)
+        uiState.update { it.copy(categories = filteredCategoriesList) }
     }
 
     override fun onCreateView(
         inflater: LayoutInflater,
         container: ViewGroup?,
         savedInstanceState: Bundle?
-    ): View? {
-        val adapterCategory = ItemAdapterCategory(R.layout.list_item_category).apply {
-            setCategoryClickListener { category -> ClickOnItem(category) }
-        }
-
-        val view = inflater.inflate(R.layout.fragment_stations_remote, container, false)
-
-        val llm = LinearLayoutManager(context).apply {
-            orientation = LinearLayoutManager.VERTICAL
-        }
-
-        rvCategories = view.findViewById<RecyclerView>(R.id.recyclerViewStations).apply {
-            adapter = adapterCategory
-            layoutManager = llm
-        }
-
-        swipeRefreshLayout = view.findViewById<SwipeRefreshLayout>(R.id.swiperefresh)?.apply {
-            setOnRefreshListener {
-                if (BuildConfig.DEBUG) {
-                    Log.d(TAG, "onRefresh called from SwipeRefreshLayout")
-                }
-                DownloadUrl(true, false)
-            }
-        }
-
+    ): View {
         RefreshListGui()
 
-        return view
+        return ComposeView(requireContext()).apply {
+            setViewCompositionStrategy(ViewCompositionStrategy.DisposeOnViewTreeLifecycleDestroyed)
+            setContent {
+                RadioDroidTheme {
+                    val state by uiState.collectAsStateWithLifecycle()
+                    CategoriesScreen(
+                        categories = state.categories,
+                        isRefreshing = state.isRefreshing,
+                        onRefresh = {
+                            if (BuildConfig.DEBUG) {
+                                Log.d(TAG, "onRefresh called from PullToRefreshBox")
+                            }
+                            uiState.update { it.copy(isRefreshing = true) }
+                            DownloadUrl(true, false)
+                        },
+                        onCategoryClick = { category -> ClickOnItem(category) }
+                    )
+                }
+            }
+        }
     }
 
     fun EnableSingleUseFilter(b: Boolean) {
@@ -106,10 +131,106 @@ class FragmentCategories : FragmentBase() {
     }
 
     override fun DownloadFinished() {
-        swipeRefreshLayout?.isRefreshing = false
+        uiState.update { it.copy(isRefreshing = false) }
     }
 
     companion object {
         private const val TAG = "FragmentCategories"
+    }
+}
+
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+private fun CategoriesScreen(
+    categories: List<DataCategory>,
+    isRefreshing: Boolean,
+    onRefresh: () -> Unit,
+    onCategoryClick: (DataCategory) -> Unit
+) {
+    Surface(
+        modifier = Modifier.fillMaxSize(),
+        color = MaterialTheme.colorScheme.background
+    ) {
+        PullToRefreshBox(
+            isRefreshing = isRefreshing,
+            onRefresh = onRefresh,
+            modifier = Modifier.fillMaxSize()
+        ) {
+            LazyColumn(
+                modifier = Modifier.fillMaxSize(),
+                contentPadding = PaddingValues(horizontal = 16.dp, vertical = 12.dp),
+                verticalArrangement = Arrangement.spacedBy(8.dp)
+            ) {
+                items(
+                    items = categories,
+                    key = { "${it.Name}_${it.UsedCount}" }
+                ) { category ->
+                    CategoryRowCard(
+                        category = category,
+                        onClick = { onCategoryClick(category) }
+                    )
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun CategoryRowCard(
+    category: DataCategory,
+    onClick: () -> Unit
+) {
+    val displayTitle = if (!category.Label.isNullOrEmpty()) category.Label else category.Name
+
+    ElevatedCard(
+        modifier = Modifier
+            .fillMaxWidth()
+            .clickable(onClick = onClick),
+        shape = RoundedCornerShape(14.dp)
+    ) {
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(horizontal = 16.dp, vertical = 12.dp),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(12.dp)
+        ) {
+            if (category.Icon != null) {
+                AndroidView(
+                    modifier = Modifier.size(32.dp),
+                    factory = { ctx ->
+                        ImageView(ctx).apply {
+                            scaleType = ImageView.ScaleType.FIT_CENTER
+                        }
+                    },
+                    update = { iv ->
+                        iv.setImageDrawable(category.Icon)
+                    }
+                )
+            }
+
+            Column(modifier = Modifier.weight(1f)) {
+                Text(
+                    text = displayTitle ?: "",
+                    style = MaterialTheme.typography.titleMedium,
+                    fontWeight = FontWeight.Medium,
+                    color = MaterialTheme.colorScheme.onSurface,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis
+                )
+            }
+
+            Surface(
+                shape = RoundedCornerShape(50),
+                color = MaterialTheme.colorScheme.secondaryContainer
+            ) {
+                Text(
+                    text = category.UsedCount.toString(),
+                    style = MaterialTheme.typography.labelMedium,
+                    color = MaterialTheme.colorScheme.onSecondaryContainer,
+                    modifier = Modifier.padding(horizontal = 10.dp, vertical = 4.dp)
+                )
+            }
+        }
     }
 }
