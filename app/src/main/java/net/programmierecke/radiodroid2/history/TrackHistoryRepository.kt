@@ -32,7 +32,7 @@ class TrackHistoryRepository(application: Application) {
         queryExecutor = db.queryExecutor
 
         allHistoryPaged = LivePagedListBuilder(
-            dao.allHistoryPositional,
+            dao.getAllHistoryPositional(),
             PagedList.Config.Builder()
                 .setPageSize(HISTORY_PAGE_SIZE)
                 .setEnablePlaceholders(true)
@@ -66,7 +66,7 @@ class TrackHistoryRepository(application: Application) {
 
     fun getLastInsertedHistoryItem(callback: GetItemCallback) {
         queryExecutor.execute {
-            val item = dao.lastInsertedHistoryItem
+            val item = dao.getLastInsertedHistoryItem()
             callback.onItemFetched(item, dao)
         }
     }
