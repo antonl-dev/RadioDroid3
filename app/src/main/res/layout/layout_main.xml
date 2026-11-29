@@ -40,13 +40,11 @@
                         android:orientation="vertical"
                         app:layout_collapseMode="pin">
 
-                        <androidx.appcompat.widget.Toolbar
+                        <com.google.android.material.appbar.MaterialToolbar
                             android:id="@+id/my_awesome_toolbar"
                             android:layout_width="match_parent"
                             android:layout_height="?attr/actionBarSize"
-                            android:background="?attr/colorPrimary"
-                            android:theme="@style/ThemeOverlay.AppCompat.Dark.ActionBar"
-                            app:popupTheme="@style/ThemeOverlay.AppCompat.Light">
+                            android:background="?attr/colorSurface">
 
                             <ProgressBar
                                 android:id="@+id/progressBarLoading"
@@ -55,21 +53,22 @@
                                 android:layout_marginStart="22dp"
                                 android:layout_marginLeft="22dp"
                                 android:indeterminate="true"
-                                android:theme="@style/ProgressBarCircle"
                                 android:visibility="gone" />
-                        </androidx.appcompat.widget.Toolbar>
+                        </com.google.android.material.appbar.MaterialToolbar>
 
                         <com.google.android.material.tabs.TabLayout
                             android:id="@+id/tabs"
+                            style="@style/Widget.Material3.TabLayout"
                             android:layout_width="match_parent"
                             android:layout_height="wrap_content"
                             android:layout_gravity="bottom"
-                            android:background="?attr/colorPrimary"
+                            android:background="?attr/colorSurface"
                             android:visibility="gone"
-                            app:tabIndicatorColor="?attr/colorTabUnderline"
+                            app:tabIndicatorColor="?attr/colorPrimary"
+                            app:tabIndicatorFullWidth="false"
                             app:tabMode="scrollable"
-                            app:tabSelectedTextColor="@color/windowBackground"
-                            app:tabTextColor="@color/windowBackground" />
+                            app:tabSelectedTextColor="?attr/colorPrimary"
+                            app:tabTextColor="?attr/colorOnSurfaceVariant" />
                     </LinearLayout>
 
 
@@ -94,9 +93,6 @@
             android:layout_height="match_parent"
             android:layout_gravity="start"
             android:layout_marginTop="0dp"
-            android:background="?android:attr/windowBackground"
-            app:itemIconTint="@color/menu_text_color"
-            app:itemTextColor="@color/menu_text_color"
             app:menu="@menu/menu_drawer" />
 
     </androidx.drawerlayout.widget.DrawerLayout>
@@ -104,13 +100,10 @@
 
     <com.google.android.material.bottomnavigation.BottomNavigationView
         android:id="@+id/bottom_navigation"
+        style="@style/Widget.Material3.BottomNavigationView"
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
-        android:background="?attr/menuBottomBackgroundColor"
-        app:itemBackground="?attr/selectableItemBackgroundBorderless"
-        app:itemHorizontalTranslationEnabled="true"
-        app:itemTextColor="@color/menu_bottom_text_color"
-        app:itemIconTint="@color/menu_bottom_item_color"
+        app:labelVisibilityMode="labeled"
         app:menu="@menu/menu_bottom_navigation" />
 
 </LinearLayout>

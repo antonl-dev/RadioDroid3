@@ -9,6 +9,7 @@ import androidx.preference.PreferenceManager
 import com.bumptech.glide.Glide
 import com.bumptech.glide.integration.okhttp3.OkHttpUrlLoader
 import com.bumptech.glide.load.model.GlideUrl
+import com.google.android.material.color.DynamicColors
 import net.programmierecke.radiodroid2.alarm.RadioAlarmManager
 import net.programmierecke.radiodroid2.history.TrackHistoryRepository
 import net.programmierecke.radiodroid2.players.mpd.MPDClient
@@ -69,6 +70,7 @@ class RadioDroidApp : Application() {
 
     override fun onCreate() {
         super.onCreate()
+        DynamicColors.applyToActivitiesIfAvailable(this)
 
         GoogleProviderHelper.use(baseContext)
 
