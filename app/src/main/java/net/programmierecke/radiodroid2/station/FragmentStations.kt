@@ -9,13 +9,35 @@ import android.util.Log
 import android.view.LayoutInflater
 import android.view.View
 import android.view.ViewGroup
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.items
+import androidx.compose.material3.Button
+import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Surface
+import androidx.compose.material3.Text
+import androidx.compose.material3.pulltorefresh.PullToRefreshBox
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.ComposeView
+import androidx.compose.ui.platform.ViewCompositionStrategy
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.unit.dp
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.localbroadcastmanager.content.LocalBroadcastManager
 import androidx.preference.PreferenceManager
-import androidx.recyclerview.widget.DividerItemDecoration
-import androidx.recyclerview.widget.LinearLayoutManager
 import androidx.recyclerview.widget.RecyclerView
-import androidx.swiperefreshlayout.widget.SwipeRefreshLayout
-import com.google.android.material.button.MaterialButton
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.update
 import net.programmierecke.radiodroid2.ActivityMain
 import net.programmierecke.radiodroid2.BuildConfig
 import net.programmierecke.radiodroid2.FragmentBase
@@ -24,22 +46,46 @@ import net.programmierecke.radiodroid2.RadioDroidApp
 import net.programmierecke.radiodroid2.StationSaveManager
 import net.programmierecke.radiodroid2.Utils
 import net.programmierecke.radiodroid2.interfaces.IFragmentSearchable
+import net.programmierecke.radiodroid2.ui.components.StationRowCard
+import net.programmierecke.radiodroid2.ui.theme.RadioDroidTheme
 import net.programmierecke.radiodroid2.utils.CustomFilter
 
-class FragmentStations : FragmentBase(), IFragmentSearchable {
-    private var rvStations: RecyclerView? = null
-    private var layoutError: ViewGroup? = null
-    private var btnRetry: MaterialButton? = null
-    private var swipeRefreshLayout: SwipeRefreshLayout? = null
+class FragmentStations : FragmentBase(), IFragmentSearchable, StationsFilter.DataProvider {
+    private data class StationsUiState(
+        val stations: List<DataRadioStation> = emptyList(),
+        val isRefreshing: Boolean = false,
+        val hasError: Boolean = false
+    )
 
+    private val uiState = MutableStateFlow(StationsUiState())
     private var sharedPref: SharedPreferences? = null
-
     private var searchEnabled = false
 
     private var stationsFilter: StationsFilter? = null
     private var lastSearchStyle = StationsFilter.SearchStyle.ByName
     private var lastQuery: String? = ""
+    private var unFilteredStations: List<DataRadioStation> = emptyList()
     private lateinit var queue: StationSaveManager
+
+    override val originalStationList: List<DataRadioStation>
+        get() = unFilteredStations
+
+    override fun notifyFilteredStationsChanged(
+        status: StationsFilter.SearchStatus,
+        filteredStations: List<DataRadioStation>?
+    ) {
+        val list = filteredStations ?: emptyList()
+        uiState.update {
+            it.copy(
+                stations = list,
+                isRefreshing = false,
+                hasError = status == StationsFilter.SearchStatus.ERROR
+            )
+        }
+        context?.let {
+            LocalBroadcastManager.getInstance(it).sendBroadcast(Intent(ActivityMain.ACTION_HIDE_LOADING))
+        }
+    }
 
     fun onStationClick(theStation: DataRadioStation, @Suppress("UNUSED_PARAMETER") pos: Int) {
         val radioDroidApp = requireActivity().application as RadioDroidApp
@@ -47,7 +93,6 @@ class FragmentStations : FragmentBase(), IFragmentSearchable {
     }
 
     override fun RefreshListGui() {
-        val rv = rvStations ?: return
         if (!hasUrl()) {
             return
         }
@@ -74,12 +119,10 @@ class FragmentStations : FragmentBase(), IFragmentSearchable {
             }
         }
 
-        val adapter = rv.adapter as? ItemAdapterStation
-        if (adapter != null) {
-            adapter.updateList(null, filteredStationsList)
-            if (searchEnabled) {
-                stationsFilter?.filter("")
-            }
+        unFilteredStations = filteredStationsList
+        uiState.update { it.copy(stations = filteredStationsList, hasError = false) }
+        if (searchEnabled) {
+            stationsFilter?.filter("")
         }
     }
 
@@ -94,27 +137,8 @@ class FragmentStations : FragmentBase(), IFragmentSearchable {
             searchEnabled = bundle.getBoolean(KEY_SEARCH_ENABLED, false)
         }
 
-        // Inflate the layout for this fragment
-        val view = inflater.inflate(R.layout.fragment_stations_remote, container, false)
-        val rv = view.findViewById<RecyclerView>(R.id.recyclerViewStations).also { rvStations = it }
-        layoutError = view.findViewById(R.id.layoutError)
-        btnRetry = view.findViewById(R.id.btnRefresh)
-
-        val adapter = ItemAdapterStation(requireActivity(), R.layout.list_item_station, StationsFilter.FilterType.GLOBAL)
-        adapter.setStationActionsListener(object : ItemAdapterStation.StationActionsListener {
-            override fun onStationClick(station: DataRadioStation, pos: Int) {
-                this@FragmentStations.onStationClick(station, pos)
-            }
-
-            override fun onStationSwiped(station: DataRadioStation) {}
-            override fun onStationMoved(from: Int, to: Int) {}
-            override fun onStationMoveFinished() {}
-        })
-
         if (searchEnabled) {
-            val filter = adapter.getFilter()
-            stationsFilter = filter
-
+            val filter = StationsFilter(requireContext(), StationsFilter.FilterType.GLOBAL, this)
             filter.setDelayer(object : CustomFilter.Delayer {
                 private var previousLength = 0
 
@@ -132,38 +156,7 @@ class FragmentStations : FragmentBase(), IFragmentSearchable {
                     return delay
                 }
             })
-
-            adapter.setFilterListener { searchStatus ->
-                layoutError?.visibility =
-                    if (searchStatus == StationsFilter.SearchStatus.ERROR) View.VISIBLE else View.GONE
-                context?.let {
-                    LocalBroadcastManager.getInstance(it).sendBroadcast(Intent(ActivityMain.ACTION_HIDE_LOADING))
-                }
-                swipeRefreshLayout?.isRefreshing = false
-            }
-
-            btnRetry?.setOnClickListener { Search(lastSearchStyle, lastQuery) }
-        }
-
-        val llm = LinearLayoutManager(context).apply {
-            orientation = LinearLayoutManager.VERTICAL
-        }
-
-        rv.layoutManager = llm
-        rv.adapter = adapter
-
-        val dividerItemDecoration = DividerItemDecoration(rv.context, llm.orientation)
-        rv.addItemDecoration(dividerItemDecoration)
-
-        swipeRefreshLayout = view.findViewById(R.id.swiperefresh)
-        swipeRefreshLayout?.setOnRefreshListener {
-            if (hasUrl()) {
-                DownloadUrl(true, false)
-            } else if (searchEnabled) {
-                // force refresh
-                stationsFilter?.clearList()
-                Search(lastSearchStyle, lastQuery)
-            }
+            stationsFilter = filter
         }
 
         RefreshListGui()
@@ -174,8 +167,31 @@ class FragmentStations : FragmentBase(), IFragmentSearchable {
             Search(lastSearchStyle, lastQuery)
         }
 
-        // Auto-focus search field on Android TV devices will be handled in onResume()
-        return view
+        return ComposeView(requireContext()).apply {
+            setViewCompositionStrategy(ViewCompositionStrategy.DisposeOnViewTreeLifecycleDestroyed)
+            setContent {
+                RadioDroidTheme {
+                    val state by uiState.collectAsStateWithLifecycle()
+                    StationsScreen(
+                        stations = state.stations,
+                        isRefreshing = state.isRefreshing,
+                        hasError = state.hasError,
+                        onRefresh = {
+                            if (hasUrl()) {
+                                uiState.update { it.copy(isRefreshing = true) }
+                                DownloadUrl(true, false)
+                            } else if (searchEnabled) {
+                                uiState.update { it.copy(isRefreshing = true) }
+                                stationsFilter?.clearList()
+                                Search(lastSearchStyle, lastQuery)
+                            }
+                        },
+                        onRetry = { Search(lastSearchStyle, lastQuery) },
+                        onStationClick = { station, index -> onStationClick(station, index) }
+                    )
+                }
+            }
+        }
     }
 
     override fun onResume() {
@@ -183,30 +199,15 @@ class FragmentStations : FragmentBase(), IFragmentSearchable {
 
         val ctx = context
         val isTv = ctx != null && Utils.isRunningOnTV(ctx)
-        Log.d("STATIONS", "onResume: searchEnabled=$searchEnabled, isTV=$isTv, context=${ctx != null}")
 
-        // Auto-focus search field on Android TV devices
         if (searchEnabled && isTv) {
-            Log.d("STATIONS", "onResume: TV detected, will attempt to auto-focus search after delay")
-            // Use a longer delay to ensure the activity and search view are fully ready
             Handler(Looper.getMainLooper()).postDelayed({
                 val act = activity
-                Log.d("STATIONS", "Delayed runnable executing for TV auto-focus, activity=$act, isAdded=$isAdded")
                 if (act is ActivityMain && isAdded) {
-                    Log.d("STATIONS", "Calling focusSearchView on ActivityMain")
                     act.focusSearchView()
-                } else {
-                    Log.d("STATIONS", "Cannot call focusSearchView - activity not ready or fragment not added")
                 }
             }, 500)
-        } else {
-            Log.d("STATIONS", "NOT attempting TV auto-focus: searchEnabled=$searchEnabled, isTV=$isTv")
         }
-    }
-
-    override fun onDestroyView() {
-        super.onDestroyView()
-        rvStations?.adapter = null
     }
 
     override fun Search(searchStyle: StationsFilter.SearchStyle, query: String?) {
@@ -214,8 +215,7 @@ class FragmentStations : FragmentBase(), IFragmentSearchable {
         lastQuery = query
         lastSearchStyle = searchStyle
 
-        if (rvStations != null && searchEnabled) {
-            Log.d("STATIONS", "query a = $query")
+        if (searchEnabled && stationsFilter != null) {
             if (!query.isNullOrEmpty()) {
                 context?.let {
                     LocalBroadcastManager.getInstance(it).sendBroadcast(Intent(ActivityMain.ACTION_SHOW_LOADING))
@@ -224,23 +224,76 @@ class FragmentStations : FragmentBase(), IFragmentSearchable {
 
             stationsFilter?.setSearchStyle(searchStyle)
             stationsFilter?.filter(query)
-        } else {
-            Log.d("STATIONS", "query b = $query $searchEnabled ")
         }
     }
 
     override fun DownloadFinished() {
-        swipeRefreshLayout?.isRefreshing = false
+        uiState.update { it.copy(isRefreshing = false) }
     }
 
-    /**
-     * Get the RecyclerView for TV remote navigation
-     * @return the RecyclerView containing the stations list
-     */
-    fun getRecyclerView(): RecyclerView? = rvStations
+    fun getRecyclerView(): RecyclerView? = null
 
     companion object {
         private const val TAG = "FragmentStations"
         const val KEY_SEARCH_ENABLED = "SEARCH_ENABLED"
+    }
+}
+
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+private fun StationsScreen(
+    stations: List<DataRadioStation>,
+    isRefreshing: Boolean,
+    hasError: Boolean,
+    onRefresh: () -> Unit,
+    onRetry: () -> Unit,
+    onStationClick: (DataRadioStation, Int) -> Unit
+) {
+    Surface(
+        modifier = Modifier.fillMaxSize(),
+        color = MaterialTheme.colorScheme.background
+    ) {
+        PullToRefreshBox(
+            isRefreshing = isRefreshing,
+            onRefresh = onRefresh,
+            modifier = Modifier.fillMaxSize()
+        ) {
+            if (hasError && stations.isEmpty()) {
+                Column(
+                    modifier = Modifier
+                        .fillMaxSize()
+                        .padding(24.dp),
+                    horizontalAlignment = Alignment.CenterHorizontally,
+                    verticalArrangement = Arrangement.Center
+                ) {
+                    Text(
+                        text = stringResource(R.string.error_list_update),
+                        style = MaterialTheme.typography.bodyLarge,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                    )
+                    Spacer(modifier = Modifier.height(16.dp))
+                    Button(onClick = onRetry) {
+                        Text(text = stringResource(R.string.refresh))
+                    }
+                }
+            } else {
+                LazyColumn(
+                    modifier = Modifier.fillMaxSize(),
+                    contentPadding = PaddingValues(horizontal = 16.dp, vertical = 12.dp),
+                    verticalArrangement = Arrangement.spacedBy(10.dp)
+                ) {
+                    items(
+                        items = stations,
+                        key = { it.StationUuid }
+                    ) { station ->
+                        val index = stations.indexOf(station)
+                        StationRowCard(
+                            station = station,
+                            onClick = { onStationClick(station, index) }
+                        )
+                    }
+                }
+            }
+        }
     }
 }
