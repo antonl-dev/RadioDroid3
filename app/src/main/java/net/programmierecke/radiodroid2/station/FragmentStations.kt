@@ -259,6 +259,7 @@ private fun StationsScreen(
 ) {
     var minBitrate128 by remember { mutableStateOf(false) }
     var selectedCodec by remember { mutableStateOf<String?>(null) }
+    var groupDuplicates by remember { mutableStateOf(true) }
     val codecs = remember { listOf("MP3", "AAC", "FLAC", "OGG") }
 
     val filteredStations = remember(stations, minBitrate128, selectedCodec) {
@@ -274,6 +275,14 @@ private fun StationsScreen(
         }
     }
 
+    val displayGroups = remember(filteredStations, groupDuplicates) {
+        if (groupDuplicates) {
+            StationAggregator.groupStations(filteredStations)
+        } else {
+            filteredStations.map { StationGroup(it, listOf(it)) }
+        }
+    }
+
     Surface(
         modifier = Modifier.fillMaxSize(),
         color = MaterialTheme.colorScheme.background
@@ -285,6 +294,13 @@ private fun StationsScreen(
                     contentPadding = PaddingValues(horizontal = 16.dp, vertical = 6.dp),
                     horizontalArrangement = Arrangement.spacedBy(8.dp)
                 ) {
+                    item(key = "group_duplicates") {
+                        FilterChip(
+                            selected = groupDuplicates,
+                            onClick = { groupDuplicates = !groupDuplicates },
+                            label = { Text("Group duplicates") }
+                        )
+                    }
                     item(key = "bitrate_128") {
                         FilterChip(
                             selected = minBitrate128,
@@ -355,12 +371,14 @@ private fun StationsScreen(
                         verticalArrangement = Arrangement.spacedBy(10.dp)
                     ) {
                         itemsIndexed(
-                            items = filteredStations,
-                            key = { index, item -> "${item.StationUuid}_$index" }
-                        ) { index, station ->
+                            items = displayGroups,
+                            key = { index, group -> "${group.primary.StationUuid}_$index" }
+                        ) { index, group ->
                             StationRowCard(
-                                station = station,
-                                onClick = { onStationClick(station, index) }
+                                station = group.primary,
+                                onClick = { onStationClick(group.primary, index) },
+                                variants = group.variants,
+                                onSelectVariant = { variant -> onStationClick(variant, index) }
                             )
                         }
                     }

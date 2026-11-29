@@ -23,6 +23,7 @@ import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Surface
 import androidx.compose.material3.SwipeToDismissBox
 import androidx.compose.material3.SwipeToDismissBoxValue
 import androidx.compose.material3.Text
@@ -59,7 +60,9 @@ fun StationRowCard(
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
     isFavourite: Boolean? = null,
-    onFavouriteToggled: (() -> Unit)? = null
+    onFavouriteToggled: (() -> Unit)? = null,
+    variants: List<DataRadioStation> = emptyList(),
+    onSelectVariant: ((DataRadioStation) -> Unit)? = null
 ) {
     val context = LocalContext.current
     val activity = context as? FragmentActivity
@@ -73,6 +76,7 @@ fun StationRowCard(
     val isCurrent = currentStation != null && currentStation.StationUuid == station.StationUuid
 
     var menuExpanded by remember { mutableStateOf(false) }
+    var variantsExpanded by remember { mutableStateOf(false) }
     val starred = isFavourite ?: (favouriteManager?.has(station.StationUuid) == true)
 
     ElevatedCard(
@@ -141,6 +145,41 @@ fun StationRowCard(
                         maxLines = 1,
                         overflow = TextOverflow.Ellipsis
                     )
+                }
+            }
+
+            if (variants.size > 1 && onSelectVariant != null) {
+                Box {
+                    Surface(
+                        onClick = { variantsExpanded = true },
+                        shape = RoundedCornerShape(10.dp),
+                        color = MaterialTheme.colorScheme.secondaryContainer
+                    ) {
+                        Text(
+                            text = "${variants.size}×",
+                            style = MaterialTheme.typography.labelMedium,
+                            color = MaterialTheme.colorScheme.onSecondaryContainer,
+                            modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp)
+                        )
+                    }
+                    DropdownMenu(
+                        expanded = variantsExpanded,
+                        onDismissRequest = { variantsExpanded = false }
+                    ) {
+                        variants.forEach { variant ->
+                            val label = buildString {
+                                if (variant.Bitrate > 0) append("${variant.Bitrate} kbps") else append("Auto")
+                                if (variant.Codec.isNotBlank()) append(" • ${variant.Codec}")
+                            }
+                            DropdownMenuItem(
+                                text = { Text(label) },
+                                onClick = {
+                                    variantsExpanded = false
+                                    onSelectVariant(variant)
+                                }
+                            )
+                        }
+                    }
                 }
             }
 
