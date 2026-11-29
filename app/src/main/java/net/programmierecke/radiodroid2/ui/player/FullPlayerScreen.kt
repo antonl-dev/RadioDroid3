@@ -1,6 +1,12 @@
 package net.programmierecke.radiodroid2.ui.player
 
+import android.content.ClipData
+import android.content.ClipboardManager
+import android.content.Context
+import android.content.Intent
+import android.net.Uri
 import android.widget.ImageView
+import android.widget.Toast
 import androidx.compose.foundation.ScrollState
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -366,14 +372,38 @@ internal fun FullPlayerScreen(
                 }
             }
 
-            Row(
+            FlowRow(
                 modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.Center
+                horizontalArrangement = Arrangement.spacedBy(8.dp, Alignment.CenterHorizontally),
+                verticalArrangement = Arrangement.spacedBy(4.dp)
             ) {
                 AssistChip(
                     onClick = { showEqualizer = true },
                     label = { Text(stringResource(R.string.settings_equalizer)) }
                 )
+                if (state.stationDescription.isNotBlank()) {
+                    AssistChip(
+                        onClick = {
+                            val clipboard = context.getSystemService(Context.CLIPBOARD_SERVICE) as ClipboardManager
+                            clipboard.setPrimaryClip(
+                                ClipData.newPlainText("Track Info", state.stationDescription)
+                            )
+                            Toast.makeText(context, "Copied: ${state.stationDescription}", Toast.LENGTH_SHORT).show()
+                        },
+                        label = { Text("Copy track") }
+                    )
+                    AssistChip(
+                        onClick = {
+                            val query = Uri.encode(state.stationDescription)
+                            val intent = Intent(
+                                Intent.ACTION_VIEW,
+                                Uri.parse("https://www.google.com/search?q=$query")
+                            )
+                            context.startActivity(intent)
+                        },
+                        label = { Text("Search track") }
+                    )
+                }
             }
 
             if (showEqualizer) {
