@@ -14,18 +14,26 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.LazyRow
+import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.material3.Button
 import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.FilterChip
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.pulltorefresh.PullToRefreshBox
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.ComposeView
@@ -249,47 +257,112 @@ private fun StationsScreen(
     onRetry: () -> Unit,
     onStationClick: (DataRadioStation, Int) -> Unit
 ) {
+    var minBitrate128 by remember { mutableStateOf(false) }
+    var selectedCodec by remember { mutableStateOf<String?>(null) }
+    val codecs = remember { listOf("MP3", "AAC", "FLAC", "OGG") }
+
+    val filteredStations = remember(stations, minBitrate128, selectedCodec) {
+        if (!minBitrate128 && selectedCodec == null) {
+            stations
+        } else {
+            stations.filter { station ->
+                val matchesBitrate = !minBitrate128 || station.Bitrate >= 128
+                val matchesCodec = selectedCodec == null ||
+                    station.Codec.contains(selectedCodec!!, ignoreCase = true)
+                matchesBitrate && matchesCodec
+            }
+        }
+    }
+
     Surface(
         modifier = Modifier.fillMaxSize(),
         color = MaterialTheme.colorScheme.background
     ) {
-        PullToRefreshBox(
-            isRefreshing = isRefreshing,
-            onRefresh = onRefresh,
-            modifier = Modifier.fillMaxSize()
-        ) {
-            if (hasError && stations.isEmpty()) {
-                Column(
-                    modifier = Modifier
-                        .fillMaxSize()
-                        .padding(24.dp),
-                    horizontalAlignment = Alignment.CenterHorizontally,
-                    verticalArrangement = Arrangement.Center
+        Column(modifier = Modifier.fillMaxSize()) {
+            if (stations.isNotEmpty() || minBitrate128 || selectedCodec != null) {
+                LazyRow(
+                    modifier = Modifier.fillMaxWidth(),
+                    contentPadding = PaddingValues(horizontal = 16.dp, vertical = 6.dp),
+                    horizontalArrangement = Arrangement.spacedBy(8.dp)
                 ) {
-                    Text(
-                        text = stringResource(R.string.error_list_update),
-                        style = MaterialTheme.typography.bodyLarge,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant
-                    )
-                    Spacer(modifier = Modifier.height(16.dp))
-                    Button(onClick = onRetry) {
-                        Text(text = stringResource(R.string.refresh))
+                    item(key = "bitrate_128") {
+                        FilterChip(
+                            selected = minBitrate128,
+                            onClick = { minBitrate128 = !minBitrate128 },
+                            label = { Text("128+ kbps") }
+                        )
+                    }
+                    items(codecs, key = { it }) { codec ->
+                        FilterChip(
+                            selected = selectedCodec == codec,
+                            onClick = {
+                                selectedCodec = if (selectedCodec == codec) null else codec
+                            },
+                            label = { Text(codec) }
+                        )
                     }
                 }
-            } else {
-                LazyColumn(
-                    modifier = Modifier.fillMaxSize(),
-                    contentPadding = PaddingValues(horizontal = 16.dp, vertical = 12.dp),
-                    verticalArrangement = Arrangement.spacedBy(10.dp)
-                ) {
-                    itemsIndexed(
-                        items = stations,
-                        key = { index, item -> "${item.StationUuid}_$index" }
-                    ) { index, station ->
-                        StationRowCard(
-                            station = station,
-                            onClick = { onStationClick(station, index) }
+            }
+
+            PullToRefreshBox(
+                isRefreshing = isRefreshing,
+                onRefresh = onRefresh,
+                modifier = Modifier.weight(1f).fillMaxWidth()
+            ) {
+                if (hasError && stations.isEmpty()) {
+                    Column(
+                        modifier = Modifier
+                            .fillMaxSize()
+                            .padding(24.dp),
+                        horizontalAlignment = Alignment.CenterHorizontally,
+                        verticalArrangement = Arrangement.Center
+                    ) {
+                        Text(
+                            text = stringResource(R.string.error_list_update),
+                            style = MaterialTheme.typography.bodyLarge,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant
                         )
+                        Spacer(modifier = Modifier.height(16.dp))
+                        Button(onClick = onRetry) {
+                            Text(text = stringResource(R.string.refresh))
+                        }
+                    }
+                } else if (filteredStations.isEmpty() && (minBitrate128 || selectedCodec != null)) {
+                    Column(
+                        modifier = Modifier
+                            .fillMaxSize()
+                            .padding(24.dp),
+                        horizontalAlignment = Alignment.CenterHorizontally,
+                        verticalArrangement = Arrangement.Center
+                    ) {
+                        Text(
+                            text = "No stations match the selected filters",
+                            style = MaterialTheme.typography.bodyLarge,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant
+                        )
+                        Spacer(modifier = Modifier.height(12.dp))
+                        OutlinedButton(onClick = {
+                            minBitrate128 = false
+                            selectedCodec = null
+                        }) {
+                            Text("Clear filters")
+                        }
+                    }
+                } else {
+                    LazyColumn(
+                        modifier = Modifier.fillMaxSize(),
+                        contentPadding = PaddingValues(horizontal = 16.dp, vertical = 8.dp),
+                        verticalArrangement = Arrangement.spacedBy(10.dp)
+                    ) {
+                        itemsIndexed(
+                            items = filteredStations,
+                            key = { index, item -> "${item.StationUuid}_$index" }
+                        ) { index, station ->
+                            StationRowCard(
+                                station = station,
+                                onClick = { onStationClick(station, index) }
+                            )
+                        }
                     }
                 }
             }
