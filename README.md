@@ -20,14 +20,28 @@
 
 ---
 
-## Features
+## Screenshots
+
+<p align="center">
+  <img src="docs/screenshots/player.png" width="22%" alt="Full Player with Equalizer and Track Lookup" />
+  <img src="docs/screenshots/favorites.png" width="22%" alt="Favorites Grid View" />
+  <img src="docs/screenshots/history.png" width="22%" alt="Station History" />
+  <img src="docs/screenshots/settings.png" width="22%" alt="Material 3 Settings" />
+</p>
+
+---
+
+## Project Overview & Features
 
 - **Material 3 & Material You:** Dynamic wallpaper-based color theming on Android 12+, modernized light/dark themes, tonal navigation bar & tabs, and Jetpack Compose UI.
 - **30,000+ Live Radio Stations:** Browse by Local, Top Clicks, Top Votes, Recently Changed, Currently Listening, Tags, Countries, and Languages via Radio Browser.
-- **Smart Tag & Category Discovery:** Live search filter and one-tap sorting (`Count ↓`, `Count ↑`, `A–Z`) on Tags, Countries, and Languages.
-- **Modern Playback & Rewind:** Powered by **AndroidX Media3 (ExoPlayer)** with a 15-second live stream rewind / back-to-live toggle, stream recording, sleep timer, and radio alarms.
-- **Favorites & History:** Swipe-to-remove with Undo, list or icon-grid favorites view, `.m3u` playlist import/export, and Room-backed track history with Last.fm album art lookup.
-- **100% Kotlin Architecture:** Built with Kotlin Coroutines, `StateFlow`, Room + KSP, and Jetpack Compose.
+- **Smart Discovery & Filtering:** Live search filter and sorting (`Count ↓`, `Count ↑`, `A–Z`) on Tags, Countries, and Languages, plus `Group duplicates` (`N×` stream picker), `128+ kbps`, and codec (`MP3`, `AAC`, `FLAC`, `OGG`) filter chips on station lists.
+- **Data Saver & Metered Data Protection:** Detects Android Data Saver and metered connections to automatically switch to a lower-bitrate stream (`64` / `128` / `192 kbps` configurable) or warn before playing high-bitrate streams.
+- **Built-in Audio Equalizer & Bass Boost:** Multi-band equalizer with presets and Bass Boost directly inside the Full Player.
+- **Modern Playback, Rewind & Track Lookup:** Powered by **AndroidX Media3 (ExoPlayer)** with 15-second live stream rewind, stream recording, sleep timer, radio alarms, and one-tap **Copy track** / **Search track** chips.
+- **Material You Home Screen Widget:** Play/pause and view the active station and live track metadata right from your home screen.
+- **Favorites, History & One-Tap Backup:** Swipe-to-remove with Undo, list or icon-grid favorites view, `.m3u` playlist import/export, Room-backed track history with Last.fm album art, and one-tap JSON backup & restore in Settings.
+- **Android Auto & 100% Kotlin:** Built with Kotlin Coroutines, `StateFlow`, Room + KSP, Jetpack Compose, and Android Auto `MediaBrowserService` support.
 - **Zero Ads & Privacy-First:** No tracking, no ads (`free` flavor has no Google Play Services; `play` flavor adds Google Cast support).
 
 ---
