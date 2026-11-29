@@ -9,25 +9,64 @@ import android.content.IntentFilter
 import android.os.Bundle
 import android.os.Handler
 import android.os.Looper
-import android.view.Gravity
 import android.view.LayoutInflater
 import android.view.View
 import android.view.ViewGroup
-import android.widget.ImageButton
 import android.widget.ImageView
-import android.widget.PopupMenu
-import android.widget.TextView
-import androidx.core.content.ContextCompat
+import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.DropdownMenu
+import androidx.compose.material3.DropdownMenuItem
+import androidx.compose.material3.FilledTonalIconButton
+import androidx.compose.material3.HorizontalDivider
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
+import androidx.compose.material3.IconButtonDefaults
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Surface
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.ComposeView
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.ViewCompositionStrategy
+import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.viewinterop.AndroidView
 import androidx.fragment.app.Fragment
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.localbroadcastmanager.content.LocalBroadcastManager
 import androidx.preference.PreferenceManager
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.update
 import net.programmierecke.radiodroid2.history.TrackHistoryRepository
-import net.programmierecke.radiodroid2.players.mpd.MPDClient
 import net.programmierecke.radiodroid2.service.PauseReason
 import net.programmierecke.radiodroid2.service.PlayerService
 import net.programmierecke.radiodroid2.service.PlayerServiceUtil
 import net.programmierecke.radiodroid2.station.DataRadioStation
 import net.programmierecke.radiodroid2.station.StationActions
+import net.programmierecke.radiodroid2.ui.theme.RadioDroidTheme
 
 class FragmentPlayerSmall : Fragment() {
     enum class Role {
@@ -39,21 +78,23 @@ class FragmentPlayerSmall : Fragment() {
         fun onToggle()
     }
 
-    private lateinit var trackHistoryRepository: TrackHistoryRepository
-    private lateinit var mpdClient: MPDClient
-    private lateinit var updateUIReceiver: BroadcastReceiver
+    private data class MiniPlayerUiState(
+        val station: DataRadioStation? = null,
+        val stationName: String = "",
+        val streamTitle: String = "",
+        val isPlaying: Boolean = false,
+        val showRewind: Boolean = false,
+        val isBehindLive: Boolean = false,
+        val role: Role = Role.PLAYER,
+        val shouldLoadIcons: Boolean = true,
+        val useCircularIcons: Boolean = false
+    )
 
+    private val uiState = MutableStateFlow(MiniPlayerUiState())
+    private lateinit var trackHistoryRepository: TrackHistoryRepository
+    private lateinit var updateUIReceiver: BroadcastReceiver
     private var callback: Callback? = null
     private var role = Role.PLAYER
-
-    private lateinit var textViewStationName: TextView
-    private lateinit var textViewLiveInfo: TextView
-    private lateinit var textViewLiveInfoBig: TextView
-    private lateinit var imageViewIcon: ImageView
-    private lateinit var buttonPlay: ImageButton
-    private lateinit var buttonMore: ImageButton
-    private lateinit var buttonRewind: ImageButton
-
     private var firstPlayAttempted = false
 
     override fun onCreateView(
@@ -61,10 +102,7 @@ class FragmentPlayerSmall : Fragment() {
         container: ViewGroup?,
         savedInstanceState: Bundle?
     ): View {
-        val view = inflater.inflate(R.layout.layout_player_small, container, false)
-
         val radioDroidApp = requireActivity().application as RadioDroidApp
-        mpdClient = radioDroidApp.mpdClient
         trackHistoryRepository = radioDroidApp.trackHistoryRepository
 
         updateUIReceiver = object : BroadcastReceiver() {
@@ -77,65 +115,65 @@ class FragmentPlayerSmall : Fragment() {
             }
         }
 
-        textViewStationName = view.findViewById(R.id.textViewStationName)
-        textViewLiveInfo = view.findViewById(R.id.textViewLiveInfo)
-        textViewLiveInfoBig = view.findViewById(R.id.textViewLiveInfoBig)
-        imageViewIcon = view.findViewById(R.id.playerRadioImage)
-
-        buttonPlay = view.findViewById(R.id.buttonPlay)
-        buttonMore = view.findViewById(R.id.buttonMore)
-        buttonRewind = view.findViewById(R.id.buttonRewind)
-
-        return view
+        return ComposeView(requireContext()).apply {
+            setViewCompositionStrategy(ViewCompositionStrategy.DisposeOnViewTreeLifecycleDestroyed)
+            setContent {
+                RadioDroidTheme {
+                    val state by uiState.collectAsStateWithLifecycle()
+                    MiniPlayerBar(
+                        station = state.station,
+                        stationName = state.stationName,
+                        streamTitle = state.streamTitle,
+                        isPlaying = state.isPlaying,
+                        showRewind = state.showRewind,
+                        isBehindLive = state.isBehindLive,
+                        role = state.role,
+                        shouldLoadIcons = state.shouldLoadIcons,
+                        useCircularIcons = state.useCircularIcons,
+                        onToggleExpand = { callback?.onToggle() },
+                        onPlayPause = {
+                            if (PlayerServiceUtil.isPlaying()) {
+                                if (PlayerServiceUtil.isRecording()) {
+                                    PlayerServiceUtil.stopRecording()
+                                }
+                                PlayerServiceUtil.pause(PauseReason.USER)
+                            } else {
+                                playLastFromHistory()
+                            }
+                        },
+                        onRewindClick = {
+                            if (PlayerServiceUtil.isBehindLive()) {
+                                PlayerServiceUtil.seekToLive()
+                            } else {
+                                PlayerServiceUtil.seekBackward(REWIND_STEP_MS)
+                            }
+                            Handler(Looper.getMainLooper()).postDelayed({
+                                if (isAdded) fullUpdate()
+                            }, 200)
+                        },
+                        onShowHomepage = { station ->
+                            StationActions.showWebLinks(requireActivity(), station)
+                        },
+                        onShare = { station ->
+                            StationActions.share(requireContext(), station)
+                        },
+                        onSetAlarm = { station ->
+                            StationActions.setAsAlarm(requireActivity(), station)
+                        },
+                        onDeleteHistory = {
+                            trackHistoryRepository.deleteHistory()
+                        }
+                    )
+                }
+            }
+        }
     }
 
     override fun onViewCreated(view: View, savedInstanceState: Bundle?) {
         super.onViewCreated(view, savedInstanceState)
-
         requireActivity().application.registerActivityLifecycleCallbacks(LifecycleCallbacks())
-
-        buttonPlay.setOnClickListener {
-            if (PlayerServiceUtil.isPlaying()) {
-                if (PlayerServiceUtil.isRecording()) {
-                    PlayerServiceUtil.stopRecording()
-                }
-                PlayerServiceUtil.pause(PauseReason.USER)
-            } else {
-                playLastFromHistory()
-            }
-        }
-
-        // Rewind / back-to-live toggle (opt-in, mini player). Same behaviour as the full
-        // player: -15s at the live edge, back-to-live when rewound.
-        buttonRewind.setOnClickListener {
-            if (PlayerServiceUtil.isBehindLive()) {
-                PlayerServiceUtil.seekToLive()
-            } else {
-                PlayerServiceUtil.seekBackward(REWIND_STEP_MS)
-            }
-            Handler(Looper.getMainLooper()).postDelayed({
-                if (isAdded) {
-                    fullUpdate()
-                }
-            }, 200)
-        }
-
-        buttonMore.setOnClickListener {
-            val station = Utils.getCurrentOrLastStation(requireContext()) ?: return@setOnClickListener
-            val radioDroidApp = requireActivity().application as RadioDroidApp
-            val favouriteManager = radioDroidApp.favouriteManager
-            val isInFavorites = favouriteManager.has(station.StationUuid)
-
-            showPlayerMenu(station, isInFavorites)
-        }
-
-        view.setOnClickListener {
-            callback?.onToggle()
-        }
-
         tryPlayAtStart()
         fullUpdate()
-        setupStationIcon()
     }
 
     override fun onResume() {
@@ -148,7 +186,6 @@ class FragmentPlayerSmall : Fragment() {
         }
 
         LocalBroadcastManager.getInstance(requireContext()).registerReceiver(updateUIReceiver, filter)
-
         fullUpdate()
     }
 
@@ -163,6 +200,7 @@ class FragmentPlayerSmall : Fragment() {
 
     fun setRole(role: Role) {
         this.role = role
+        uiState.update { it.copy(role = role) }
         if (view != null) {
             fullUpdate()
         }
@@ -207,118 +245,40 @@ class FragmentPlayerSmall : Fragment() {
         }
     }
 
-    private fun setupStationIcon() {
-        val useCircularIcons = PreferenceManager.getDefaultSharedPreferences(requireContext().applicationContext)
-            .getBoolean("circular_icons", false)
-        if (useCircularIcons) {
-            imageViewIcon.setBackgroundColor(ContextCompat.getColor(requireContext(), android.R.color.black))
-        }
-
-        val transparentCircle = requireView().findViewById<ImageView>(R.id.transparentCircle)
-        transparentCircle.visibility = if (useCircularIcons) View.VISIBLE else View.GONE
-    }
-
-    // Rewind feature: opt-in mini-player toggle. Shown only when the preference is enabled,
-    // playing, not on TV, and there is buffered audio. Selected/inverted look when rewound.
-    private fun updateRewindButton() {
+    private fun fullUpdate() {
         val ctx = context ?: return
-        val prefEnabled = PreferenceManager.getDefaultSharedPreferences(ctx)
-            .getBoolean("show_rewind_in_mini_player", false)
-        val feature = prefEnabled &&
-            PlayerServiceUtil.isPlaying() &&
+        val prefs = PreferenceManager.getDefaultSharedPreferences(ctx.applicationContext)
+        val prefRewind = prefs.getBoolean("show_rewind_in_mini_player", false)
+        val isPlaying = PlayerServiceUtil.isPlaying()
+        val showRewind = prefRewind &&
+            isPlaying &&
             !Utils.isRunningOnTV(ctx) &&
             PlayerServiceUtil.canSeekBackward()
-        buttonRewind.visibility = if (feature) View.VISIBLE else View.GONE
-        if (feature) {
-            val behindLive = PlayerServiceUtil.isBehindLive()
-            buttonRewind.isSelected = behindLive
-            buttonRewind.contentDescription = getString(
-                if (behindLive) R.string.description_btn_go_live else R.string.description_btn_rewind
-            )
-        } else {
-            buttonRewind.isSelected = false
-        }
-    }
+        val behindLive = if (showRewind) PlayerServiceUtil.isBehindLive() else false
 
-    private fun fullUpdate() {
-        if (PlayerServiceUtil.isPlaying()) {
-            buttonPlay.setImageResource(R.drawable.ic_pause_circle)
-            buttonPlay.contentDescription = resources.getString(R.string.detail_pause)
-        } else {
-            buttonPlay.setImageResource(R.drawable.ic_play_circle)
-            buttonPlay.contentDescription = resources.getString(R.string.detail_play)
-        }
-
-        updateRewindButton()
-
-        val ctx = context ?: return
         val station = Utils.getCurrentOrLastStation(ctx)
-        val stationName = station?.Name ?: ""
-
-        textViewStationName.text = stationName
-
         val liveInfo = PlayerServiceUtil.getMetadataLive()
-        val streamTitle = liveInfo.title
-        if (!streamTitle.isNullOrEmpty()) {
-            textViewLiveInfo.visibility = View.VISIBLE
-            textViewLiveInfo.text = streamTitle
-            textViewStationName.gravity = Gravity.BOTTOM
-        } else {
-            textViewLiveInfo.visibility = View.GONE
-            textViewStationName.gravity = Gravity.CENTER_VERTICAL
+
+        uiState.update {
+            it.copy(
+                station = station,
+                stationName = station?.Name ?: "",
+                streamTitle = liveInfo.title ?: "",
+                isPlaying = isPlaying,
+                showRewind = showRewind,
+                isBehindLive = behindLive,
+                role = role,
+                shouldLoadIcons = Utils.shouldLoadIcons(ctx),
+                useCircularIcons = prefs.getBoolean("circular_icons", false)
+            )
         }
-
-        textViewLiveInfoBig.text = stationName
-
-        if (!Utils.shouldLoadIcons(ctx)) {
-            imageViewIcon.visibility = View.GONE
-        } else if (station != null && station.hasIcon()) {
-            imageViewIcon.visibility = View.VISIBLE
-            PlayerServiceUtil.getStationIcon(imageViewIcon, station.IconUrl)
-        } else {
-            imageViewIcon.visibility = View.VISIBLE
-            imageViewIcon.setImageResource(R.drawable.ic_launcher)
-        }
-
-        if (role == Role.PLAYER) {
-            buttonPlay.visibility = View.VISIBLE
-            buttonMore.visibility = View.GONE
-
-            textViewStationName.visibility = View.VISIBLE
-            textViewLiveInfoBig.visibility = View.GONE
-        } else if (role == Role.HEADER) {
-            buttonPlay.visibility = View.GONE
-            buttonMore.visibility = View.VISIBLE
-
-            textViewLiveInfo.visibility = View.GONE
-            textViewStationName.visibility = View.GONE
-            textViewLiveInfoBig.visibility = View.VISIBLE
-        }
-    }
-
-    private fun showPlayerMenu(currentStation: DataRadioStation, @Suppress("UNUSED_PARAMETER") stationIsInFavourites: Boolean) {
-        val dropDownMenu = PopupMenu(context, buttonMore)
-        dropDownMenu.menuInflater.inflate(R.menu.menu_player, dropDownMenu.menu)
-        dropDownMenu.setOnMenuItemClickListener { menuItem ->
-            when (menuItem.itemId) {
-                R.id.action_homepage -> StationActions.showWebLinks(requireActivity(), currentStation)
-                R.id.action_share -> StationActions.share(requireContext(), currentStation)
-                R.id.action_set_alarm -> StationActions.setAsAlarm(requireActivity(), currentStation)
-                R.id.action_delete_stream_history -> trackHistoryRepository.deleteHistory()
-            }
-            true
-        }
-
-        dropDownMenu.show()
     }
 
     inner class LifecycleCallbacks : Application.ActivityLifecycleCallbacks {
         override fun onActivityCreated(activity: Activity, savedInstanceState: Bundle?) {}
 
         override fun onActivityStarted(activity: Activity) {
-            if (context == null) {
-                return
-            }
+            if (context == null) return
             tryPlayAtStart()
         }
 
@@ -331,5 +291,181 @@ class FragmentPlayerSmall : Fragment() {
 
     companion object {
         private const val REWIND_STEP_MS = 15000L
+    }
+}
+
+@Composable
+private fun MiniPlayerBar(
+    station: DataRadioStation?,
+    stationName: String,
+    streamTitle: String,
+    isPlaying: Boolean,
+    showRewind: Boolean,
+    isBehindLive: Boolean,
+    role: FragmentPlayerSmall.Role,
+    shouldLoadIcons: Boolean,
+    useCircularIcons: Boolean,
+    onToggleExpand: () -> Unit,
+    onPlayPause: () -> Unit,
+    onRewindClick: () -> Unit,
+    onShowHomepage: (DataRadioStation) -> Unit,
+    onShare: (DataRadioStation) -> Unit,
+    onSetAlarm: (DataRadioStation) -> Unit,
+    onDeleteHistory: () -> Unit
+) {
+    val context = LocalContext.current
+    var menuExpanded by remember { mutableStateOf(false) }
+
+    Surface(
+        modifier = Modifier
+            .fillMaxWidth()
+            .height(64.dp)
+            .clickable(onClick = onToggleExpand),
+        color = MaterialTheme.colorScheme.surfaceContainerHigh,
+        tonalElevation = 3.dp
+    ) {
+        Column(modifier = Modifier.fillMaxSize()) {
+            HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.5f))
+            Row(
+                modifier = Modifier
+                    .fillMaxSize()
+                    .padding(horizontal = 12.dp),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(12.dp)
+            ) {
+                if (shouldLoadIcons) {
+                    val shape = if (useCircularIcons) CircleShape else RoundedCornerShape(10.dp)
+                    AndroidView(
+                        modifier = Modifier
+                            .size(40.dp)
+                            .clip(shape)
+                            .let { mod ->
+                                if (useCircularIcons) mod.background(Color.Black) else mod
+                            },
+                        factory = { ctx ->
+                            ImageView(ctx).apply {
+                                scaleType = ImageView.ScaleType.CENTER_CROP
+                            }
+                        },
+                        update = { iv ->
+                            if (station != null && station.hasIcon()) {
+                                PlayerServiceUtil.getStationIcon(iv, station.IconUrl)
+                            } else {
+                                iv.setImageResource(R.drawable.ic_launcher)
+                            }
+                        }
+                    )
+                }
+
+                Column(
+                    modifier = Modifier.weight(1f),
+                    verticalArrangement = Arrangement.Center
+                ) {
+                    Text(
+                        text = stationName,
+                        style = MaterialTheme.typography.titleSmall,
+                        fontWeight = FontWeight.SemiBold,
+                        color = MaterialTheme.colorScheme.onSurface,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis
+                    )
+                    if (role == FragmentPlayerSmall.Role.PLAYER && streamTitle.isNotEmpty()) {
+                        Text(
+                            text = streamTitle,
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis
+                        )
+                    }
+                }
+
+                if (showRewind) {
+                    FilledTonalIconButton(
+                        onClick = onRewindClick,
+                        colors = if (isBehindLive) {
+                            IconButtonDefaults.filledTonalIconButtonColors(
+                                containerColor = MaterialTheme.colorScheme.primary,
+                                contentColor = MaterialTheme.colorScheme.onPrimary
+                            )
+                        } else {
+                            IconButtonDefaults.filledTonalIconButtonColors()
+                        }
+                    ) {
+                        Icon(
+                            painter = painterResource(R.drawable.ic_replay_15_circle),
+                            contentDescription = stringResource(
+                                if (isBehindLive) R.string.description_btn_go_live else R.string.description_btn_rewind
+                            )
+                        )
+                    }
+                }
+
+                if (role == FragmentPlayerSmall.Role.PLAYER) {
+                    FilledTonalIconButton(onClick = onPlayPause) {
+                        Icon(
+                            painter = painterResource(
+                                if (isPlaying) R.drawable.ic_pause_circle else R.drawable.ic_play_circle
+                            ),
+                            contentDescription = stringResource(
+                                if (isPlaying) R.string.detail_pause else R.string.detail_play
+                            ),
+                            tint = MaterialTheme.colorScheme.onSecondaryContainer
+                        )
+                    }
+                } else {
+                    Box {
+                        IconButton(onClick = {
+                            if (Utils.getCurrentOrLastStation(context) != null) {
+                                menuExpanded = true
+                            }
+                        }) {
+                            Icon(
+                                painter = painterResource(R.drawable.ic_more_vert_black_24dp),
+                                contentDescription = stringResource(R.string.image_button_more),
+                                tint = MaterialTheme.colorScheme.onSurfaceVariant
+                            )
+                        }
+
+                        val current = station ?: Utils.getCurrentOrLastStation(context)
+                        if (current != null) {
+                            DropdownMenu(
+                                expanded = menuExpanded,
+                                onDismissRequest = { menuExpanded = false }
+                            ) {
+                                DropdownMenuItem(
+                                    text = { Text(stringResource(R.string.action_station_visit_website)) },
+                                    onClick = {
+                                        menuExpanded = false
+                                        onShowHomepage(current)
+                                    }
+                                )
+                                DropdownMenuItem(
+                                    text = { Text(stringResource(R.string.detail_share)) },
+                                    onClick = {
+                                        menuExpanded = false
+                                        onShare(current)
+                                    }
+                                )
+                                DropdownMenuItem(
+                                    text = { Text(stringResource(R.string.action_alarm)) },
+                                    onClick = {
+                                        menuExpanded = false
+                                        onSetAlarm(current)
+                                    }
+                                )
+                                DropdownMenuItem(
+                                    text = { Text(stringResource(R.string.action_delete_history)) },
+                                    onClick = {
+                                        menuExpanded = false
+                                        onDeleteHistory()
+                                    }
+                                )
+                            }
+                        }
+                    }
+                }
+            }
+        }
     }
 }
