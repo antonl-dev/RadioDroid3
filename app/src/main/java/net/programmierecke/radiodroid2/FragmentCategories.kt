@@ -17,7 +17,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.ElevatedCard
 import androidx.compose.material3.ExperimentalMaterial3Api
@@ -161,10 +161,10 @@ private fun CategoriesScreen(
                 contentPadding = PaddingValues(horizontal = 16.dp, vertical = 12.dp),
                 verticalArrangement = Arrangement.spacedBy(8.dp)
             ) {
-                items(
+                itemsIndexed(
                     items = categories,
-                    key = { "${it.Name}_${it.UsedCount}" }
-                ) { category ->
+                    key = { index, item -> "${item.Name}_${item.UsedCount}_$index" }
+                ) { _, category ->
                     CategoryRowCard(
                         category = category,
                         onClick = { onCategoryClick(category) }

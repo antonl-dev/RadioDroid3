@@ -21,8 +21,8 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.grid.GridCells
 import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
-import androidx.compose.foundation.lazy.grid.items
-import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.grid.itemsIndexed
+import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.ElevatedCard
 import androidx.compose.material3.ExperimentalMaterial3Api
@@ -256,10 +256,10 @@ private fun StarredScreen(
                     horizontalArrangement = Arrangement.spacedBy(12.dp),
                     verticalArrangement = Arrangement.spacedBy(12.dp)
                 ) {
-                    items(
+                    itemsIndexed(
                         items = stations,
-                        key = { it.StationUuid }
-                    ) { station ->
+                        key = { index, item -> "${item.StationUuid}_$index" }
+                    ) { _, station ->
                         StarredIconTile(
                             station = station,
                             onClick = { onStationClick(station) }
@@ -272,10 +272,10 @@ private fun StarredScreen(
                     contentPadding = PaddingValues(horizontal = 16.dp, vertical = 12.dp),
                     verticalArrangement = Arrangement.spacedBy(10.dp)
                 ) {
-                    items(
+                    itemsIndexed(
                         items = stations,
-                        key = { it.StationUuid }
-                    ) { station ->
+                        key = { index, item -> "${item.StationUuid}_$index" }
+                    ) { _, station ->
                         SwipeableStationRowCard(
                             station = station,
                             onClick = { onStationClick(station) },
