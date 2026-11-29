@@ -326,63 +326,22 @@ object Utils {
     }
 
     @JvmStatic
-    fun getCurrentOrLastStation(ctx: Context): DataRadioStation? {
-        var station = PlayerServiceUtil.getCurrentStation()
-        if (station == null) {
-            val radioDroidApp = ctx.applicationContext as RadioDroidApp
-            val historyManager = radioDroidApp.historyManager
-            station = historyManager.getFirst()
-        }
-        return station
-    }
+    fun getCurrentOrLastStation(ctx: Context): DataRadioStation? =
+        PlaybackHelper.getCurrentOrLastStation(ctx)
 
     @JvmStatic
     fun showMpdServersDialog(
         radioDroidApp: RadioDroidApp,
         fragmentManager: FragmentManager,
         station: DataRadioStation?
-    ) {
-        val oldFragment = fragmentManager.findFragmentByTag(PlayerSelectorDialog.FRAGMENT_TAG)
-        if (oldFragment != null && oldFragment.isVisible) {
-            return
-        }
-
-        if (station != null) {
-            val playerSelectorDialogFragment =
-                PlayerSelectorDialog(radioDroidApp.mpdClient, station)
-            playerSelectorDialogFragment.show(fragmentManager, PlayerSelectorDialog.FRAGMENT_TAG)
-        }
-    }
+    ) = PlaybackHelper.showMpdServersDialog(radioDroidApp, fragmentManager, station)
 
     @JvmStatic
     fun showPlaySelection(
         radioDroidApp: RadioDroidApp,
         station: DataRadioStation,
         fragmentManager: FragmentManager
-    ) {
-        val sharedPref = PreferenceManager.getDefaultSharedPreferences(radioDroidApp)
-        val externalAvailable = sharedPref.getBoolean("play_external", false)
-
-        val castHandler = radioDroidApp.castHandler
-        val castAvailable = castHandler.isCastSessionAvailable
-
-        val mpdAvailable = radioDroidApp.mpdClient.isMpdEnabled
-
-        if (castAvailable && !externalAvailable && !mpdAvailable) {
-            PlayStationTask(
-                station,
-                radioDroidApp.applicationContext,
-                { url -> castHandler.playRemote(station.Name, url, station.IconUrl) },
-                null
-            ).execute()
-        } else if (externalAvailable || mpdAvailable) {
-            showMpdServersDialog(radioDroidApp, fragmentManager, station)
-        } else {
-            playAndWarnIfMetered(radioDroidApp, station, PlayerType.RADIODROID) {
-                play(radioDroidApp, station)
-            }
-        }
-    }
+    ) = PlaybackHelper.showPlaySelection(radioDroidApp, station, fragmentManager)
 
     @JvmStatic
     fun playAndWarnIfMetered(
@@ -390,14 +349,7 @@ object Utils {
         station: DataRadioStation,
         playerType: PlayerType,
         playFunc: Runnable
-    ) {
-        playAndWarnIfMetered(radioDroidApp, station, playerType, playFunc) { station1, playerType1 ->
-            // Making sure that resuming from notification or some external event will actually resume
-            // and not issue warning a second time.
-            PlayerServiceUtil.setStation(station1)
-            PlayerServiceUtil.warnAboutMeteredConnection(playerType1)
-        }
-    }
+    ) = PlaybackHelper.playAndWarnIfMetered(radioDroidApp, station, playerType, playFunc)
 
     @JvmStatic
     fun urlIndicatesHlsStream(streamUrl: String): Boolean {
@@ -416,21 +368,11 @@ object Utils {
         playerType: PlayerType,
         playFunc: Runnable,
         warningCallback: MeteredWarningCallback
-    ) {
-        val sharedPref = PreferenceManager.getDefaultSharedPreferences(radioDroidApp)
-        val warnOnMetered = sharedPref.getBoolean("warn_no_wifi", false)
-
-        if (warnOnMetered && ConnectivityChecker.getCurrentConnectionType(radioDroidApp) == ConnectivityChecker.ConnectionType.METERED) {
-            warningCallback.warn(station, playerType)
-        } else {
-            playFunc.run()
-        }
-    }
+    ) = PlaybackHelper.playAndWarnIfMetered(radioDroidApp, station, playerType, playFunc, warningCallback)
 
     @JvmStatic
-    fun play(radioDroidApp: RadioDroidApp, station: DataRadioStation) {
-        PlayerServiceUtil.play(station)
-    }
+    fun play(radioDroidApp: RadioDroidApp, station: DataRadioStation) =
+        PlaybackHelper.play(radioDroidApp, station)
 
     @JvmStatic
     fun shouldLoadIcons(context: Context): Boolean {
