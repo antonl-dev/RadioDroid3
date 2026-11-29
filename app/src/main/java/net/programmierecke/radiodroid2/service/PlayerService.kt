@@ -55,6 +55,7 @@ import net.programmierecke.radiodroid2.RadioDroidApp
 import net.programmierecke.radiodroid2.Utils
 import net.programmierecke.radiodroid2.history.TrackHistoryEntry
 import net.programmierecke.radiodroid2.history.TrackHistoryRepository
+import net.programmierecke.radiodroid2.players.EqualizerManager
 import net.programmierecke.radiodroid2.players.PlayState
 import net.programmierecke.radiodroid2.players.RadioPlayer
 import net.programmierecke.radiodroid2.players.selector.PlayerType
@@ -402,6 +403,7 @@ class PlayerService : JobIntentService(), RadioPlayer.PlayerListener {
     override fun onDestroy() {
         if (BuildConfig.DEBUG) Log.d(TAG, "PlayService should be destroyed.")
         stop()
+        EqualizerManager.release()
         mediaSession?.release()
         radioPlayer?.destroy()
         unregisterReceiver(headsetConnectionReceiver)
@@ -1012,6 +1014,7 @@ class PlayerService : JobIntentService(), RadioPlayer.PlayerListener {
                 }
                 PlayState.Playing -> {
                     enableMediaSession()
+                    EqualizerManager.attachToSession(itsContext, audioSessionId)
                     if (BuildConfig.DEBUG) {
                         Log.d(TAG, "Open audio effect control session, session id=$audioSessionId")
                     }

@@ -22,6 +22,7 @@ import androidx.compose.foundation.pager.rememberPagerState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.AssistChip
 import androidx.compose.material3.ElevatedCard
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.FilledIconButton
@@ -36,8 +37,11 @@ import androidx.compose.material3.Surface
 import androidx.compose.material3.Tab
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -97,6 +101,7 @@ internal fun FullPlayerScreen(
     val scope = rememberCoroutineScope()
     val topPagerState = rememberPagerState(pageCount = { 2 })
     val bottomPagerState = rememberPagerState(initialPage = requestedBottomTab, pageCount = { 2 })
+    var showEqualizer by remember { mutableStateOf(false) }
 
     Surface(
         modifier = Modifier.fillMaxSize(),
@@ -359,6 +364,20 @@ internal fun FullPlayerScreen(
                         }
                     )
                 }
+            }
+
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.Center
+            ) {
+                AssistChip(
+                    onClick = { showEqualizer = true },
+                    label = { Text(stringResource(R.string.settings_equalizer)) }
+                )
+            }
+
+            if (showEqualizer) {
+                EqualizerBottomSheet(onDismiss = { showEqualizer = false })
             }
 
             PrimaryTabRow(selectedTabIndex = bottomPagerState.currentPage) {
