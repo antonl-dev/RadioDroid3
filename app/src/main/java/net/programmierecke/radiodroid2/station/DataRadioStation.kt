@@ -43,8 +43,10 @@ class DataRadioStation : Parcelable {
     @JvmField var Bitrate: Int = 0
     @JvmField var Codec: String = ""
     @JvmField var Working: Boolean = true
+    @JvmField var SslError: Boolean = false
     @JvmField var Hls: Boolean = false
     @JvmField var DeletedOnServer: Boolean = false
+    @JvmField var StreamUrlResolved: String = ""
     @JvmField var playableUrl: String? = null
     @JvmField var queue: StationSaveManager? = null
 
@@ -347,6 +349,15 @@ class DataRadioStation : Parcelable {
                             if (anObject.has("lastcheckok")) {
                                 aStation.Working = anObject.getInt("lastcheckok") != 0
                             }
+                            if (anObject.has("ssl_error")) {
+                                aStation.SslError = anObject.optInt("ssl_error", 0) != 0
+                            }
+                            if (anObject.has("url_resolved")) {
+                                aStation.StreamUrlResolved = anObject.optString("url_resolved", "")
+                                if (aStation.StreamUrl.isBlank() && aStation.StreamUrlResolved.isNotBlank()) {
+                                    aStation.StreamUrl = aStation.StreamUrlResolved
+                                }
+                            }
                             if (anObject.has("hls")) {
                                 aStation.Hls = anObject.getInt("hls") != 0
                             }
@@ -414,6 +425,15 @@ class DataRadioStation : Parcelable {
                     }
                     if (anObject.has("lastcheckok")) {
                         aStation.Working = anObject.getInt("lastcheckok") != 0
+                    }
+                    if (anObject.has("ssl_error")) {
+                        aStation.SslError = anObject.optInt("ssl_error", 0) != 0
+                    }
+                    if (anObject.has("url_resolved")) {
+                        aStation.StreamUrlResolved = anObject.optString("url_resolved", "")
+                        if (aStation.StreamUrl.isBlank() && aStation.StreamUrlResolved.isNotBlank()) {
+                            aStation.StreamUrl = aStation.StreamUrlResolved
+                        }
                     }
                     if (anObject.has("DeletedOnServer")) {
                         aStation.DeletedOnServer = anObject.getInt("DeletedOnServer") != 0

@@ -23,6 +23,7 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.itemsIndexed
+import androidx.compose.material3.AssistChip
 import androidx.compose.material3.Button
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.FilterChip
@@ -168,7 +169,7 @@ class FragmentStations : FragmentBase(), IFragmentSearchable, StationsFilter.Dat
         if (BuildConfig.DEBUG) Log.d(TAG, "station count:${radioStations.size}")
 
         for (station in radioStations) {
-            if (showBroken || station.Working) {
+            if (showBroken || (station.Working && !station.SslError)) {
                 filteredStationsList.add(station)
             }
         }
@@ -342,6 +343,19 @@ private fun StationsScreen(
                     contentPadding = PaddingValues(horizontal = 16.dp, vertical = 6.dp),
                     horizontalArrangement = Arrangement.spacedBy(8.dp)
                 ) {
+                    item(key = "surprise_me") {
+                        AssistChip(
+                            onClick = {
+                                val pool = displayGroups.filter { it.primary.Working && !it.primary.SslError }
+                                if (pool.isNotEmpty()) {
+                                    val idx = pool.indices.random()
+                                    onGroupClick(pool[idx], idx)
+                                }
+                            },
+                            enabled = displayGroups.isNotEmpty(),
+                            label = { Text("Surprise me") }
+                        )
+                    }
                     item(key = "group_duplicates") {
                         FilterChip(
                             selected = groupDuplicates,
