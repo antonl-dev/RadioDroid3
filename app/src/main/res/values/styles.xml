@@ -6,7 +6,7 @@
     <style name="MyMaterialTheme.Dark" parent="MyMaterialTheme.Base.Dark">
     </style>
 
-    <style name="MyMaterialTheme.Base" parent="Theme.MaterialComponents.Light">
+    <style name="MyMaterialTheme.Base" parent="Theme.Material3.Light">
         <item name="windowNoTitle">true</item>
         <item name="windowActionBar">false</item>
         <item name="dialogTheme">@style/DialogTheme</item>
@@ -51,7 +51,7 @@
         <item name="viewInflaterClass">androidx.appcompat.app.AppCompatViewInflater</item>
     </style>
 
-    <style name="MyMaterialTheme.Base.Dark" parent="Theme.MaterialComponents">
+    <style name="MyMaterialTheme.Base.Dark" parent="Theme.Material3.Dark">
         <item name="windowNoTitle">true</item>
         <item name="windowActionBar">false</item>
         <item name="dialogTheme">@style/DialogTheme.Dark</item>
@@ -97,18 +97,18 @@
         <item name="viewInflaterClass">androidx.appcompat.app.AppCompatViewInflater</item>
     </style>
 
-    <style name="IconButton" parent="Widget.MaterialComponents.Button.TextButton">
+    <style name="IconButton" parent="Widget.Material3.Button.TextButton">
         <item name="android:minHeight">48dip</item>
         <item name="android:minWidth">48dip</item>
         <item name="android:focusable">true</item>
         <item name="android:clickable">true</item>
     </style>
 
-    <style name="DialogTheme" parent="Theme.MaterialComponents.Light.Dialog">
+    <style name="DialogTheme" parent="Theme.Material3.Light.Dialog">
         <item name="android:windowBackground">@color/windowBackground</item>
     </style>
 
-    <style name="DialogTheme.Dark" parent="Theme.MaterialComponents.Dialog">
+    <style name="DialogTheme.Dark" parent="Theme.Material3.Dark.Dialog">
         <item name="android:windowBackground">@color/windowBackgroundDark</item>
     </style>
 
@@ -120,11 +120,11 @@
         <item name="android:windowBackground">@color/windowBackgroundDark</item>
     </style>
 
-    <style name="BottomSheetDialogTheme" parent="Theme.MaterialComponents.Light.BottomSheetDialog">
+    <style name="BottomSheetDialogTheme" parent="Theme.Material3.Light.BottomSheetDialog">
         <item name="bottomSheetStyle">@style/BottomSheetTheme</item>
     </style>
 
-    <style name="BottomSheetDialogTheme.Dark" parent="Theme.MaterialComponents.BottomSheetDialog">
+    <style name="BottomSheetDialogTheme.Dark" parent="Theme.Material3.Dark.BottomSheetDialog">
         <item name="bottomSheetStyle">@style/BottomSheetTheme.Dark</item>
     </style>
 
@@ -145,11 +145,11 @@
         <item name="android:textColor">@color/textColorPrimary</item>
     </style>
 
-    <style name="SnackBarButton" parent="@style/Widget.MaterialComponents.Button.TextButton.Snackbar">
+    <style name="SnackBarButton" parent="@style/Widget.Material3.Button.TextButton.Snackbar">
         <item name="android:textColor">@color/snackBarButtonColor</item>
     </style>
 
-    <style name="SnackBarButtonDark" parent="@style/Widget.MaterialComponents.Button.TextButton.Snackbar">
+    <style name="SnackBarButtonDark" parent="@style/Widget.Material3.Button.TextButton.Snackbar">
         <item name="android:textColor">@color/snackBarButtonColor</item>
     </style>
 </resources>
