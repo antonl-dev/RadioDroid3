@@ -582,7 +582,6 @@ class ActivityMain : AppCompatActivity(),
         if (searchView != null) {
             searchView.setOnQueryTextListener(this)
             searchView.isFocusableInTouchMode = true
-            showSoftKeyboard(searchView)
             searchView.setOnQueryTextFocusChangeListener(object : View.OnFocusChangeListener {
                 private var prevTabsVisibility = View.GONE
 
@@ -591,6 +590,7 @@ class ActivityMain : AppCompatActivity(),
                         Log.d(TAG, "SearchView has focus")
                         prevTabsVisibility = tabsView.visibility
                         tabsView.visibility = View.GONE
+                        appBarLayout.setExpanded(true, false)
                         if (isRunningOnTV) {
                             showSoftKeyboard(searchView)
                         }
