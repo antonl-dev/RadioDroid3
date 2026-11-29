@@ -302,6 +302,16 @@
             android:title="@string/settings_disable_battery_optimization" />
 
         <Preference
+            android:key="backup_export"
+            android:title="Export backup"
+            android:summary="Save favorites and history to a JSON file" />
+
+        <Preference
+            android:key="backup_import"
+            android:title="Restore backup"
+            android:summary="Import favorites and history from a JSON file" />
+
+        <Preference
             android:key="show_statistics"
             android:title="@string/settings_statistics" />
 

@@ -12,6 +12,7 @@ import android.os.PowerManager
 import android.provider.Settings
 import android.util.Log
 import android.widget.Toast
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.annotation.RequiresApi
 import androidx.appcompat.app.AppCompatActivity
 import androidx.preference.Preference
@@ -23,11 +24,46 @@ import com.mikepenz.iconics.typeface.library.googlematerial.GoogleMaterial
 import net.programmierecke.radiodroid2.ActivityMain.Companion.FRAGMENT_FROM_BACKSTACK
 import net.programmierecke.radiodroid2.interfaces.IApplicationSelected
 import net.programmierecke.radiodroid2.proxy.ProxySettingsDialog
+import net.programmierecke.radiodroid2.utils.BackupManager
 
 class FragmentSettings : PreferenceFragmentCompat(),
     SharedPreferences.OnSharedPreferenceChangeListener,
     IApplicationSelected,
     PreferenceFragmentCompat.OnPreferenceStartScreenCallback {
+
+    private val exportBackupLauncher =
+        registerForActivityResult(ActivityResultContracts.CreateDocument("application/json")) { uri ->
+            val ctx = context ?: return@registerForActivityResult
+            if (uri == null) return@registerForActivityResult
+            BackupManager.exportBackup(ctx, uri)
+                .onSuccess { (favs, hist) ->
+                    Toast.makeText(
+                        ctx,
+                        "Exported $favs favorites and $hist history stations",
+                        Toast.LENGTH_LONG
+                    ).show()
+                }
+                .onFailure { err ->
+                    Toast.makeText(ctx, "Export failed: ${err.message}", Toast.LENGTH_LONG).show()
+                }
+        }
+
+    private val importBackupLauncher =
+        registerForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
+            val ctx = context ?: return@registerForActivityResult
+            if (uri == null) return@registerForActivityResult
+            BackupManager.importBackup(ctx, uri)
+                .onSuccess { (favs, hist) ->
+                    Toast.makeText(
+                        ctx,
+                        "Imported $favs favorites and $hist history stations",
+                        Toast.LENGTH_LONG
+                    ).show()
+                }
+                .onFailure { err ->
+                    Toast.makeText(ctx, "Restore failed: ${err.message}", Toast.LENGTH_LONG).show()
+                }
+        }
 
     override fun onPreferenceStartScreen(
         preferenceFragmentCompat: PreferenceFragmentCompat,
@@ -174,6 +210,15 @@ class FragmentSettings : PreferenceFragmentCompat(),
             } else {
                 batPref.parent?.removePreference(batPref)
             }
+        }
+
+        findPreference<Preference>("backup_export")?.setOnPreferenceClickListener {
+            exportBackupLauncher.launch("radiodroid-backup.json")
+            true
+        }
+        findPreference<Preference>("backup_import")?.setOnPreferenceClickListener {
+            importBackupLauncher.launch(arrayOf("application/json", "*/*"))
+            true
         }
     }
 
