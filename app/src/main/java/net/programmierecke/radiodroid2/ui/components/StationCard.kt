@@ -86,7 +86,7 @@ fun StationRowCard(
         shape = RoundedCornerShape(16.dp),
         colors = if (isCurrent) {
             CardDefaults.elevatedCardColors(
-                containerColor = MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.45f)
+                containerColor = MaterialTheme.colorScheme.secondaryContainer
             )
         } else {
             CardDefaults.elevatedCardColors()
@@ -283,19 +283,21 @@ fun SwipeableStationRowCard(
         state = dismissState,
         modifier = modifier,
         backgroundContent = {
-            Box(
-                modifier = Modifier
-                    .fillMaxSize()
-                    .clip(RoundedCornerShape(16.dp))
-                    .background(MaterialTheme.colorScheme.errorContainer)
-                    .padding(horizontal = 20.dp),
-                contentAlignment = Alignment.CenterEnd
-            ) {
-                Icon(
-                    painter = painterResource(R.drawable.ic_delete_black_24dp),
-                    contentDescription = stringResource(R.string.image_button_delete),
-                    tint = MaterialTheme.colorScheme.onErrorContainer
-                )
+            if (dismissState.dismissDirection != SwipeToDismissBoxValue.Settled) {
+                Box(
+                    modifier = Modifier
+                        .fillMaxSize()
+                        .clip(RoundedCornerShape(16.dp))
+                        .background(MaterialTheme.colorScheme.errorContainer)
+                        .padding(horizontal = 20.dp),
+                    contentAlignment = Alignment.CenterEnd
+                ) {
+                    Icon(
+                        painter = painterResource(R.drawable.ic_delete_black_24dp),
+                        contentDescription = stringResource(R.string.image_button_delete),
+                        tint = MaterialTheme.colorScheme.onErrorContainer
+                    )
+                }
             }
         }
     ) {
