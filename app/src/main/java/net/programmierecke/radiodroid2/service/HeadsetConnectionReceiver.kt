@@ -55,7 +55,7 @@ class HeadsetConnectionReceiver : BroadcastReceiver() {
         if (play) {
             val radioDroidApp = context.applicationContext as RadioDroidApp
             val historyManager = radioDroidApp.historyManager
-            val lastStation = historyManager.first
+            val lastStation = historyManager.getFirst()
 
             if (lastStation != null) {
                 if (!PlayerServiceUtil.isPlaying() && !radioDroidApp.mpdClient.isMpdEnabled) {
