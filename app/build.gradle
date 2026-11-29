@@ -51,7 +51,7 @@ def buildDate = { ->
     new Date().format('yyyy-MM-dd HH:mm:ss')
 }
 
-def appVersionName = "0.86.905-morckx"
+def appVersionName = "0.86.905"
 
 android {
     flavorDimensions "one"
@@ -287,7 +287,7 @@ dependencies {
 // was removed in AGP 9, so this uses the current AndroidComponents variant API.
 androidComponents {
     onVariants(selector().all()) { variant ->
-        def appName = "RadioDroid"
+        def appName = "RadioDroid2"
         variant.productFlavors.each { flavor ->
             // productFlavors entries are (dimension, name) pairs
             appName += "-${flavor.second}"
