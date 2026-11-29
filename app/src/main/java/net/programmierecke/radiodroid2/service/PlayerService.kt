@@ -785,20 +785,6 @@ class PlayerService : JobIntentService(), RadioPlayer.PlayerListener {
         val station = currentStation ?: return
         var theMessage = initialMessage
 
-        val notificationIntent = Intent(itsContext, ActivityMain::class.java).apply {
-            putExtra("stationid", station.StationUuid)
-            addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
-        }
-
-        val stopIntent = Intent(itsContext, PlayerService::class.java).apply { action = ACTION_STOP }
-        val pendingIntentStop = PendingIntent.getService(itsContext, 0, stopIntent, pendingIntentFlag)
-
-        val nextIntent = Intent(itsContext, PlayerService::class.java).apply { action = ACTION_SKIP_TO_NEXT }
-        val pendingIntentNext = PendingIntent.getService(itsContext, 0, nextIntent, pendingIntentFlag)
-
-        val previousIntent = Intent(itsContext, PlayerService::class.java).apply { action = ACTION_SKIP_TO_PREVIOUS }
-        val pendingIntentPrevious = PendingIntent.getService(itsContext, 0, previousIntent, pendingIntentFlag)
-
         val currentPlayerState = radioPlayer?.getPlayState() ?: PlayState.Idle
 
         if ((currentPlayerState == PlayState.Paused || currentPlayerState == PlayState.Idle) &&
@@ -813,82 +799,19 @@ class PlayerService : JobIntentService(), RadioPlayer.PlayerListener {
             }
         }
 
-        val contentIntent = PendingIntent.getActivity(
-            itsContext,
-            0,
-            notificationIntent,
-            PendingIntent.FLAG_UPDATE_CURRENT or pendingIntentFlag
+        val notification = PlayerNotificationHelper.buildPlaybackNotification(
+            context = itsContext,
+            channelId = NOTIFICATION_CHANNEL_ID,
+            pendingIntentFlag = pendingIntentFlag,
+            stationUuid = station.StationUuid,
+            title = theTitle,
+            message = theMessage,
+            ticker = theTicker,
+            largeIcon = radioIcon?.bitmap,
+            playState = currentPlayerState,
+            isHls = isHls,
+            mediaSessionToken = mediaSession?.sessionToken
         )
-
-        val notificationBuilder = NotificationCompat.Builder(itsContext, NOTIFICATION_CHANNEL_ID)
-            .setContentIntent(contentIntent)
-            .setContentTitle(theTitle)
-            .setContentText(theMessage)
-            .setWhen(System.currentTimeMillis())
-            .setTicker(theTicker)
-            .setVisibility(NotificationCompat.VISIBILITY_PUBLIC)
-            .setSmallIcon(R.drawable.ic_play_arrow_white_24dp)
-            .setLargeIcon(radioIcon?.bitmap)
-            .addAction(R.drawable.ic_stop_white_24dp, getString(R.string.action_stop), pendingIntentStop)
-            .addAction(
-                R.drawable.ic_skip_previous_24dp,
-                getString(R.string.action_skip_to_previous),
-                pendingIntentPrevious
-            )
-
-        var actionIndex = 2
-
-        val rewindAvailable = currentPlayerState == PlayState.Playing && !isHls
-        if (rewindAvailable) {
-            val rewindIntent = Intent(itsContext, PlayerService::class.java).apply { action = ACTION_REWIND }
-            val pendingIntentRewind = PendingIntent.getService(itsContext, 0, rewindIntent, pendingIntentFlag)
-            notificationBuilder.addAction(
-                R.drawable.ic_replay_15_white_24dp,
-                getString(R.string.description_btn_rewind),
-                pendingIntentRewind
-            )
-            actionIndex++
-        }
-
-        val playPauseIndex = actionIndex
-        if (currentPlayerState == PlayState.Playing || currentPlayerState == PlayState.PrePlaying) {
-            val pauseIntent = Intent(itsContext, PlayerService::class.java).apply { action = ACTION_PAUSE }
-            val pendingIntentPause = PendingIntent.getService(itsContext, 0, pauseIntent, pendingIntentFlag)
-            notificationBuilder.addAction(
-                R.drawable.ic_pause_white_24dp,
-                getString(R.string.action_pause),
-                pendingIntentPause
-            )
-            notificationBuilder.setUsesChronometer(true).setOngoing(true)
-        } else if (currentPlayerState == PlayState.Paused || currentPlayerState == PlayState.Idle) {
-            val resumeIntent = Intent(itsContext, PlayerService::class.java).apply { action = ACTION_RESUME }
-            val pendingIntentResume = PendingIntent.getService(itsContext, 0, resumeIntent, pendingIntentFlag)
-            notificationBuilder.addAction(
-                R.drawable.ic_play_arrow_white_24dp,
-                getString(R.string.action_resume),
-                pendingIntentResume
-            )
-            notificationBuilder.setUsesChronometer(false)
-                .setDeleteIntent(pendingIntentStop)
-                .setOngoing(false)
-        }
-        val nextIndex = playPauseIndex + 1
-
-        notificationBuilder
-            .addAction(
-                R.drawable.ic_skip_next_24dp,
-                getString(R.string.action_skip_to_next),
-                pendingIntentNext
-            )
-            .setStyle(
-                MediaStyle()
-                    .setMediaSession(mediaSession?.sessionToken)
-                    .setShowActionsInCompactView(playPauseIndex - 1, playPauseIndex, nextIndex)
-                    .setCancelButtonIntent(pendingIntentStop)
-                    .setShowCancelButton(true)
-            )
-
-        val notification = notificationBuilder.build()
         startForeground(NOTIFY_ID, notification)
         notificationIsActive = true
 
@@ -1230,15 +1153,15 @@ class PlayerService : JobIntentService(), RadioPlayer.PlayerListener {
         const val PLAYER_SERVICE_BOUND = "net.programmierecke.radiodroid2.playerservicebound"
 
         private const val TAG = "PLAY"
-        private const val ACTION_PAUSE = "pause"
-        private const val ACTION_RESUME = "resume"
-        private const val ACTION_SKIP_TO_NEXT = "next"
-        private const val ACTION_SKIP_TO_PREVIOUS = "previous"
-        private const val ACTION_REWIND = "rewind"
+        internal const val ACTION_PAUSE = "pause"
+        internal const val ACTION_RESUME = "resume"
+        internal const val ACTION_SKIP_TO_NEXT = "next"
+        internal const val ACTION_SKIP_TO_PREVIOUS = "previous"
+        internal const val ACTION_REWIND = "rewind"
         private const val NOTIFICATION_REWIND_STEP_MS: Long = 15000
         const val CUSTOM_ACTION_REWIND = "net.programmierecke.radiodroid2.CUSTOM_REWIND"
         const val CUSTOM_ACTION_GO_LIVE = "net.programmierecke.radiodroid2.CUSTOM_GO_LIVE"
-        private const val ACTION_STOP = "stop"
+        internal const val ACTION_STOP = "stop"
 
         private const val FULL_VOLUME = 100f
         private const val DUCK_VOLUME = 40f
