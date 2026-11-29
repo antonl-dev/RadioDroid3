@@ -69,11 +69,11 @@ import net.programmierecke.radiodroid2.service.PlayerService
 import net.programmierecke.radiodroid2.service.PlayerServiceUtil
 import net.programmierecke.radiodroid2.station.FragmentStations
 import net.programmierecke.radiodroid2.station.StationsFilter
+import net.programmierecke.radiodroid2.utils.TvNavigationHelper
 import java.io.File
 import java.io.InputStreamReader
 import java.io.OutputStreamWriter
 import java.util.Date
-import kotlin.math.min
 
 class ActivityMain : AppCompatActivity(),
     SearchView.OnQueryTextListener,
@@ -177,9 +177,18 @@ class ActivityMain : AppCompatActivity(),
                         val fragments = mFragmentManager.fragments
                         val currentFragment = fragments.lastOrNull()
                         if (currentFragment is FragmentSettings) {
-                            selectCurrentDrawerItemForSettings()
+                            TvNavigationHelper.selectCurrentDrawerItemForSettings(
+                                this@ActivityMain,
+                                mNavigationView,
+                                mSearchView
+                            )
                         } else {
-                            selectCurrentDrawerItem()
+                            TvNavigationHelper.selectCurrentDrawerItem(
+                                this@ActivityMain,
+                                mFragmentManager,
+                                mNavigationView,
+                                mSearchView
+                            )
                         }
                     } catch (e: Exception) {
                         Log.e(TAG, "Error in drawer auto-selection", e)
@@ -1182,13 +1191,13 @@ class ActivityMain : AppCompatActivity(),
                 }
                 KeyEvent.KEYCODE_CHANNEL_UP,
                 KeyEvent.KEYCODE_PAGE_UP -> {
-                    if (navigateInCurrentList(-1)) {
+                    if (TvNavigationHelper.navigateInCurrentList(mFragmentManager, -1)) {
                         return true
                     }
                 }
                 KeyEvent.KEYCODE_CHANNEL_DOWN,
                 KeyEvent.KEYCODE_PAGE_DOWN -> {
-                    if (navigateInCurrentList(1)) {
+                    if (TvNavigationHelper.navigateInCurrentList(mFragmentManager, 1)) {
                         return true
                     }
                 }
@@ -1203,197 +1212,6 @@ class ActivityMain : AppCompatActivity(),
             }
         }
         return super.onKeyDown(keyCode, event)
-    }
-
-    /**
-     * Navigate in the current list fragment when channel up/down is pressed on TV remote
-     *
-     * @param direction -1 for previous item, 1 for next item
-     * @return true if navigation was handled, false otherwise
-     */
-    private fun navigateInCurrentList(direction: Int): Boolean {
-        val currentFragment = mFragmentManager.fragments.lastOrNull()
-
-        return when (currentFragment) {
-            is FragmentStarred -> navigateInRecyclerView(currentFragment.getRecyclerView(), direction)
-            is FragmentHistory -> navigateInRecyclerView(currentFragment.getRecyclerView(), direction)
-            is FragmentTabs -> {
-                val activeTabFragment = currentFragment.getCurrentFragment()
-                if (activeTabFragment is FragmentStations) {
-                    navigateInRecyclerView(activeTabFragment.getRecyclerView(), direction)
-                } else {
-                    false
-                }
-            }
-            is FragmentStations -> navigateInRecyclerView(currentFragment.getRecyclerView(), direction)
-            else -> false
-        }
-    }
-
-    /**
-     * Simplified drawer focus method specifically for settings fragment to avoid crashes
-     */
-    private fun selectCurrentDrawerItemForSettings() {
-        mSearchView?.let { sv ->
-            sv.clearFocus()
-            val imm = getSystemService(Context.INPUT_METHOD_SERVICE) as InputMethodManager
-            imm.hideSoftInputFromWindow(sv.windowToken, 0)
-        }
-
-        try {
-            val menu = mNavigationView.menu
-            for (i in 0 until menu.size()) {
-                menu.getItem(i)?.isChecked = false
-            }
-            menu.findItem(R.id.nav_item_settings)?.isChecked = true
-            focusLastNavigationItem()
-        } catch (e: Exception) {
-            Log.e(TAG, "Error focusing settings in drawer", e)
-        }
-    }
-
-    /**
-     * Focus the last item in the navigation drawer (settings item)
-     */
-    private fun focusLastNavigationItem() {
-        for (i in 0 until mNavigationView.childCount) {
-            val child = mNavigationView.getChildAt(i)
-            if (child is androidx.recyclerview.widget.RecyclerView) {
-                val adapter = child.adapter
-                if (adapter != null) {
-                    val lastPosition = adapter.itemCount - 1
-                    if (lastPosition >= 0) {
-                        child.scrollToPosition(lastPosition)
-                        child.post {
-                            child.findViewHolderForAdapterPosition(lastPosition)?.itemView?.requestFocus()
-                        }
-                    }
-                }
-                break
-            }
-        }
-    }
-
-    /**
-     * Select the current fragment's corresponding item in the navigation drawer on Android TV
-     */
-    private fun selectCurrentDrawerItem() {
-        mSearchView?.let { sv ->
-            sv.clearFocus()
-            val imm = getSystemService(Context.INPUT_METHOD_SERVICE) as InputMethodManager
-            imm.hideSoftInputFromWindow(sv.windowToken, 0)
-        }
-
-        val currentMenuItemId = getCurrentFragmentMenuItemId()
-        val menu = mNavigationView.menu
-        for (i in 0 until menu.size()) {
-            menu.getItem(i)?.isChecked = false
-        }
-        menu.findItem(currentMenuItemId)?.isChecked = true
-        focusNavigationMenuItemByFragment(currentMenuItemId)
-    }
-
-    /**
-     * Get the menu item ID that corresponds to the currently active fragment
-     */
-    private fun getCurrentFragmentMenuItemId(): Int {
-        return try {
-            val fragments = mFragmentManager.fragments
-            if (fragments.isEmpty()) {
-                return R.id.nav_item_stations
-            }
-            when (fragments.lastOrNull()) {
-                is FragmentStarred -> R.id.nav_item_starred
-                is FragmentHistory -> R.id.nav_item_history
-                is FragmentAlarm -> R.id.nav_item_alarm
-                is FragmentSettings -> R.id.nav_item_settings
-                is FragmentTabs -> R.id.nav_item_stations
-                else -> R.id.nav_item_stations
-            }
-        } catch (_: Exception) {
-            R.id.nav_item_stations
-        }
-    }
-
-    /**
-     * Focus the navigation menu item that corresponds to a specific fragment
-     */
-    private fun focusNavigationMenuItemByFragment(menuItemId: Int) {
-        for (i in 0 until mNavigationView.childCount) {
-            val child = mNavigationView.getChildAt(i)
-            if (child is androidx.recyclerview.widget.RecyclerView) {
-                val menu = mNavigationView.menu
-                var targetPosition = -1
-                for (j in 0 until menu.size()) {
-                    if (menu.getItem(j).itemId == menuItemId) {
-                        targetPosition = j
-                        break
-                    }
-                }
-
-                if (targetPosition >= 0) {
-                    val adjustedPosition = targetPosition + 1
-                    val adapterItemCount = child.adapter?.itemCount ?: 0
-                    val finalTargetPosition = min(adjustedPosition, adapterItemCount - 1)
-                    val originalTargetPosition = targetPosition
-
-                    val viewHolder = child.findViewHolderForAdapterPosition(finalTargetPosition)
-                    if (viewHolder != null) {
-                        viewHolder.itemView.requestFocus()
-                    } else {
-                        child.scrollToPosition(finalTargetPosition)
-                        child.post {
-                            val vh = child.findViewHolderForAdapterPosition(finalTargetPosition)
-                            if (vh != null) {
-                                vh.itemView.requestFocus()
-                            } else {
-                                child.findViewHolderForAdapterPosition(originalTargetPosition)?.itemView?.requestFocus()
-                            }
-                        }
-                    }
-                }
-                break
-            }
-        }
-    }
-
-    /**
-     * Navigate within a RecyclerView
-     *
-     * @param recyclerView the RecyclerView to navigate in
-     * @param direction    -1 for previous item, 1 for next item
-     * @return true if navigation was successful, false otherwise
-     */
-    private fun navigateInRecyclerView(
-        recyclerView: androidx.recyclerview.widget.RecyclerView?,
-        direction: Int
-    ): Boolean {
-        val adapter = recyclerView?.adapter ?: return false
-        val layoutManager = recyclerView.layoutManager ?: return false
-
-        val focusedView = recyclerView.focusedChild
-        val currentPosition = if (focusedView != null) {
-            recyclerView.getChildAdapterPosition(focusedView)
-        } else {
-            when (layoutManager) {
-                is androidx.recyclerview.widget.LinearLayoutManager -> layoutManager.findFirstVisibleItemPosition()
-                is androidx.recyclerview.widget.GridLayoutManager -> layoutManager.findFirstVisibleItemPosition()
-                else -> 0
-            }
-        }
-
-        val itemCount = adapter.itemCount
-        val newPosition = (currentPosition + direction).coerceIn(0, (itemCount - 1).coerceAtLeast(0))
-
-        if (newPosition != currentPosition && newPosition in 0 until itemCount) {
-            recyclerView.scrollToPosition(newPosition)
-            recyclerView.post {
-                recyclerView.findViewHolderForAdapterPosition(newPosition)?.itemView?.requestFocus()
-            }
-            return true
-        }
-
-        return false
     }
 
     companion object {
