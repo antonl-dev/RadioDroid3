@@ -280,6 +280,19 @@
             android:title="@string/settings_check_radio_browser_server"
             android:summaryOn="@string/settings_check_radio_browser_server_desc_on"
             android:summaryOff="@string/settings_check_radio_browser_server_desc_off" />
+        <SwitchPreferenceCompat
+            android:key="data_saver_auto_bitrate"
+            android:defaultValue="true"
+            android:title="Save data on mobile / Data Saver"
+            android:summary="Switch to a lower bitrate or warn on high-bitrate streams when on metered data or Data Saver" />
+        <ListPreference
+            android:key="data_saver_max_bitrate"
+            android:defaultValue="128"
+            android:dependency="data_saver_auto_bitrate"
+            android:entries="@array/data_saver_bitrate_entries"
+            android:entryValues="@array/data_saver_bitrate_values"
+            android:summary="%s"
+            android:title="Max bitrate on metered data" />
         <Preference
             android:key="settings_proxy"
             android:title="@string/settings_proxy" />

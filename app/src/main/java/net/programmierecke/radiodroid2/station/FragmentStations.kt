@@ -9,6 +9,8 @@ import android.util.Log
 import android.view.LayoutInflater
 import android.view.View
 import android.view.ViewGroup
+import android.widget.Toast
+import androidx.appcompat.app.AlertDialog
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
@@ -54,6 +56,7 @@ import net.programmierecke.radiodroid2.RadioDroidApp
 import net.programmierecke.radiodroid2.StationSaveManager
 import net.programmierecke.radiodroid2.Utils
 import net.programmierecke.radiodroid2.interfaces.IFragmentSearchable
+import net.programmierecke.radiodroid2.service.ConnectivityChecker
 import net.programmierecke.radiodroid2.ui.components.StationRowCard
 import net.programmierecke.radiodroid2.ui.theme.RadioDroidTheme
 import net.programmierecke.radiodroid2.utils.CustomFilter
@@ -98,6 +101,49 @@ class FragmentStations : FragmentBase(), IFragmentSearchable, StationsFilter.Dat
     fun onStationClick(theStation: DataRadioStation, @Suppress("UNUSED_PARAMETER") pos: Int) {
         val radioDroidApp = requireActivity().application as RadioDroidApp
         Utils.showPlaySelection(radioDroidApp, theStation, requireActivity().supportFragmentManager)
+    }
+
+    private fun onGroupClick(group: StationGroup, pos: Int) {
+        val ctx = context ?: return
+        val prefs = PreferenceManager.getDefaultSharedPreferences(ctx)
+        val saveData = prefs.getBoolean("data_saver_auto_bitrate", true)
+        val isRestricted = ConnectivityChecker.isDataSaverActive(ctx) ||
+            ConnectivityChecker.getCurrentConnectionType(ctx) == ConnectivityChecker.ConnectionType.METERED
+
+        if (!saveData || !isRestricted) {
+            onStationClick(group.primary, pos)
+            return
+        }
+
+        val maxBitrate = prefs.getString("data_saver_max_bitrate", "128")?.toIntOrNull() ?: 128
+        if (group.primary.Bitrate in 1..maxBitrate) {
+            onStationClick(group.primary, pos)
+            return
+        }
+
+        val lowerVariant = StationAggregator.selectVariantForLimit(group.variants, maxBitrate)
+        if (lowerVariant != null) {
+            Toast.makeText(
+                ctx,
+                "Data Saver: switched to ${lowerVariant.Bitrate} kbps",
+                Toast.LENGTH_SHORT
+            ).show()
+            onStationClick(lowerVariant, pos)
+        } else if (group.primary.Bitrate > maxBitrate) {
+            val mbPerHour = (group.primary.Bitrate * 3600) / 8 / 1024
+            AlertDialog.Builder(ctx)
+                .setTitle("High bitrate on mobile / Data Saver")
+                .setMessage(
+                    "Only ${group.primary.Bitrate} kbps stream is available (~$mbPerHour MB/hr). Play anyway?"
+                )
+                .setNegativeButton(android.R.string.cancel, null)
+                .setPositiveButton("Play anyway") { _, _ ->
+                    onStationClick(group.primary, pos)
+                }
+                .show()
+        } else {
+            onStationClick(group.primary, pos)
+        }
     }
 
     override fun RefreshListGui() {
@@ -195,6 +241,7 @@ class FragmentStations : FragmentBase(), IFragmentSearchable, StationsFilter.Dat
                             }
                         },
                         onRetry = { Search(lastSearchStyle, lastQuery) },
+                        onGroupClick = { group, index -> onGroupClick(group, index) },
                         onStationClick = { station, index -> onStationClick(station, index) }
                     )
                 }
@@ -255,6 +302,7 @@ private fun StationsScreen(
     hasError: Boolean,
     onRefresh: () -> Unit,
     onRetry: () -> Unit,
+    onGroupClick: (StationGroup, Int) -> Unit,
     onStationClick: (DataRadioStation, Int) -> Unit
 ) {
     var minBitrate128 by remember { mutableStateOf(false) }
@@ -376,7 +424,7 @@ private fun StationsScreen(
                         ) { index, group ->
                             StationRowCard(
                                 station = group.primary,
-                                onClick = { onStationClick(group.primary, index) },
+                                onClick = { onGroupClick(group, index) },
                                 variants = group.variants,
                                 onSelectVariant = { variant -> onStationClick(variant, index) }
                             )

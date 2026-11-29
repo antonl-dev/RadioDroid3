@@ -372,4 +372,15 @@
     <string name="context_menu_create_shortcut">@string/detail_create_shortcut</string>
     <string name="context_menu_delete">@string/action_delete</string>
 
+    <string-array name="data_saver_bitrate_entries">
+        <item>64 kbps (~28 MB/hr)</item>
+        <item>128 kbps (~57 MB/hr)</item>
+        <item>192 kbps (~86 MB/hr)</item>
+    </string-array>
+    <string-array name="data_saver_bitrate_values">
+        <item>64</item>
+        <item>128</item>
+        <item>192</item>
+    </string-array>
+
 </resources>

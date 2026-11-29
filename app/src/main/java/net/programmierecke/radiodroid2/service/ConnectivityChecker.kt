@@ -93,5 +93,12 @@ class ConnectivityChecker {
                 ConnectionType.NOT_METERED
             }
         }
+
+        @JvmStatic
+        fun isDataSaverActive(context: Context): Boolean {
+            if (Build.VERSION.SDK_INT < Build.VERSION_CODES.N) return false
+            val cm = context.getSystemService(Context.CONNECTIVITY_SERVICE) as ConnectivityManager
+            return cm.restrictBackgroundStatus == ConnectivityManager.RESTRICT_BACKGROUND_STATUS_ENABLED
+        }
     }
 }
