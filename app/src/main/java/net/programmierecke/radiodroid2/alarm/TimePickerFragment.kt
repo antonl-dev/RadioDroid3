@@ -26,13 +26,14 @@ class TimePickerFragment : DialogFragment, TimePickerDialog.OnTimeSetListener {
     }
 
     override fun onCreateDialog(savedInstanceState: Bundle?): Dialog {
+        val ctx = requireContext()
         return TimePickerDialog(
-            activity,
-            Utils.getTimePickerThemeResId(activity),
+            ctx,
+            Utils.getTimePickerThemeResId(ctx),
             this,
             initialHour,
             initialMinute,
-            DateFormat.is24HourFormat(activity)
+            DateFormat.is24HourFormat(ctx)
         )
     }
 
