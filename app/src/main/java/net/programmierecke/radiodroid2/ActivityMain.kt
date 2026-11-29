@@ -45,6 +45,7 @@ import com.bytehamster.lib.preferencesearch.SearchPreferenceResultListener
 import com.google.android.material.appbar.AppBarLayout
 import com.google.android.material.bottomnavigation.BottomNavigationView
 import com.google.android.material.bottomsheet.BottomSheetBehavior
+import com.google.android.material.color.DynamicColors
 import com.google.android.material.navigation.NavigationBarView
 import com.google.android.material.navigation.NavigationView
 import com.google.android.material.tabs.TabLayout
@@ -120,6 +121,7 @@ class ActivityMain : AppCompatActivity(),
         PreferenceManager.setDefaultValues(this, R.xml.preferences, false)
         sharedPref = PreferenceManager.getDefaultSharedPreferences(this)
         setTheme(Utils.getThemeResId(this))
+        DynamicColors.applyToActivityIfAvailable(this)
         setContentView(R.layout.layout_main)
 
         Log.d(TAG, "FilesDir: ${filesDir.absolutePath}")
