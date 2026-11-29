@@ -57,6 +57,7 @@ import net.programmierecke.radiodroid2.history.TrackHistoryEntry
 import net.programmierecke.radiodroid2.history.TrackHistoryRepository
 import net.programmierecke.radiodroid2.players.EqualizerManager
 import net.programmierecke.radiodroid2.players.PlayState
+import net.programmierecke.radiodroid2.widget.RadioWidgetProvider
 import net.programmierecke.radiodroid2.players.RadioPlayer
 import net.programmierecke.radiodroid2.players.selector.PlayerType
 import net.programmierecke.radiodroid2.station.DataRadioStation
@@ -1052,6 +1053,7 @@ class PlayerService : JobIntentService(), RadioPlayer.PlayerListener {
             }
 
             updateNotification(status)
+            RadioWidgetProvider.updateAllWidgets(itsContext)
 
             val intent = Intent().apply {
                 action = PLAYER_SERVICE_STATE_CHANGE
