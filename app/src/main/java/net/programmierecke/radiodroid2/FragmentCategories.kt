@@ -1,0 +1,115 @@
+package net.programmierecke.radiodroid2
+
+import android.content.SharedPreferences
+import android.os.Bundle
+import android.util.Log
+import android.view.LayoutInflater
+import android.view.View
+import android.view.ViewGroup
+import androidx.preference.PreferenceManager
+import androidx.recyclerview.widget.LinearLayoutManager
+import androidx.recyclerview.widget.RecyclerView
+import androidx.swiperefreshlayout.widget.SwipeRefreshLayout
+import net.programmierecke.radiodroid2.adapters.ItemAdapterCategory
+import net.programmierecke.radiodroid2.data.DataCategory
+import net.programmierecke.radiodroid2.station.StationsFilter
+
+class FragmentCategories : FragmentBase() {
+
+    private var rvCategories: RecyclerView? = null
+    private var searchStyle = StationsFilter.SearchStyle.ByName
+    private var swipeRefreshLayout: SwipeRefreshLayout? = null
+    private var singleUseFilter = false
+    private var sharedPref: SharedPreferences? = null
+
+    fun SetBaseSearchLink(searchStyle: StationsFilter.SearchStyle) {
+        this.searchStyle = searchStyle
+    }
+
+    internal fun ClickOnItem(theData: DataCategory) {
+        val m = activity as? ActivityMain ?: return
+        m.Search(searchStyle, theData.Name)
+    }
+
+    override fun RefreshListGui() {
+        val recyclerView = rvCategories ?: return
+        val ctx = context ?: return
+
+        if (BuildConfig.DEBUG) Log.d(TAG, "refreshing the categories list.")
+
+        val prefs = sharedPref ?: PreferenceManager.getDefaultSharedPreferences(ctx).also {
+            sharedPref = it
+        }
+        val showSingleUseTags = prefs.getBoolean("single_use_tags", false)
+
+        val filteredCategoriesList = ArrayList<DataCategory>()
+        val data = DataCategory.DecodeJson(getUrlResult())
+
+        if (BuildConfig.DEBUG) Log.d(TAG, "categories count:${data.size}")
+        val countryDict = CountryCodeDictionary.instance
+        val flagsDict = CountryFlagsLoader.instance
+
+        for (aData in data) {
+            if (!singleUseFilter || showSingleUseTags || aData.UsedCount > 1) {
+                if (searchStyle == StationsFilter.SearchStyle.ByCountryCodeExact) {
+                    aData.Label = countryDict.getCountryByCode(aData.Name)
+                    aData.Icon = flagsDict.getFlag(requireContext(), aData.Name)
+                }
+                filteredCategoriesList.add(aData)
+            }
+        }
+
+        if (searchStyle == StationsFilter.SearchStyle.ByCountryCodeExact) {
+            filteredCategoriesList.sort()
+        }
+
+        val adapter = recyclerView.adapter as? ItemAdapterCategory
+        adapter?.updateList(filteredCategoriesList)
+    }
+
+    override fun onCreateView(
+        inflater: LayoutInflater,
+        container: ViewGroup?,
+        savedInstanceState: Bundle?
+    ): View? {
+        val adapterCategory = ItemAdapterCategory(R.layout.list_item_category).apply {
+            setCategoryClickListener { category -> ClickOnItem(category) }
+        }
+
+        val view = inflater.inflate(R.layout.fragment_stations_remote, container, false)
+
+        val llm = LinearLayoutManager(context).apply {
+            orientation = LinearLayoutManager.VERTICAL
+        }
+
+        rvCategories = view.findViewById<RecyclerView>(R.id.recyclerViewStations).apply {
+            adapter = adapterCategory
+            layoutManager = llm
+        }
+
+        swipeRefreshLayout = view.findViewById<SwipeRefreshLayout>(R.id.swiperefresh)?.apply {
+            setOnRefreshListener {
+                if (BuildConfig.DEBUG) {
+                    Log.d(TAG, "onRefresh called from SwipeRefreshLayout")
+                }
+                DownloadUrl(true, false)
+            }
+        }
+
+        RefreshListGui()
+
+        return view
+    }
+
+    fun EnableSingleUseFilter(b: Boolean) {
+        this.singleUseFilter = b
+    }
+
+    override fun DownloadFinished() {
+        swipeRefreshLayout?.isRefreshing = false
+    }
+
+    companion object {
+        private const val TAG = "FragmentCategories"
+    }
+}
