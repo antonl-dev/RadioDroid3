@@ -1,0 +1,444 @@
+package net.programmierecke.radiodroid2.players.exoplayer
+
+import android.content.BroadcastReceiver
+import android.content.Context
+import android.content.Intent
+import android.content.IntentFilter
+import android.content.SharedPreferences
+import android.net.ConnectivityManager
+import android.net.Uri
+import android.os.Handler
+import android.os.Looper
+import android.util.Log
+import androidx.media3.common.AudioAttributes
+import androidx.media3.common.C
+import androidx.media3.common.MediaItem
+import androidx.media3.common.Metadata
+import androidx.media3.common.PlaybackException
+import androidx.media3.common.Player
+import androidx.media3.common.util.UnstableApi
+import androidx.media3.datasource.DataSource
+import androidx.media3.datasource.HttpDataSource
+import androidx.media3.exoplayer.DefaultLoadControl
+import androidx.media3.exoplayer.ExoPlayer
+import androidx.media3.exoplayer.LoadControl
+import androidx.media3.exoplayer.analytics.AnalyticsListener
+import androidx.media3.exoplayer.hls.HlsMediaSource
+import androidx.media3.exoplayer.source.MediaSource
+import androidx.media3.exoplayer.source.ProgressiveMediaSource
+import androidx.media3.exoplayer.upstream.DefaultBandwidthMeter
+import androidx.media3.exoplayer.upstream.DefaultLoadErrorHandlingPolicy
+import androidx.media3.exoplayer.upstream.LoadErrorHandlingPolicy
+import androidx.media3.extractor.metadata.icy.IcyHeaders
+import androidx.media3.extractor.metadata.icy.IcyInfo
+import androidx.media3.extractor.metadata.id3.Id3Frame
+import androidx.preference.PreferenceManager
+import net.programmierecke.radiodroid2.BuildConfig
+import net.programmierecke.radiodroid2.R
+import net.programmierecke.radiodroid2.Utils
+import net.programmierecke.radiodroid2.players.PlayState
+import net.programmierecke.radiodroid2.players.PlayerWrapper
+import net.programmierecke.radiodroid2.recording.RecordableListener
+import net.programmierecke.radiodroid2.station.live.ShoutcastInfo
+import net.programmierecke.radiodroid2.station.live.StreamLiveInfo
+import okhttp3.OkHttpClient
+import kotlin.math.max
+
+@UnstableApi
+class ExoPlayerWrapper :
+    PlayerWrapper,
+    IcyDataSource.IcyDataSourceListener,
+    Player.Listener {
+
+    private var player: ExoPlayer? = null
+    private var stateListener: PlayerWrapper.PlayListener? = null
+    private var streamUrl: String? = null
+    private var recordableListener: RecordableListener? = null
+
+    private var totalTransferredBytes: Long = 0
+    private var currentPlaybackTransferredBytes: Long = 0
+
+    private var isHls = false
+    private var isPlayingFlag = false
+
+    private var playerThreadHandler: Handler? = null
+    private var context: Context? = null
+    private var audioSource: MediaSource? = null
+    private var radioDataSourceFactory: RadioDataSourceFactory? = null
+    private var rewindEnabled = false
+    private var fullStopTask: Runnable? = null
+
+    private val networkChangedReceiver = object : BroadcastReceiver() {
+        override fun onReceive(context: Context, intent: Intent) {
+            val currentPlayer = player
+            val currentSource = audioSource
+            if (fullStopTask != null && currentPlayer != null && currentSource != null && Utils.hasAnyConnection(context)) {
+                Log.i(TAG, "Regained connection. Resuming playback.")
+                cancelStopTask()
+                currentPlayer.setMediaSource(currentSource)
+                currentPlayer.prepare()
+                currentPlayer.playWhenReady = true
+            }
+        }
+    }
+
+    override fun playRemote(
+        httpClient: OkHttpClient,
+        streamUrl: String,
+        context: Context,
+        isAlarm: Boolean
+    ) {
+        if (streamUrl != this.streamUrl) {
+            currentPlaybackTransferredBytes = 0
+        }
+
+        this.context = context
+        this.streamUrl = streamUrl
+
+        cancelStopTask()
+        stateListener?.onStateChanged(PlayState.PrePlaying)
+
+        rewindEnabled = PreferenceManager.getDefaultSharedPreferences(context.applicationContext)
+            .getBoolean("enable_rewind", true)
+
+        player?.stop()
+
+        if (player == null) {
+            val playerBuilder = ExoPlayer.Builder(context)
+            if (rewindEnabled) {
+                val loadControl: LoadControl = DefaultLoadControl.Builder()
+                    .setBackBuffer(REWIND_BACK_BUFFER_MS, /* retainBackBufferFromKeyframe= */ true)
+                    .build()
+                playerBuilder.setLoadControl(loadControl)
+            }
+            val newPlayer = playerBuilder.build()
+            newPlayer.setAudioAttributes(
+                AudioAttributes.Builder()
+                    .setContentType(C.AUDIO_CONTENT_TYPE_MUSIC)
+                    .setUsage(if (isAlarm) C.USAGE_ALARM else C.USAGE_MEDIA)
+                    .build(),
+                false
+            )
+            newPlayer.addListener(this)
+            newPlayer.addAnalyticsListener(AnalyticEventListener())
+            player = newPlayer
+        }
+
+        if (playerThreadHandler == null) {
+            playerThreadHandler = Handler(Looper.getMainLooper())
+        }
+
+        isHls = Utils.urlIndicatesHlsStream(streamUrl)
+
+        val prefs = PreferenceManager.getDefaultSharedPreferences(context.applicationContext)
+        val retryTimeout = prefs.getInt("settings_retry_timeout", 10)
+        val retryDelay = prefs.getInt("settings_retry_delay", 100)
+
+        val rewindBufferBytes = if (rewindEnabled && !isHls) REWIND_RING_BUFFER_BYTES else 0
+        val factory = RadioDataSourceFactory(
+            httpClient,
+            DefaultBandwidthMeter.Builder(context).build(),
+            this,
+            retryTimeout.toLong(),
+            retryDelay.toLong(),
+            rewindBufferBytes
+        )
+        radioDataSourceFactory = factory
+        val dataSourceFactory: DataSource.Factory = factory
+
+        val currentPlayer = player!!
+        val mediaItem = MediaItem.fromUri(Uri.parse(streamUrl))
+        val source: MediaSource = if (!isHls) {
+            ProgressiveMediaSource.Factory(dataSourceFactory)
+                .setLoadErrorHandlingPolicy(CustomLoadErrorHandlingPolicy(context))
+                .createMediaSource(mediaItem)
+        } else {
+            HlsMediaSource.Factory(dataSourceFactory)
+                .setLoadErrorHandlingPolicy(CustomLoadErrorHandlingPolicy(context))
+                .createMediaSource(mediaItem)
+        }
+        audioSource = source
+        currentPlayer.setMediaSource(source)
+        currentPlayer.prepare()
+        currentPlayer.playWhenReady = true
+
+        @Suppress("DEPRECATION")
+        context.registerReceiver(
+            networkChangedReceiver,
+            IntentFilter(ConnectivityManager.CONNECTIVITY_ACTION)
+        )
+    }
+
+    fun getRewindableMs(): Long {
+        val ringBuffer = radioDataSourceFactory?.ringBuffer ?: return 0
+        return ringBuffer.rewindableMs
+    }
+
+    fun isRewindPossible(): Boolean = radioDataSourceFactory?.ringBuffer != null
+
+    private fun releaseRingBuffer() {
+        radioDataSourceFactory?.ringBuffer?.release()
+    }
+
+    override fun pause() {
+        Log.i(TAG, "Pause. Stopping exoplayer.")
+        cancelStopTask()
+
+        player?.let { currentPlayer ->
+            context?.unregisterReceiver(networkChangedReceiver)
+            currentPlayer.stop()
+            currentPlayer.release()
+            player = null
+            releaseRingBuffer()
+        }
+    }
+
+    override fun stop() {
+        Log.i(TAG, "Stopping exoplayer.")
+        cancelStopTask()
+
+        player?.let { currentPlayer ->
+            context?.unregisterReceiver(networkChangedReceiver)
+            currentPlayer.stop()
+            currentPlayer.release()
+            player = null
+            releaseRingBuffer()
+        }
+
+        stopRecording()
+    }
+
+    override fun isPlaying(): Boolean = player != null && isPlayingFlag
+
+    override fun getBufferedMs(): Long {
+        val currentPlayer = player ?: return 0
+        return (currentPlayer.bufferedPosition - currentPlayer.currentPosition).toInt().toLong()
+    }
+
+    override fun seekBackward(ms: Long): Long {
+        val currentPlayer = player ?: return 0
+        val ringBuffer = radioDataSourceFactory?.ringBuffer
+        if (ringBuffer == null) {
+            Log.w(TAG, "seekBackward: no ring buffer (HLS or disabled), cannot rewind")
+            return 0
+        }
+
+        val movedMs = ringBuffer.rewindBy(ms)
+        if (movedMs > 0) {
+            currentPlayer.seekTo(0)
+            currentPlayer.playWhenReady = true
+        }
+        Log.d(TAG, "seekBackward: requested=$ms movedMs=$movedMs")
+        return movedMs
+    }
+
+    fun seekToLive(): Long {
+        val currentPlayer = player ?: return 0
+        val ringBuffer = radioDataSourceFactory?.ringBuffer ?: return 0
+        val movedMs = ringBuffer.seekToLive()
+        if (movedMs > 0) {
+            currentPlayer.seekTo(0)
+            currentPlayer.playWhenReady = true
+        }
+        Log.d(TAG, "seekToLive: movedMs=$movedMs")
+        return movedMs
+    }
+
+    fun isBehindLive(): Boolean {
+        val ringBuffer = radioDataSourceFactory?.ringBuffer
+        return ringBuffer != null && ringBuffer.isBehindLive
+    }
+
+    override fun getAudioSessionId(): Int = player?.audioSessionId ?: 0
+
+    override fun getTotalTransferredBytes(): Long = totalTransferredBytes
+
+    override fun getCurrentPlaybackTransferredBytes(): Long = currentPlaybackTransferredBytes
+
+    override fun isLocal(): Boolean = true
+
+    override fun setVolume(newVolume: Float) {
+        player?.volume = newVolume
+    }
+
+    override fun setStateListener(listener: PlayerWrapper.PlayListener?) {
+        stateListener = listener
+    }
+
+    override fun onDataSourceConnected() {
+    }
+
+    override fun onDataSourceConnectionLost() {
+    }
+
+    override fun onMetadata(metadata: Metadata) {
+        if (BuildConfig.DEBUG) Log.d(TAG, "META: $metadata")
+        val length = metadata.length()
+        for (i in 0 until length) {
+            when (val entry = metadata[i]) {
+                is IcyInfo -> {
+                    Log.d(TAG, "IcyInfo: $entry")
+                    entry.title?.let { title ->
+                        val rawMetadata = hashMapOf("StreamTitle" to title)
+                        onDataSourceStreamLiveInfo(StreamLiveInfo(rawMetadata))
+                    }
+                }
+                is IcyHeaders -> {
+                    Log.d(TAG, "IcyHeaders: $entry")
+                    onDataSourceShoutcastInfo(ShoutcastInfo(entry))
+                }
+                is Id3Frame -> {
+                    Log.d(TAG, "id3 metadata: $entry")
+                }
+            }
+        }
+    }
+
+    override fun onDataSourceConnectionLostIrrecoverably() {
+        Log.i(TAG, "Connection lost irrecoverably.")
+    }
+
+    internal fun resumeWhenNetworkConnected() {
+        val handler = playerThreadHandler ?: return
+        val ctx = context ?: return
+        handler.post {
+            val sharedPref = PreferenceManager.getDefaultSharedPreferences(ctx)
+            val resumeWithin = sharedPref.getInt("settings_resume_within", 60)
+            if (resumeWithin > 0) {
+                Log.d(TAG, "Trying to resume playback within ${resumeWithin}s.")
+                cancelStopTask()
+
+                val stopRunnable = Runnable {
+                    stop()
+                    stateListener?.onPlayerError(R.string.giving_up_resume)
+                    fullStopTask = null
+                }
+                fullStopTask = stopRunnable
+                handler.postDelayed(stopRunnable, resumeWithin * 1000L)
+
+                stateListener?.onPlayerWarning(R.string.warning_no_network_trying_resume)
+            } else {
+                stop()
+                stateListener?.onPlayerError(R.string.error_stream_reconnect_timeout)
+            }
+        }
+    }
+
+    override fun onDataSourceShoutcastInfo(shoutcastInfo: ShoutcastInfo?) {
+        stateListener?.onDataSourceShoutcastInfo(shoutcastInfo, false)
+
+        val ringBuffer = radioDataSourceFactory?.ringBuffer
+        if (ringBuffer != null && shoutcastInfo != null) {
+            ringBuffer.setMetaint(shoutcastInfo.metadataOffset)
+        }
+    }
+
+    override fun onDataSourceStreamLiveInfo(streamLiveInfo: StreamLiveInfo?) {
+        stateListener?.onDataSourceStreamLiveInfo(streamLiveInfo)
+    }
+
+    override fun onDataSourceBytesRead(buffer: ByteArray, offset: Int, length: Int) {
+        totalTransferredBytes += length
+        currentPlaybackTransferredBytes += length
+
+        recordableListener?.let { listener ->
+            val recordingBuffer = ByteArray(length)
+            System.arraycopy(buffer, offset, recordingBuffer, 0, length)
+            listener.onBytesAvailable(recordingBuffer, 0, length)
+        }
+    }
+
+    override fun canRecord(): Boolean = player != null
+
+    override fun startRecording(recordableListener: RecordableListener) {
+        this.recordableListener = recordableListener
+    }
+
+    override fun stopRecording() {
+        recordableListener?.onRecordingEnded()
+        recordableListener = null
+    }
+
+    override fun isRecording(): Boolean = recordableListener != null
+
+    override fun getRecordNameFormattingArgs(): Map<String, String>? = null
+
+    override fun getExtension(): String = if (isHls) "ts" else "mp3"
+
+    private fun cancelStopTask() {
+        fullStopTask?.let { task ->
+            playerThreadHandler?.removeCallbacks(task)
+            fullStopTask = null
+        }
+    }
+
+    override fun onPlayerErrorChanged(error: PlaybackException?) {
+        Log.d(TAG, "Player error: ", error)
+        if (fullStopTask != null) {
+            stop()
+            stateListener?.onPlayerError(R.string.error_play_stream)
+        }
+    }
+
+    internal inner class CustomLoadErrorHandlingPolicy(ctx: Context) : DefaultLoadErrorHandlingPolicy() {
+        private val minRetryDelayMs = 10
+        private val sharedPrefs: SharedPreferences = PreferenceManager.getDefaultSharedPreferences(ctx)
+
+        private fun getSanitizedRetryDelaySettingsMs(): Int =
+            max(sharedPrefs.getInt("settings_retry_delay", 100), minRetryDelayMs)
+
+        override fun getRetryDelayMsFor(loadErrorInfo: LoadErrorHandlingPolicy.LoadErrorInfo): Long {
+            var retryDelay = getSanitizedRetryDelaySettingsMs()
+            val exception = loadErrorInfo.exception
+
+            if (exception is HttpDataSource.InvalidContentTypeException) {
+                stateListener?.onPlayerError(R.string.error_play_stream)
+                return C.TIME_UNSET
+            }
+
+            context?.let { ctx ->
+                if (!Utils.hasAnyConnection(ctx)) {
+                    val resumeWithinS = sharedPrefs.getInt("settings_resume_within", 60)
+                    if (resumeWithinS > 0) {
+                        resumeWhenNetworkConnected()
+                        retryDelay += 1000 * resumeWithinS
+                    }
+                }
+            }
+
+            if (BuildConfig.DEBUG) {
+                Log.d(
+                    TAG,
+                    "Providing retry delay of ${retryDelay}ms error count: ${loadErrorInfo.errorCount}, " +
+                        "exception ${exception.javaClass}, message: ${exception.message}"
+                )
+            }
+            return retryDelay.toLong()
+        }
+
+        override fun getMinimumLoadableRetryCount(dataType: Int): Int =
+            sharedPrefs.getInt("settings_retry_timeout", 10) * 1000 / getSanitizedRetryDelaySettingsMs() + 1
+    }
+
+    private inner class AnalyticEventListener : AnalyticsListener {
+        override fun onPlaybackStateChanged(eventTime: AnalyticsListener.EventTime, state: Int) {
+            isPlayingFlag = state == Player.STATE_READY || state == Player.STATE_BUFFERING
+
+            when (state) {
+                Player.STATE_READY -> {
+                    cancelStopTask()
+                    stateListener?.onStateChanged(PlayState.Playing)
+                }
+                Player.STATE_BUFFERING -> {
+                    stateListener?.onStateChanged(PlayState.PrePlaying)
+                }
+            }
+        }
+    }
+
+    companion object {
+        private const val TAG = "ExoPlayerWrapper"
+        private const val REWIND_BACK_BUFFER_MS = 20_000
+        private const val REWIND_RING_BUFFER_BYTES = (REWIND_BACK_BUFFER_MS / 1000) * 24 * 1024
+    }
+}
