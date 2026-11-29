@@ -186,10 +186,10 @@ class PlayerService : JobIntentService(), RadioPlayer.PlayerListener {
         override fun getTimerSeconds(): Long = this@PlayerService.getTimerSeconds()
 
         @Throws(RemoteException::class)
-        override fun getCurrentStationID(): String? = currentStation?.StationUuid
+        override fun getCurrentStationID(): String? = this@PlayerService.currentStation?.StationUuid
 
         @Throws(RemoteException::class)
-        override fun getCurrentStation(): DataRadioStation? = currentStation
+        override fun getCurrentStation(): DataRadioStation? = this@PlayerService.currentStation
 
         @Throws(RemoteException::class)
         override fun getMetadataLive(): StreamLiveInfo = this@PlayerService.liveInfo
@@ -246,7 +246,7 @@ class PlayerService : JobIntentService(), RadioPlayer.PlayerListener {
         override fun getBufferedSeconds(): Long = radioPlayer?.getBufferedSeconds() ?: 0
 
         @Throws(RemoteException::class)
-        override fun getLastPlayStartTime(): Long = lastPlayStartTime
+        override fun getLastPlayStartTime(): Long = this@PlayerService.lastPlayStartTime
 
         @Throws(RemoteException::class)
         override fun getPauseReason(): PauseReason = this@PlayerService.pauseReason
