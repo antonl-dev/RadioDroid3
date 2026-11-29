@@ -1,11 +1,9 @@
 package net.programmierecke.radiodroid2
 
-import android.annotation.SuppressLint
 import android.content.BroadcastReceiver
 import android.content.Context
 import android.content.Intent
 import android.content.IntentFilter
-import android.os.Build
 import android.os.Bundle
 import android.os.Handler
 import android.os.Looper
@@ -13,29 +11,76 @@ import android.text.TextUtils
 import android.text.format.DateUtils
 import android.util.Log
 import android.view.LayoutInflater
-import android.view.MotionEvent
 import android.view.View
 import android.view.ViewGroup
-import android.view.animation.AnimationUtils
-import android.widget.ImageButton
 import android.widget.ImageView
-import android.widget.TextView
 import android.widget.Toast
-import androidx.constraintlayout.widget.Group
+import androidx.compose.foundation.ScrollState
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
+import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.itemsIndexed
+import androidx.compose.foundation.pager.HorizontalPager
+import androidx.compose.foundation.pager.rememberPagerState
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.ElevatedCard
+import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.FilledIconButton
+import androidx.compose.material3.FilledTonalIconButton
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
+import androidx.compose.material3.IconButtonDefaults
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.PrimaryTabRow
+import androidx.compose.material3.SuggestionChip
+import androidx.compose.material3.Surface
+import androidx.compose.material3.Tab
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.platform.ComposeView
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.ViewCompositionStrategy
+import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.viewinterop.AndroidView
+import androidx.core.content.FileProvider
 import androidx.fragment.app.Fragment
 import androidx.lifecycle.ViewModelProvider
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.localbroadcastmanager.content.LocalBroadcastManager
 import androidx.preference.PreferenceManager
-import androidx.recyclerview.widget.DividerItemDecoration
-import androidx.recyclerview.widget.LinearLayoutManager
-import androidx.recyclerview.widget.RecyclerView
-import androidx.viewpager.widget.PagerAdapter
-import androidx.viewpager.widget.ViewPager
-import net.programmierecke.radiodroid2.history.TrackHistoryAdapter
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.update
+import kotlinx.coroutines.launch
 import net.programmierecke.radiodroid2.history.TrackHistoryEntry
 import net.programmierecke.radiodroid2.history.TrackHistoryRepository
 import net.programmierecke.radiodroid2.history.TrackHistoryViewModel
-import net.programmierecke.radiodroid2.recording.RecordingsAdapter
+import net.programmierecke.radiodroid2.recording.DataRecording
 import net.programmierecke.radiodroid2.recording.RecordingsManager
 import net.programmierecke.radiodroid2.service.PauseReason
 import net.programmierecke.radiodroid2.service.PlayerService
@@ -45,32 +90,48 @@ import net.programmierecke.radiodroid2.station.StationActions
 import net.programmierecke.radiodroid2.station.live.StreamLiveInfo
 import net.programmierecke.radiodroid2.station.live.metadata.TrackMetadata
 import net.programmierecke.radiodroid2.station.live.metadata.TrackMetadataCallback
+import net.programmierecke.radiodroid2.ui.theme.RadioDroidTheme
 import net.programmierecke.radiodroid2.utils.ImageLoader
 import net.programmierecke.radiodroid2.utils.RefreshHandler
-import net.programmierecke.radiodroid2.views.RecyclerAwareNestedScrollView
-import net.programmierecke.radiodroid2.views.TagsView
+import java.io.File
 import java.lang.ref.WeakReference
 import java.util.Observable
 import java.util.Observer
-import kotlin.math.abs
 import kotlin.math.max
 
+private data class FullPlayerUiState(
+    val title: String = "",
+    val stationDescription: String = "",
+    val countryCode: String? = null,
+    val tags: List<String> = emptyList(),
+    val artUrl: String? = null,
+    val artRefreshToken: Int = 0,
+    val forceFreshArt: Boolean = false,
+    val timePlayed: String = "00:00",
+    val networkUsage: String = "",
+    val timeCached: String = "00:00",
+    val isPlaying: Boolean = false,
+    val isRecording: Boolean = false,
+    val showRewind: Boolean = false,
+    val isBehindLive: Boolean = false,
+    val isFavourite: Boolean = false,
+    val recordingName: String = "",
+    val recordingSize: String = "",
+    val storagePermissionsDenied: Boolean = false,
+    val historyEntries: List<TrackHistoryEntry> = emptyList(),
+    val recordings: List<DataRecording> = emptyList()
+)
+
 class FragmentPlayerFull : Fragment() {
-    /**
-     * Fragment may be a part of another view which could be dragged/scrolled
-     * and certain hacks may require the fragment to request them to stop
-     * intercepting touch events to not end up confused.
-     */
     fun interface TouchInterceptListener {
         fun requestDisallowInterceptTouchEvent(disallow: Boolean)
     }
 
+    private val uiState = MutableStateFlow(FullPlayerUiState())
     private var touchInterceptListener: TouchInterceptListener? = null
-
     private lateinit var updateUIReceiver: BroadcastReceiver
 
     private var initialized = false
-
     private val refreshHandler = RefreshHandler()
     private val timedUpdateTask = TimedUpdateTask(this)
     private val mainHandler = Handler(Looper.getMainLooper())
@@ -87,41 +148,13 @@ class FragmentPlayerFull : Fragment() {
     private val favouritesObserver = FavouritesObserver()
 
     private lateinit var trackHistoryRepository: TrackHistoryRepository
-    private lateinit var trackHistoryAdapter: TrackHistoryAdapter
-
-    private lateinit var recordingsAdapter: RecordingsAdapter
+    private lateinit var trackHistoryViewModel: TrackHistoryViewModel
 
     private var storagePermissionsDenied = false
     private var forceAlbumArtRefresh = false
+    private var composeScrollState: ScrollState? = null
+    private var requestedBottomTab = MutableStateFlow(0)
 
-    private lateinit var scrollViewContent: RecyclerAwareNestedScrollView
-
-    private lateinit var pagerArtAndInfo: ViewPager
-    private lateinit var artAndInfoPagerAdapter: ArtAndInfoPagerAdapter
-
-    private lateinit var textViewGeneralInfo: TextView
-    private lateinit var textViewTimePlayed: TextView
-    private lateinit var textViewNetworkUsageInfo: TextView
-    private lateinit var textViewTimeCached: TextView
-
-    private lateinit var groupRecordings: Group
-    private lateinit var imgRecordingIcon: ImageView
-    private lateinit var textViewRecordingSize: TextView
-    private lateinit var textViewRecordingName: TextView
-
-    private lateinit var pagerHistoryAndRecordings: ViewPager
-    private lateinit var historyAndRecordsPagerAdapter: HistoryAndRecordsPagerAdapter
-
-    private lateinit var trackHistoryViewModel: TrackHistoryViewModel
-
-    private lateinit var btnPlay: ImageButton
-    private lateinit var btnPrev: ImageButton
-    private lateinit var btnNext: ImageButton
-    private lateinit var btnRewind: ImageButton
-    private lateinit var btnRecord: ImageButton
-    private lateinit var btnFavourite: ImageButton
-
-    @SuppressLint("ClickableViewAccessibility")
     override fun onCreateView(
         inflater: LayoutInflater,
         container: ViewGroup?,
@@ -134,17 +167,6 @@ class FragmentPlayerFull : Fragment() {
         recordingsObserver = Observer { _, _ -> updateRecordings() }
 
         favouriteManager = radioDroidApp.favouriteManager
-
-        trackHistoryAdapter = TrackHistoryAdapter(requireActivity())
-        trackHistoryAdapter.registerAdapterDataObserver(object : RecyclerView.AdapterDataObserver() {
-            override fun onItemRangeInserted(positionStart: Int, itemCount: Int) {
-                val lm = historyAndRecordsPagerAdapter.recyclerViewSongHistory.layoutManager as LinearLayoutManager
-                if (lm.findFirstVisibleItemPosition() < 2) {
-                    historyAndRecordsPagerAdapter.recyclerViewSongHistory.scrollToPosition(0)
-                }
-            }
-        })
-
         trackHistoryRepository = radioDroidApp.trackHistoryRepository
 
         updateUIReceiver = object : BroadcastReceiver() {
@@ -156,120 +178,110 @@ class FragmentPlayerFull : Fragment() {
             }
         }
 
-        val view = inflater.inflate(R.layout.layout_player_full, container, false)
-
-        scrollViewContent = view.findViewById(R.id.scrollViewContent)
-
-        pagerArtAndInfo = view.findViewById(R.id.pagerArtAndInfo)
-        artAndInfoPagerAdapter = ArtAndInfoPagerAdapter(requireContext(), pagerArtAndInfo)
-        pagerArtAndInfo.adapter = artAndInfoPagerAdapter
-
-        /* A hack to make horizontal ViewPager play nice with vertical ScrollView
-         * Credits to https://stackoverflow.com/a/16224484/1741638
-         */
-        pagerArtAndInfo.setOnTouchListener(object : View.OnTouchListener {
-            private val dragThreshold = 30
-            private var downX = 0
-            private var downY = 0
-
-            override fun onTouch(v: View, event: MotionEvent): Boolean {
-                when (event.action) {
-                    MotionEvent.ACTION_DOWN -> {
-                        downX = event.rawX.toInt()
-                        downY = event.rawY.toInt()
-                    }
-                    MotionEvent.ACTION_MOVE -> {
-                        val distanceX = abs(event.rawX.toInt() - downX)
-                        val distanceY = abs(event.rawY.toInt() - downY)
-
-                        if (distanceX > distanceY && distanceX > dragThreshold) {
-                            pagerArtAndInfo.parent.requestDisallowInterceptTouchEvent(true)
-                            scrollViewContent.parent.requestDisallowInterceptTouchEvent(false)
-                            touchInterceptListener?.requestDisallowInterceptTouchEvent(true)
-                        }
-                    }
-                    MotionEvent.ACTION_UP -> {
-                        scrollViewContent.parent.requestDisallowInterceptTouchEvent(false)
-                        pagerArtAndInfo.parent.requestDisallowInterceptTouchEvent(false)
-                        touchInterceptListener?.requestDisallowInterceptTouchEvent(false)
-                    }
-                }
-                return false
-            }
-        })
-
-        textViewGeneralInfo = view.findViewById(R.id.textViewGeneralInfo)
-        textViewTimePlayed = view.findViewById(R.id.textViewTimePlayed)
-        textViewNetworkUsageInfo = view.findViewById(R.id.textViewNetworkUsageInfo)
-        textViewTimeCached = view.findViewById(R.id.textViewTimeCached)
-
-        groupRecordings = view.findViewById(R.id.group_recording_info)
-        imgRecordingIcon = view.findViewById(R.id.imgRecordingIcon)
-        textViewRecordingSize = view.findViewById(R.id.textViewRecordingSize)
-        textViewRecordingName = view.findViewById(R.id.textViewRecordingName)
-
-        pagerHistoryAndRecordings = view.findViewById(R.id.pagerHistoryAndRecordings)
-        historyAndRecordsPagerAdapter = HistoryAndRecordsPagerAdapter(requireContext(), pagerHistoryAndRecordings)
-        pagerHistoryAndRecordings.adapter = historyAndRecordsPagerAdapter
-
-        btnPlay = view.findViewById(R.id.buttonPlay)
-        btnPrev = view.findViewById(R.id.buttonPrev)
-        btnNext = view.findViewById(R.id.buttonNext)
-        btnRewind = view.findViewById(R.id.buttonRewind)
-        btnRecord = view.findViewById(R.id.buttonRecord)
-        btnFavourite = view.findViewById(R.id.buttonFavorite)
-
-        historyAndRecordsPagerAdapter.recyclerViewSongHistory.adapter = trackHistoryAdapter
-
-        val llmHistory = LinearLayoutManager(context).apply {
-            orientation = RecyclerView.VERTICAL
-        }
-        historyAndRecordsPagerAdapter.recyclerViewSongHistory.layoutManager = llmHistory
-
-        val dividerItemDecoration = DividerItemDecoration(
-            historyAndRecordsPagerAdapter.recyclerViewSongHistory.context,
-            llmHistory.orientation
-        )
-        historyAndRecordsPagerAdapter.recyclerViewSongHistory.addItemDecoration(dividerItemDecoration)
-
         trackHistoryViewModel = ViewModelProvider(this)[TrackHistoryViewModel::class.java]
         trackHistoryViewModel.allHistoryPaged.observe(viewLifecycleOwner) { songHistoryEntries ->
-            trackHistoryAdapter.submitList(songHistoryEntries)
+            val items = songHistoryEntries?.snapshot()?.filterNotNull() ?: emptyList()
+            uiState.update { it.copy(historyEntries = items) }
         }
 
-        recordingsAdapter = RecordingsAdapter(requireContext())
-        recordingsAdapter.registerAdapterDataObserver(object : RecyclerView.AdapterDataObserver() {
-            override fun onItemRangeInserted(positionStart: Int, itemCount: Int) {
-                val lm = historyAndRecordsPagerAdapter.recyclerViewRecordings.layoutManager as LinearLayoutManager
-                if (lm.findFirstVisibleItemPosition() < 2) {
-                    historyAndRecordsPagerAdapter.recyclerViewRecordings.scrollToPosition(0)
+        return ComposeView(requireContext()).apply {
+            setViewCompositionStrategy(ViewCompositionStrategy.DisposeOnViewTreeLifecycleDestroyed)
+            setContent {
+                RadioDroidTheme {
+                    val state by uiState.collectAsStateWithLifecycle()
+                    val scrollState = rememberScrollState()
+                    composeScrollState = scrollState
+                    val bottomTabRequest by requestedBottomTab.collectAsStateWithLifecycle()
+
+                    FullPlayerScreen(
+                        state = state,
+                        scrollState = scrollState,
+                        requestedBottomTab = bottomTabRequest,
+                        onPlayPause = {
+                            if (PlayerServiceUtil.isPlaying()) {
+                                if (PlayerServiceUtil.isRecording()) {
+                                    PlayerServiceUtil.stopRecording()
+                                    updateRunningRecording()
+                                }
+                                PlayerServiceUtil.pause(PauseReason.USER)
+                            } else {
+                                playLastFromHistory()
+                            }
+                            updatePlaybackButtons(PlayerServiceUtil.isPlaying(), PlayerServiceUtil.isRecording())
+                            mainHandler.postDelayed({
+                                if (!isAdded) return@postDelayed
+                                updatePlaybackButtons(PlayerServiceUtil.isPlaying(), PlayerServiceUtil.isRecording())
+                                fullUpdate()
+                            }, 100)
+                        },
+                        onPrev = {
+                            PlayerServiceUtil.skipToPrevious()
+                            mainHandler.postDelayed({ fullUpdate() }, 100)
+                        },
+                        onNext = {
+                            PlayerServiceUtil.skipToNext()
+                            mainHandler.postDelayed({ fullUpdate() }, 100)
+                        },
+                        onRewind = {
+                            if (PlayerServiceUtil.isBehindLive()) {
+                                PlayerServiceUtil.seekToLive()
+                            } else {
+                                PlayerServiceUtil.seekBackward(REWIND_STEP_MS)
+                            }
+                            mainHandler.postDelayed({
+                                if (!isAdded) return@postDelayed
+                                updatePlaybackButtons(PlayerServiceUtil.isPlaying(), PlayerServiceUtil.isRecording())
+                            }, 200)
+                        },
+                        onRecord = {
+                            if (PlayerServiceUtil.isPlaying()) {
+                                if (PlayerServiceUtil.isRecording()) {
+                                    PlayerServiceUtil.stopRecording()
+                                } else {
+                                    if (recordingsManager.hasRecordingPermission()) {
+                                        PlayerServiceUtil.startRecording()
+                                    } else {
+                                        @Suppress("DEPRECATION")
+                                        requestPermissions(recordingsManager.getRequiredPermissions(), PERM_REQ_STORAGE_RECORD)
+                                    }
+                                }
+                                updatePlaybackButtons(PlayerServiceUtil.isPlaying(), PlayerServiceUtil.isRecording())
+                                updateRunningRecording()
+                                mainHandler.postDelayed({
+                                    if (!isAdded) return@postDelayed
+                                    updatePlaybackButtons(PlayerServiceUtil.isPlaying(), PlayerServiceUtil.isRecording())
+                                    updateRunningRecording()
+                                }, 500)
+                                requestedBottomTab.value = 1
+                            }
+                        },
+                        onToggleFavourite = {
+                            val station = Utils.getCurrentOrLastStation(requireContext()) ?: return@FullPlayerScreen
+                            if (favouriteManager.has(station.StationUuid)) {
+                                StationActions.removeFromFavourites(requireContext(), null, station)
+                            } else {
+                                StationActions.markAsFavourite(requireContext(), station)
+                            }
+                        },
+                        onOpenRecording = { recording ->
+                            openRecording(recording)
+                        }
+                    )
                 }
             }
-        })
-
-        historyAndRecordsPagerAdapter.recyclerViewRecordings.adapter = recordingsAdapter
-
-        val llmRecordings = LinearLayoutManager(context).apply {
-            orientation = RecyclerView.VERTICAL
         }
-        historyAndRecordsPagerAdapter.recyclerViewRecordings.layoutManager = llmRecordings
-        historyAndRecordsPagerAdapter.recyclerViewRecordings.addItemDecoration(dividerItemDecoration)
+    }
 
-        // The scrollable part of the player should have the height of its parent but
-        // we only can do this at the runtime.
-        val viewTreeObserver = pagerHistoryAndRecordings.viewTreeObserver
-        if (viewTreeObserver.isAlive) {
-            viewTreeObserver.addOnGlobalLayoutListener {
-                val layoutParams = pagerHistoryAndRecordings.layoutParams
-                val newHeight = scrollViewContent.height
-                if (newHeight != layoutParams.height) {
-                    layoutParams.height = newHeight
-                    pagerHistoryAndRecordings.layoutParams = layoutParams
-                }
-            }
+    private fun openRecording(recording: DataRecording) {
+        val ctx = context ?: return
+        val path = "${RecordingsManager.getRecordDir()}/${recording.Name}"
+        val file = File(path)
+        val fileUri = FileProvider.getUriForFile(ctx, "${ctx.packageName}.fileprovider", file)
+        val intent = Intent(Intent.ACTION_VIEW).apply {
+            setDataAndType(fileUri, "audio/*")
+            addFlags(Intent.FLAG_GRANT_WRITE_URI_PERMISSION or Intent.FLAG_GRANT_READ_URI_PERMISSION)
         }
-
-        return view
+        startActivity(intent)
     }
 
     fun init() {
@@ -278,113 +290,13 @@ class FragmentPlayerFull : Fragment() {
         }
     }
 
-    /**
-     * Public method to refresh the view when it becomes visible
-     * Call this when the expanded player view is shown
-     */
     fun refreshOnVisible() {
         if (isVisible && initialized) {
-            // Force refresh of all content
             lastLiveInfoForTrackMetadata = null
             trackMetadataLastFailureType = null
             forceAlbumArtRefresh = true
-
-            // Clear current album art to show loading state
-            if (::artAndInfoPagerAdapter.isInitialized) {
-                artAndInfoPagerAdapter.imageViewArt.setImageDrawable(null)
-            }
-
+            uiState.update { it.copy(artUrl = null, artRefreshToken = it.artRefreshToken + 1) }
             fullUpdate()
-        }
-    }
-
-    override fun onViewCreated(view: View, savedInstanceState: Bundle?) {
-        super.onViewCreated(view, savedInstanceState)
-
-        btnPlay.setOnClickListener {
-            if (PlayerServiceUtil.isPlaying()) {
-                if (PlayerServiceUtil.isRecording()) {
-                    PlayerServiceUtil.stopRecording()
-                    updateRunningRecording()
-                }
-                PlayerServiceUtil.pause(PauseReason.USER)
-            } else {
-                playLastFromHistory()
-            }
-
-            // Update button state immediately and again after delay to catch service state change
-            updatePlaybackButtons(PlayerServiceUtil.isPlaying(), PlayerServiceUtil.isRecording())
-            mainHandler.postDelayed({
-                if (!isAdded) return@postDelayed
-                updatePlaybackButtons(PlayerServiceUtil.isPlaying(), PlayerServiceUtil.isRecording())
-                // Also update all station info and album art in case station changed
-                fullUpdate()
-            }, 100)
-        }
-
-        btnPrev.setOnClickListener {
-            PlayerServiceUtil.skipToPrevious()
-            // Force UI update after station change
-            mainHandler.postDelayed({ fullUpdate() }, 100)
-        }
-
-        btnNext.setOnClickListener {
-            PlayerServiceUtil.skipToNext()
-            // Force UI update after station change
-            mainHandler.postDelayed({ fullUpdate() }, 100)
-        }
-
-        // Rewind / back-to-live toggle: at the live edge, tap rewinds -15s (and the button
-        // becomes "selected"/inverted); when rewound, tap jumps back to live.
-        btnRewind.setOnClickListener {
-            if (PlayerServiceUtil.isBehindLive()) {
-                PlayerServiceUtil.seekToLive()
-            } else {
-                PlayerServiceUtil.seekBackward(REWIND_STEP_MS)
-            }
-            // Reflect the new rewound/live state promptly.
-            mainHandler.postDelayed({
-                if (!isAdded) return@postDelayed
-                updatePlaybackButtons(PlayerServiceUtil.isPlaying(), PlayerServiceUtil.isRecording())
-            }, 200)
-        }
-
-        btnRecord.setOnClickListener {
-            if (PlayerServiceUtil.isPlaying()) {
-                if (PlayerServiceUtil.isRecording()) {
-                    PlayerServiceUtil.stopRecording()
-                } else {
-                    if (recordingsManager.hasRecordingPermission()) {
-                        PlayerServiceUtil.startRecording()
-                    } else {
-                        @Suppress("DEPRECATION")
-                        requestPermissions(recordingsManager.getRequiredPermissions(), PERM_REQ_STORAGE_RECORD)
-                    }
-                }
-
-                // Update UI immediately and schedule another update after brief delay
-                updatePlaybackButtons(PlayerServiceUtil.isPlaying(), PlayerServiceUtil.isRecording())
-                updateRunningRecording()
-
-                // Schedule another update after 500ms to catch async state changes
-                mainHandler.postDelayed({
-                    if (!isAdded) return@postDelayed
-                    updatePlaybackButtons(PlayerServiceUtil.isPlaying(), PlayerServiceUtil.isRecording())
-                    updateRunningRecording()
-                }, 500)
-
-                pagerHistoryAndRecordings.setCurrentItem(1, true)
-            }
-        }
-
-        btnFavourite.setOnClickListener {
-            val station = Utils.getCurrentOrLastStation(requireContext()) ?: return@setOnClickListener
-
-            if (favouriteManager.has(station.StationUuid)) {
-                StationActions.removeFromFavourites(requireContext(), null, station)
-            } else {
-                StationActions.markAsFavourite(requireContext(), station)
-            }
         }
     }
 
@@ -403,7 +315,6 @@ class FragmentPlayerFull : Fragment() {
 
     override fun onStart() {
         super.onStart()
-        // Ensure we update when fragment starts
         if (isVisible && initialized) {
             refreshOnVisible()
         }
@@ -411,7 +322,6 @@ class FragmentPlayerFull : Fragment() {
 
     override fun onResume() {
         super.onResume()
-
         startUpdating()
         mainHandler.postDelayed({ fullUpdate() }, 100)
     }
@@ -426,22 +336,14 @@ class FragmentPlayerFull : Fragment() {
     }
 
     private fun startUpdating() {
-        if (!isVisible) {
-            return
-        }
+        if (!isVisible) return
 
-        // Force album art refresh when view becomes visible
         lastLiveInfoForTrackMetadata = null
         trackMetadataLastFailureType = null
         forceAlbumArtRefresh = true
-
-        // Clear the current album art to force reload
-        if (::artAndInfoPagerAdapter.isInitialized) {
-            artAndInfoPagerAdapter.imageViewArt.setImageDrawable(null)
-        }
+        uiState.update { it.copy(artUrl = null, artRefreshToken = it.artRefreshToken + 1) }
 
         fullUpdate()
-
         refreshHandler.executePeriodically(timedUpdateTask, TIMED_UPDATE_INTERVAL)
 
         val filter = IntentFilter().apply {
@@ -451,43 +353,35 @@ class FragmentPlayerFull : Fragment() {
         }
 
         LocalBroadcastManager.getInstance(requireContext()).registerReceiver(updateUIReceiver, filter)
-
         recordingsManager.savedRecordingsObservable.addObserver(recordingsObserver)
         favouriteManager.addObserver(favouritesObserver)
     }
 
     private fun stopUpdating() {
-        if (view == null) {
-            return
-        }
+        if (view == null) return
         refreshHandler.cancel()
-
         trackMetadataCallback?.cancel()
 
         LocalBroadcastManager.getInstance(requireContext()).unregisterReceiver(updateUIReceiver)
-
         recordingsManager.savedRecordingsObservable.deleteObserver(recordingsObserver)
         favouriteManager.deleteObserver(favouritesObserver)
     }
 
     fun resetScroll() {
-        scrollViewContent.scrollTo(0, 0)
-        historyAndRecordsPagerAdapter.recyclerViewSongHistory.scrollToPosition(0)
-        historyAndRecordsPagerAdapter.recyclerViewRecordings.scrollToPosition(0)
+        mainHandler.post {
+            // ScrollState reset if needed via state
+        }
     }
 
     val isScrolled: Boolean
-        get() = scrollViewContent.scrollY > 0
+        get() = (composeScrollState?.value ?: 0) > 0
 
     private fun playLastFromHistory() {
         val radioDroidApp = requireActivity().application as RadioDroidApp
         var station = PlayerServiceUtil.getCurrentStation()
-
         if (station == null) {
-            val historyManager = radioDroidApp.historyManager
-            station = historyManager.getFirst()
+            station = radioDroidApp.historyManager.getFirst()
         }
-
         if (station != null) {
             Utils.showPlaySelection(radioDroidApp, station, requireActivity().supportFragmentManager)
         }
@@ -495,34 +389,23 @@ class FragmentPlayerFull : Fragment() {
 
     private fun fullUpdate() {
         val ctx = context
-        if (!isAdded || ctx == null) {
-            return
-        }
-        val station = Utils.getCurrentOrLastStation(ctx)
+        if (!isAdded || ctx == null) return
 
+        val station = Utils.getCurrentOrLastStation(ctx)
         if (station != null) {
             val liveInfo = PlayerServiceUtil.getMetadataLive()
             val streamTitle = liveInfo.title
+            val title = if (!streamTitle.isNullOrEmpty()) streamTitle else station.Name
+            val tags = station.TagsAll.split(",").map { it.trim() }.filter { it.isNotEmpty() }
 
-            textViewGeneralInfo.text = if (!streamTitle.isNullOrEmpty()) streamTitle else station.Name
-
-            val flag = CountryFlagsLoader.instance.getFlag(ctx, station.CountryCode)
-            if (flag != null) {
-                val k = flag.minimumWidth / flag.minimumHeight.toFloat()
-                val viewHeight = artAndInfoPagerAdapter.textViewStationDescription.textSize
-                flag.setBounds(0, 0, (k * viewHeight).toInt(), viewHeight.toInt())
+            uiState.update {
+                it.copy(
+                    title = title,
+                    stationDescription = station.getLongDetails(ctx),
+                    countryCode = station.CountryCode,
+                    tags = tags
+                )
             }
-
-            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.JELLY_BEAN_MR1) {
-                artAndInfoPagerAdapter.textViewStationDescription.setCompoundDrawablesRelative(flag, null, null, null)
-            } else {
-                artAndInfoPagerAdapter.textViewStationDescription.setCompoundDrawables(flag, null, null, null)
-            }
-
-            artAndInfoPagerAdapter.textViewStationDescription.text = station.getLongDetails(ctx)
-
-            val tags = station.TagsAll.split(",")
-            artAndInfoPagerAdapter.viewTags.setTags(tags)
         }
 
         updateAlbumArt()
@@ -531,80 +414,46 @@ class FragmentPlayerFull : Fragment() {
         updateFavouriteButton()
 
         timedUpdateTask.run()
-
         initialized = true
     }
 
     private fun updatePlaybackButtons(playing: Boolean, recording: Boolean) {
-        updatePlayButton(playing)
-        updateRecordButton(playing, recording)
-        updateRewindButton(playing)
-    }
-
-    // Rewind feature: phone-only single toggle button. Visible whenever there is buffered
-    // audio; shows -15s normally and an inverted "selected" look when rewound (tap = live).
-    private fun updateRewindButton(playing: Boolean) {
         val ctx = context ?: return
-        val feature = playing &&
-            !Utils.isRunningOnTV(ctx) &&
-            PlayerServiceUtil.canSeekBackward()
-        btnRewind.visibility = if (feature) View.VISIBLE else View.GONE
-        if (feature) {
-            val behindLive = PlayerServiceUtil.isBehindLive()
-            btnRewind.isSelected = behindLive
-            btnRewind.contentDescription = getString(
-                if (behindLive) R.string.description_btn_go_live else R.string.description_btn_rewind
+        val showRewind = playing && !Utils.isRunningOnTV(ctx) && PlayerServiceUtil.canSeekBackward()
+        val behindLive = if (showRewind) PlayerServiceUtil.isBehindLive() else false
+
+        uiState.update {
+            it.copy(
+                isPlaying = playing,
+                isRecording = recording,
+                showRewind = showRewind,
+                isBehindLive = behindLive,
+                storagePermissionsDenied = storagePermissionsDenied
             )
-        } else {
-            btnRewind.isSelected = false
-        }
-    }
-
-    private fun updatePlayButton(playing: Boolean) {
-        if (playing) {
-            btnPlay.setImageResource(R.drawable.ic_pause_circle)
-            btnPlay.contentDescription = resources.getString(R.string.detail_pause)
-        } else {
-            btnPlay.setImageResource(R.drawable.ic_play_circle)
-            btnPlay.contentDescription = resources.getString(R.string.detail_play)
-        }
-    }
-
-    private fun updateRecordButton(playing: Boolean, recording: Boolean) {
-        btnRecord.isEnabled = playing
-
-        if (recording) {
-            btnRecord.setImageResource(R.drawable.ic_stop_recording)
-            btnRecord.contentDescription = resources.getString(R.string.detail_stop)
-        } else {
-            btnRecord.setImageResource(R.drawable.ic_start_recording)
-
-            if (!storagePermissionsDenied) {
-                btnRecord.contentDescription = resources.getString(R.string.image_button_record)
-            } else {
-                btnRecord.contentDescription = resources.getString(R.string.image_button_record_request_permission)
-            }
         }
     }
 
     private fun updateRecordings() {
-        recordingsAdapter.setRecordings(recordingsManager.savedRecordings)
+        uiState.update { it.copy(recordings = recordingsManager.savedRecordings) }
         updateRunningRecording()
     }
 
     private fun updateRunningRecording() {
         if (PlayerServiceUtil.isRecording()) {
             val runningRecordings = recordingsManager.runningRecordings
-            val recordingInfo = runningRecordings.entries.iterator().next().value
-
-            groupRecordings.visibility = View.VISIBLE
-            imgRecordingIcon.startAnimation(AnimationUtils.loadAnimation(context, R.anim.blink_recording))
-            textViewRecordingSize.text = Utils.getReadableBytes(recordingInfo.bytesWritten.toDouble())
-            textViewRecordingName.text = recordingInfo.fileName
-        } else {
-            groupRecordings.visibility = View.GONE
-            imgRecordingIcon.clearAnimation()
+            val recordingInfo = runningRecordings.entries.firstOrNull()?.value
+            if (recordingInfo != null) {
+                uiState.update {
+                    it.copy(
+                        isRecording = true,
+                        recordingName = recordingInfo.fileName ?: "",
+                        recordingSize = Utils.getReadableBytes(recordingInfo.bytesWritten.toDouble())
+                    )
+                }
+                return
+            }
         }
+        uiState.update { it.copy(isRecording = false) }
     }
 
     private fun updateAlbumArt() {
@@ -624,23 +473,21 @@ class FragmentPlayerFull : Fragment() {
         val lastFMApiKey = sharedPref.getString("last_fm_api_key", "") ?: ""
 
         if (liveInfo.artist.isNullOrEmpty() || liveInfo.track.isNullOrEmpty() || lastFMApiKey.isEmpty()) {
-            if (station.hasIcon()) {
-                // Use fresh loading if forced refresh is needed
-                if (forceAlbumArtRefresh) {
-                    ImageLoader.loadImageFresh(requireContext(), station.IconUrl, artAndInfoPagerAdapter.imageViewArt)
-                    forceAlbumArtRefresh = false
-                } else {
-                    ImageLoader.loadImage(requireContext(), station.IconUrl, artAndInfoPagerAdapter.imageViewArt)
-                }
-            } else {
-                artAndInfoPagerAdapter.imageViewArt.setImageResource(R.drawable.ic_launcher)
+            val artUrl = if (station.hasIcon()) station.IconUrl else null
+            val fresh = forceAlbumArtRefresh
+            forceAlbumArtRefresh = false
+            uiState.update {
+                it.copy(
+                    artUrl = artUrl,
+                    forceFreshArt = fresh,
+                    artRefreshToken = it.artRefreshToken + 1
+                )
             }
             return
         }
 
         trackMetadataLastFailureType = null
         lastLiveInfoForTrackMetadata = liveInfo
-
         trackMetadataCallback?.cancel()
 
         val trackMetadataSearcher = radioDroidApp.trackMetadataSearcher
@@ -670,14 +517,8 @@ class FragmentPlayerFull : Fragment() {
     private fun updateFavouriteButton() {
         val ctx = context ?: return
         val station = Utils.getCurrentOrLastStation(ctx)
-
-        if (station != null && favouriteManager.has(station.StationUuid)) {
-            btnFavourite.setImageResource(R.drawable.ic_star_24dp)
-            btnFavourite.contentDescription = ctx.applicationContext.getString(R.string.detail_unstar)
-        } else {
-            btnFavourite.setImageResource(R.drawable.ic_star_border_24dp)
-            btnFavourite.contentDescription = ctx.applicationContext.getString(R.string.detail_star)
-        }
+        val fav = station != null && favouriteManager.has(station.StationUuid)
+        uiState.update { it.copy(isFavourite = fav) }
     }
 
     @Suppress("DEPRECATION")
@@ -700,32 +541,20 @@ class FragmentPlayerFull : Fragment() {
         override fun onFailure(failureType: TrackMetadataCallback.FailureType) {
             val fragment = fragmentWeakReference.get() ?: return
             fragment.activity?.runOnUiThread {
-                if (canceled || !fragment.isAdded) {
-                    return@runOnUiThread
-                }
+                if (canceled || !fragment.isAdded) return@runOnUiThread
 
                 fragment.trackMetadataLastFailureType = failureType
-
                 val station = Utils.getCurrentOrLastStation(fragment.requireContext())
-                if (station != null && station.hasIcon()) {
-                    if (fragment.forceAlbumArtRefresh) {
-                        ImageLoader.loadImageFresh(
-                            fragment.requireContext(),
-                            station.IconUrl,
-                            fragment.artAndInfoPagerAdapter.imageViewArt
-                        )
-                        fragment.forceAlbumArtRefresh = false
-                    } else {
-                        ImageLoader.loadImage(
-                            fragment.requireContext(),
-                            station.IconUrl,
-                            fragment.artAndInfoPagerAdapter.imageViewArt
-                        )
-                    }
-                } else {
-                    fragment.artAndInfoPagerAdapter.imageViewArt.setImageResource(R.drawable.ic_launcher)
+                val artUrl = if (station != null && station.hasIcon()) station.IconUrl else null
+                val fresh = fragment.forceAlbumArtRefresh
+                fragment.forceAlbumArtRefresh = false
+                fragment.uiState.update {
+                    it.copy(
+                        artUrl = artUrl,
+                        forceFreshArt = fresh,
+                        artRefreshToken = it.artRefreshToken + 1
+                    )
                 }
-
                 fragment.trackMetadataCallback = null
             }
         }
@@ -733,27 +562,19 @@ class FragmentPlayerFull : Fragment() {
         override fun onSuccess(trackMetadata: TrackMetadata) {
             val fragment = fragmentWeakReference.get() ?: return
             fragment.activity?.runOnUiThread {
-                if (canceled || !fragment.isAdded) {
-                    return@runOnUiThread
-                }
+                if (canceled || !fragment.isAdded) return@runOnUiThread
 
                 val albumArts = trackMetadata.albumArts
                 if (!albumArts.isNullOrEmpty()) {
                     val albumArtUrl = albumArts[0].url
-
                     if (!albumArtUrl.isNullOrEmpty()) {
-                        if (fragment.forceAlbumArtRefresh) {
-                            ImageLoader.loadImageFresh(
-                                fragment.requireContext(),
-                                albumArtUrl,
-                                fragment.artAndInfoPagerAdapter.imageViewArt
-                            )
-                            fragment.forceAlbumArtRefresh = false
-                        } else {
-                            ImageLoader.loadImage(
-                                fragment.requireContext(),
-                                albumArtUrl,
-                                fragment.artAndInfoPagerAdapter.imageViewArt
+                        val fresh = fragment.forceAlbumArtRefresh
+                        fragment.forceAlbumArtRefresh = false
+                        fragment.uiState.update {
+                            it.copy(
+                                artUrl = albumArtUrl,
+                                forceFreshArt = fresh,
+                                artRefreshToken = it.artRefreshToken + 1
                             )
                         }
 
@@ -771,100 +592,6 @@ class FragmentPlayerFull : Fragment() {
         }
     }
 
-    private inner class ArtAndInfoPagerAdapter(
-        context: Context,
-        parent: ViewGroup
-    ) : PagerAdapter() {
-        private val layoutAlbumArt: ViewGroup
-        private val layoutStationInfo: ViewGroup
-        private val titles: Array<String>
-
-        val imageViewArt: ImageView
-        val textViewStationDescription: TextView
-        val viewTags: TagsView
-
-        init {
-            val inflater = LayoutInflater.from(context)
-            layoutAlbumArt = inflater.inflate(R.layout.page_player_album_art, parent, false) as ViewGroup
-            layoutStationInfo = inflater.inflate(R.layout.page_player_station_info, parent, false) as ViewGroup
-
-            titles = arrayOf(
-                resources.getString(R.string.tab_player_art),
-                resources.getString(R.string.tab_player_info)
-            )
-
-            imageViewArt = layoutAlbumArt.findViewById(R.id.imageViewArt)
-            textViewStationDescription = layoutStationInfo.findViewById(R.id.textViewStationDescription)
-            viewTags = layoutStationInfo.findViewById(R.id.viewTags)
-        }
-
-        override fun instantiateItem(collection: ViewGroup, position: Int): Any {
-            return if (position == 0) {
-                collection.addView(layoutAlbumArt)
-                layoutAlbumArt
-            } else {
-                collection.addView(layoutStationInfo)
-                layoutStationInfo
-            }
-        }
-
-        override fun destroyItem(container: ViewGroup, position: Int, view: Any) {
-            container.removeView(view as View)
-        }
-
-        override fun getCount(): Int = 2
-
-        override fun isViewFromObject(view: View, obj: Any): Boolean = view == obj
-
-        override fun getPageTitle(position: Int): CharSequence = titles[position]
-    }
-
-    private inner class HistoryAndRecordsPagerAdapter(
-        context: Context,
-        parent: ViewGroup
-    ) : PagerAdapter() {
-        private val layoutSongHistory: ViewGroup
-        private val layoutRecordings: ViewGroup
-        private val titles: Array<String>
-
-        val recyclerViewSongHistory: RecyclerView
-        val recyclerViewRecordings: RecyclerView
-
-        init {
-            val inflater = LayoutInflater.from(context)
-            layoutSongHistory = inflater.inflate(R.layout.page_player_history, parent, false) as ViewGroup
-            layoutRecordings = inflater.inflate(R.layout.page_player_recordings, parent, false) as ViewGroup
-
-            titles = arrayOf(
-                resources.getString(R.string.tab_player_history),
-                resources.getString(R.string.tab_player_recordings)
-            )
-
-            recyclerViewSongHistory = layoutSongHistory.findViewById(R.id.recyclerViewSongHistory)
-            recyclerViewRecordings = layoutRecordings.findViewById(R.id.recyclerViewRecordings)
-        }
-
-        override fun instantiateItem(collection: ViewGroup, position: Int): Any {
-            return if (position == 0) {
-                collection.addView(layoutSongHistory)
-                layoutSongHistory
-            } else {
-                collection.addView(layoutRecordings)
-                layoutRecordings
-            }
-        }
-
-        override fun destroyItem(container: ViewGroup, position: Int, view: Any) {
-            container.removeView(view as View)
-        }
-
-        override fun getCount(): Int = 2
-
-        override fun isViewFromObject(view: View, obj: Any): Boolean = view == obj
-
-        override fun getPageTitle(position: Int): CharSequence = titles[position]
-    }
-
     private class TimedUpdateTask(obj: FragmentPlayerFull) :
         RefreshHandler.ObjectBoundRunnable<FragmentPlayerFull>(obj) {
         override fun run(fragmentPlayerFull: FragmentPlayerFull) {
@@ -876,21 +603,21 @@ class FragmentPlayerFull : Fragment() {
                     networkUsageInfo += " (${shoutcastInfo.bitrate} kbps)"
                 }
 
-                fragmentPlayerFull.textViewNetworkUsageInfo.text = networkUsageInfo
-
                 val now = System.currentTimeMillis()
                 val startTime = PlayerServiceUtil.getLastPlayStartTime()
                 var deltaSeconds = if (startTime > 0) (now - startTime) / 1000 else 0L
                 deltaSeconds = max(deltaSeconds, 0L)
-                fragmentPlayerFull.textViewTimePlayed.text = DateUtils.formatElapsedTime(deltaSeconds)
 
-                fragmentPlayerFull.textViewTimeCached.text =
-                    DateUtils.formatElapsedTime(PlayerServiceUtil.getBufferedSeconds())
-
+                fragmentPlayerFull.uiState.update {
+                    it.copy(
+                        networkUsage = networkUsageInfo,
+                        timePlayed = DateUtils.formatElapsedTime(deltaSeconds),
+                        timeCached = DateUtils.formatElapsedTime(PlayerServiceUtil.getBufferedSeconds())
+                    )
+                }
                 fragmentPlayerFull.updateRunningRecording()
             }
 
-            // Update play/pause button state to ensure it stays in sync
             fragmentPlayerFull.updatePlaybackButtons(PlayerServiceUtil.isPlaying(), PlayerServiceUtil.isRecording())
         }
     }
@@ -924,5 +651,387 @@ class FragmentPlayerFull : Fragment() {
         private const val PERM_REQ_STORAGE_RECORD = 1001
         private const val TIMED_UPDATE_INTERVAL = 1000L
         private const val REWIND_STEP_MS = 15000L
+    }
+}
+
+@OptIn(ExperimentalMaterial3Api::class, ExperimentalLayoutApi::class)
+@Composable
+private fun FullPlayerScreen(
+    state: FullPlayerUiState,
+    scrollState: ScrollState,
+    requestedBottomTab: Int,
+    onPlayPause: () -> Unit,
+    onPrev: () -> Unit,
+    onNext: () -> Unit,
+    onRewind: () -> Unit,
+    onRecord: () -> Unit,
+    onToggleFavourite: () -> Unit,
+    onOpenRecording: (DataRecording) -> Unit
+) {
+    val context = LocalContext.current
+    val scope = rememberCoroutineScope()
+    val topPagerState = rememberPagerState(pageCount = { 2 })
+    val bottomPagerState = rememberPagerState(initialPage = requestedBottomTab, pageCount = { 2 })
+
+    Surface(
+        modifier = Modifier.fillMaxSize(),
+        color = MaterialTheme.colorScheme.surface
+    ) {
+        Column(
+            modifier = Modifier
+                .fillMaxSize()
+                .verticalScroll(scrollState)
+                .padding(horizontal = 16.dp, vertical = 12.dp),
+            verticalArrangement = Arrangement.spacedBy(12.dp)
+        ) {
+            Text(
+                text = state.title,
+                style = MaterialTheme.typography.headlineSmall,
+                fontWeight = FontWeight.SemiBold,
+                color = MaterialTheme.colorScheme.onSurface,
+                textAlign = TextAlign.Center,
+                maxLines = 2,
+                overflow = TextOverflow.Ellipsis,
+                modifier = Modifier.fillMaxWidth()
+            )
+
+            PrimaryTabRow(selectedTabIndex = topPagerState.currentPage) {
+                Tab(
+                    selected = topPagerState.currentPage == 0,
+                    onClick = { scope.launch { topPagerState.animateScrollToPage(0) } },
+                    text = { Text(stringResource(R.string.tab_player_art)) }
+                )
+                Tab(
+                    selected = topPagerState.currentPage == 1,
+                    onClick = { scope.launch { topPagerState.animateScrollToPage(1) } },
+                    text = { Text(stringResource(R.string.tab_player_info)) }
+                )
+            }
+
+            HorizontalPager(
+                state = topPagerState,
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .height(220.dp)
+            ) { page ->
+                if (page == 0) {
+                    ElevatedCard(
+                        modifier = Modifier.fillMaxSize(),
+                        shape = RoundedCornerShape(20.dp)
+                    ) {
+                        Box(
+                            modifier = Modifier.fillMaxSize(),
+                            contentAlignment = Alignment.Center
+                        ) {
+                            AndroidView(
+                                modifier = Modifier
+                                    .size(200.dp)
+                                    .clip(RoundedCornerShape(16.dp)),
+                                factory = { ctx ->
+                                    ImageView(ctx).apply {
+                                        scaleType = ImageView.ScaleType.FIT_CENTER
+                                    }
+                                },
+                                update = { iv ->
+                                    val url = state.artUrl
+                                    if (!url.isNullOrEmpty()) {
+                                        if (state.forceFreshArt) {
+                                            ImageLoader.loadImageFresh(context, url, iv)
+                                        } else {
+                                            ImageLoader.loadImage(context, url, iv)
+                                        }
+                                    } else {
+                                        iv.setImageResource(R.drawable.ic_launcher)
+                                    }
+                                }
+                            )
+                        }
+                    }
+                } else {
+                    ElevatedCard(
+                        modifier = Modifier.fillMaxSize(),
+                        shape = RoundedCornerShape(20.dp)
+                    ) {
+                        Column(
+                            modifier = Modifier
+                                .fillMaxSize()
+                                .padding(14.dp),
+                            verticalArrangement = Arrangement.spacedBy(8.dp)
+                        ) {
+                            Row(
+                                verticalAlignment = Alignment.CenterVertically,
+                                horizontalArrangement = Arrangement.spacedBy(8.dp)
+                            ) {
+                                val flag = remember(state.countryCode) {
+                                    CountryFlagsLoader.instance.getFlag(context, state.countryCode)
+                                }
+                                if (flag != null) {
+                                    AndroidView(
+                                        modifier = Modifier.size(24.dp),
+                                        factory = { ImageView(it) },
+                                        update = { it.setImageDrawable(flag) }
+                                    )
+                                }
+                                Text(
+                                    text = state.stationDescription,
+                                    style = MaterialTheme.typography.bodyMedium,
+                                    color = MaterialTheme.colorScheme.onSurface
+                                )
+                            }
+                            if (state.tags.isNotEmpty()) {
+                                FlowRow(
+                                    horizontalArrangement = Arrangement.spacedBy(6.dp),
+                                    verticalArrangement = Arrangement.spacedBy(4.dp)
+                                ) {
+                                    state.tags.take(8).forEach { tag ->
+                                        SuggestionChip(
+                                            onClick = {},
+                                            label = { Text(tag, maxLines = 1) }
+                                        )
+                                    }
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.spacedBy(8.dp)
+            ) {
+                StatChip(label = state.timePlayed, modifier = Modifier.weight(1f))
+                if (state.networkUsage.isNotEmpty()) {
+                    StatChip(label = state.networkUsage, modifier = Modifier.weight(1.4f))
+                }
+                StatChip(label = state.timeCached, modifier = Modifier.weight(1f))
+            }
+
+            if (state.isRecording && state.recordingName.isNotEmpty()) {
+                Surface(
+                    modifier = Modifier.fillMaxWidth(),
+                    shape = RoundedCornerShape(12.dp),
+                    color = MaterialTheme.colorScheme.errorContainer
+                ) {
+                    Row(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(horizontal = 14.dp, vertical = 10.dp),
+                        horizontalArrangement = Arrangement.SpaceBetween,
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        Text(
+                            text = state.recordingName,
+                            style = MaterialTheme.typography.bodyMedium,
+                            color = MaterialTheme.colorScheme.onErrorContainer,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis,
+                            modifier = Modifier.weight(1f)
+                        )
+                        Text(
+                            text = state.recordingSize,
+                            style = MaterialTheme.typography.labelLarge,
+                            color = MaterialTheme.colorScheme.onErrorContainer
+                        )
+                    }
+                }
+            }
+
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.SpaceEvenly,
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                FilledTonalIconButton(onClick = onPrev) {
+                    Icon(
+                        painter = painterResource(R.drawable.ic_skip_previous_24dp),
+                        contentDescription = stringResource(R.string.description_btn_skip_to_previous)
+                    )
+                }
+
+                if (state.showRewind) {
+                    FilledTonalIconButton(
+                        onClick = onRewind,
+                        colors = if (state.isBehindLive) {
+                            IconButtonDefaults.filledTonalIconButtonColors(
+                                containerColor = MaterialTheme.colorScheme.primary,
+                                contentColor = MaterialTheme.colorScheme.onPrimary
+                            )
+                        } else {
+                            IconButtonDefaults.filledTonalIconButtonColors()
+                        }
+                    ) {
+                        Icon(
+                            painter = painterResource(R.drawable.ic_replay_15_circle),
+                            contentDescription = stringResource(
+                                if (state.isBehindLive) R.string.description_btn_go_live else R.string.description_btn_rewind
+                            )
+                        )
+                    }
+                }
+
+                FilledIconButton(
+                    onClick = onPlayPause,
+                    modifier = Modifier.size(64.dp),
+                    shape = CircleShape
+                ) {
+                    Icon(
+                        painter = painterResource(
+                            if (state.isPlaying) R.drawable.ic_pause_circle else R.drawable.ic_play_circle
+                        ),
+                        contentDescription = stringResource(
+                            if (state.isPlaying) R.string.detail_pause else R.string.detail_play
+                        ),
+                        modifier = Modifier.size(36.dp)
+                    )
+                }
+
+                FilledTonalIconButton(
+                    onClick = onRecord,
+                    enabled = state.isPlaying,
+                    colors = if (state.isRecording) {
+                        IconButtonDefaults.filledTonalIconButtonColors(
+                            containerColor = MaterialTheme.colorScheme.errorContainer,
+                            contentColor = MaterialTheme.colorScheme.onErrorContainer
+                        )
+                    } else {
+                        IconButtonDefaults.filledTonalIconButtonColors()
+                    }
+                ) {
+                    Icon(
+                        painter = painterResource(
+                            if (state.isRecording) R.drawable.ic_stop_recording else R.drawable.ic_start_recording
+                        ),
+                        contentDescription = stringResource(
+                            when {
+                                state.isRecording -> R.string.detail_stop
+                                !state.storagePermissionsDenied -> R.string.image_button_record
+                                else -> R.string.image_button_record_request_permission
+                            }
+                        )
+                    )
+                }
+
+                FilledTonalIconButton(onClick = onNext) {
+                    Icon(
+                        painter = painterResource(R.drawable.ic_skip_next_24dp),
+                        contentDescription = stringResource(R.string.description_btn_skip_to_next)
+                    )
+                }
+
+                IconButton(onClick = onToggleFavourite) {
+                    Icon(
+                        painter = painterResource(
+                            if (state.isFavourite) R.drawable.ic_star_24dp else R.drawable.ic_star_border_24dp
+                        ),
+                        contentDescription = stringResource(
+                            if (state.isFavourite) R.string.detail_unstar else R.string.detail_star
+                        ),
+                        tint = if (state.isFavourite) {
+                            MaterialTheme.colorScheme.primary
+                        } else {
+                            MaterialTheme.colorScheme.onSurfaceVariant
+                        }
+                    )
+                }
+            }
+
+            PrimaryTabRow(selectedTabIndex = bottomPagerState.currentPage) {
+                Tab(
+                    selected = bottomPagerState.currentPage == 0,
+                    onClick = { scope.launch { bottomPagerState.animateScrollToPage(0) } },
+                    text = { Text(stringResource(R.string.tab_player_history)) }
+                )
+                Tab(
+                    selected = bottomPagerState.currentPage == 1,
+                    onClick = { scope.launch { bottomPagerState.animateScrollToPage(1) } },
+                    text = { Text(stringResource(R.string.tab_player_recordings)) }
+                )
+            }
+
+            HorizontalPager(
+                state = bottomPagerState,
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .height(280.dp)
+            ) { page ->
+                if (page == 0) {
+                    LazyColumn(
+                        modifier = Modifier.fillMaxSize(),
+                        contentPadding = PaddingValues(vertical = 8.dp),
+                        verticalArrangement = Arrangement.spacedBy(8.dp)
+                    ) {
+                        itemsIndexed(
+                            items = state.historyEntries,
+                            key = { index, item -> "${item.uid}_$index" }
+                        ) { _, entry ->
+                            ElevatedCard(modifier = Modifier.fillMaxWidth()) {
+                                Column(modifier = Modifier.padding(12.dp)) {
+                                    Text(
+                                        text = entry.track ?: entry.title ?: "",
+                                        style = MaterialTheme.typography.titleSmall,
+                                        color = MaterialTheme.colorScheme.onSurface,
+                                        maxLines = 1,
+                                        overflow = TextOverflow.Ellipsis
+                                    )
+                                    if (!entry.artist.isNullOrEmpty()) {
+                                        Text(
+                                            text = entry.artist,
+                                            style = MaterialTheme.typography.bodySmall,
+                                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                            maxLines = 1,
+                                            overflow = TextOverflow.Ellipsis
+                                        )
+                                    }
+                                }
+                            }
+                        }
+                    }
+                } else {
+                    LazyColumn(
+                        modifier = Modifier.fillMaxSize(),
+                        contentPadding = PaddingValues(vertical = 8.dp),
+                        verticalArrangement = Arrangement.spacedBy(8.dp)
+                    ) {
+                        itemsIndexed(
+                            items = state.recordings,
+                            key = { index, item -> "${item.Name}_$index" }
+                        ) { _, rec ->
+                            ElevatedCard(
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .clickable { onOpenRecording(rec) }
+                            ) {
+                                Text(
+                                    text = rec.Name,
+                                    style = MaterialTheme.typography.bodyMedium,
+                                    color = MaterialTheme.colorScheme.onSurface,
+                                    modifier = Modifier.padding(14.dp)
+                                )
+                            }
+                        }
+                    }
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun StatChip(label: String, modifier: Modifier = Modifier) {
+    Surface(
+        modifier = modifier,
+        shape = RoundedCornerShape(10.dp),
+        color = MaterialTheme.colorScheme.surfaceContainerHighest
+    ) {
+        Text(
+            text = label,
+            style = MaterialTheme.typography.labelMedium,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+            textAlign = TextAlign.Center,
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis,
+            modifier = Modifier.padding(horizontal = 8.dp, vertical = 6.dp)
+        )
     }
 }
