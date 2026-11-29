@@ -22,7 +22,9 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.ElevatedCard
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.FilterChip
+import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.pulltorefresh.PullToRefreshBox
@@ -32,6 +34,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.ComposeView
 import androidx.compose.ui.platform.ViewCompositionStrategy
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
@@ -54,7 +57,8 @@ class FragmentCategories : FragmentBase() {
     private data class CategoriesUiState(
         val categories: List<DataCategory> = emptyList(),
         val isRefreshing: Boolean = false,
-        val sortOrder: CategorySortOrder = CategorySortOrder.NAME_ASC
+        val sortOrder: CategorySortOrder = CategorySortOrder.NAME_ASC,
+        val filterQuery: String = ""
     )
 
     private val uiState = MutableStateFlow(CategoriesUiState())
@@ -78,17 +82,30 @@ class FragmentCategories : FragmentBase() {
         m.Search(searchStyle, theData.Name)
     }
 
-    private fun sortCategories(list: List<DataCategory>, order: CategorySortOrder): List<DataCategory> {
+    private fun applyFilterAndSort(
+        list: List<DataCategory>,
+        query: String,
+        order: CategorySortOrder
+    ): List<DataCategory> {
+        val trimmed = query.trim()
+        val filtered = if (trimmed.isEmpty()) {
+            list
+        } else {
+            list.filter {
+                it.Name.contains(trimmed, ignoreCase = true) ||
+                    (it.Label?.contains(trimmed, ignoreCase = true) == true)
+            }
+        }
         return when (order) {
-            CategorySortOrder.COUNT_DESC -> list.sortedWith(
+            CategorySortOrder.COUNT_DESC -> filtered.sortedWith(
                 compareByDescending<DataCategory> { it.UsedCount }
                     .thenBy { it.getSortField().lowercase() }
             )
-            CategorySortOrder.COUNT_ASC -> list.sortedWith(
+            CategorySortOrder.COUNT_ASC -> filtered.sortedWith(
                 compareBy<DataCategory> { it.UsedCount }
                     .thenBy { it.getSortField().lowercase() }
             )
-            CategorySortOrder.NAME_ASC -> list.sorted()
+            CategorySortOrder.NAME_ASC -> filtered.sorted()
         }
     }
 
@@ -121,7 +138,7 @@ class FragmentCategories : FragmentBase() {
 
         rawCategories = filteredCategoriesList
         uiState.update { state ->
-            state.copy(categories = sortCategories(rawCategories, state.sortOrder))
+            state.copy(categories = applyFilterAndSort(rawCategories, state.filterQuery, state.sortOrder))
         }
     }
 
@@ -141,11 +158,20 @@ class FragmentCategories : FragmentBase() {
                         categories = state.categories,
                         isRefreshing = state.isRefreshing,
                         sortOrder = state.sortOrder,
+                        filterQuery = state.filterQuery,
+                        onFilterQueryChange = { query ->
+                            uiState.update {
+                                it.copy(
+                                    filterQuery = query,
+                                    categories = applyFilterAndSort(rawCategories, query, it.sortOrder)
+                                )
+                            }
+                        },
                         onSortOrderChange = { newOrder ->
                             uiState.update {
                                 it.copy(
                                     sortOrder = newOrder,
-                                    categories = sortCategories(rawCategories, newOrder)
+                                    categories = applyFilterAndSort(rawCategories, it.filterQuery, newOrder)
                                 )
                             }
                         },
@@ -182,6 +208,8 @@ private fun CategoriesScreen(
     categories: List<DataCategory>,
     isRefreshing: Boolean,
     sortOrder: CategorySortOrder,
+    filterQuery: String,
+    onFilterQueryChange: (String) -> Unit,
     onSortOrderChange: (CategorySortOrder) -> Unit,
     onRefresh: () -> Unit,
     onCategoryClick: (DataCategory) -> Unit
@@ -191,10 +219,30 @@ private fun CategoriesScreen(
         color = MaterialTheme.colorScheme.background
     ) {
         Column(modifier = Modifier.fillMaxSize()) {
+            OutlinedTextField(
+                value = filterQuery,
+                onValueChange = onFilterQueryChange,
+                placeholder = { Text(stringResource(R.string.action_search)) },
+                singleLine = true,
+                shape = RoundedCornerShape(28.dp),
+                trailingIcon = if (filterQuery.isNotEmpty()) {
+                    {
+                        IconButton(onClick = { onFilterQueryChange("") }) {
+                            Text("✕")
+                        }
+                    }
+                } else {
+                    null
+                },
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(horizontal = 16.dp, vertical = 6.dp)
+            )
+
             Row(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .padding(horizontal = 16.dp, vertical = 6.dp),
+                    .padding(horizontal = 16.dp, vertical = 2.dp),
                 horizontalArrangement = Arrangement.spacedBy(8.dp)
             ) {
                 CategorySortOrder.entries.forEach { order ->
