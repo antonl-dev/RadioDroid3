@@ -1,97 +1,108 @@
 package net.programmierecke.radiodroid2.proxy
 
-import android.app.Dialog
 import android.content.DialogInterface
 import android.os.Bundle
+import android.view.LayoutInflater
 import android.view.View
-import android.widget.ArrayAdapter
-import android.widget.EditText
-import android.widget.TextView
-import androidx.appcompat.app.AlertDialog
-import androidx.appcompat.widget.AppCompatSpinner
+import android.view.ViewGroup
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.Button
+import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.SegmentedButton
+import androidx.compose.material3.SegmentedButtonDefaults
+import androidx.compose.material3.SingleChoiceSegmentedButtonRow
+import androidx.compose.material3.Surface
+import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.ComposeView
+import androidx.compose.ui.platform.ViewCompositionStrategy
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.input.KeyboardType
+import androidx.compose.ui.text.input.PasswordVisualTransformation
+import androidx.compose.ui.unit.dp
 import androidx.fragment.app.DialogFragment
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.lifecycleScope
 import androidx.preference.PreferenceManager
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import net.programmierecke.radiodroid2.R
 import net.programmierecke.radiodroid2.RadioDroidApp
 import net.programmierecke.radiodroid2.Utils
 import net.programmierecke.radiodroid2.Utils.parseIntWithDefault
+import net.programmierecke.radiodroid2.ui.theme.RadioDroidTheme
 import okhttp3.Request
 import java.io.IOException
 import java.net.Proxy
 import java.util.concurrent.TimeUnit
 
 class ProxySettingsDialog : DialogFragment() {
+    private data class TestState(
+        val isTesting: Boolean = false,
+        val resultText: String = ""
+    )
 
-    private lateinit var editProxyHost: EditText
-    private lateinit var editProxyPort: EditText
-    private lateinit var spinnerProxyType: AppCompatSpinner
-    private lateinit var editLogin: EditText
-    private lateinit var editProxyPassword: EditText
-    private lateinit var textProxyTestResult: TextView
-
-    private lateinit var proxyTypeAdapter: ArrayAdapter<Proxy.Type>
+    private val testState = MutableStateFlow(TestState())
     private var proxyTestJob: Job? = null
 
-    override fun onCreateDialog(savedInstanceState: Bundle?): Dialog {
-        val activity = requireActivity()
-        val builder = AlertDialog.Builder(activity)
-        val inflater = activity.layoutInflater
-
-        val layout: View = inflater.inflate(R.layout.dialog_proxy_settings, null)
-
-        editProxyHost = layout.findViewById(R.id.edit_proxy_host)
-        editProxyPort = layout.findViewById(R.id.edit_proxy_port)
-        spinnerProxyType = layout.findViewById(R.id.spinner_proxy_type)
-        editLogin = layout.findViewById(R.id.edit_proxy_login)
-        editProxyPassword = layout.findViewById(R.id.edit_proxy_password)
-        textProxyTestResult = layout.findViewById(R.id.text_test_proxy_result)
-
-        proxyTypeAdapter = ArrayAdapter(
-            requireContext(),
-            android.R.layout.simple_spinner_item,
-            arrayOf(Proxy.Type.DIRECT, Proxy.Type.HTTP, Proxy.Type.SOCKS)
-        )
-        spinnerProxyType.adapter = proxyTypeAdapter
+    override fun onCreateView(
+        inflater: LayoutInflater,
+        container: ViewGroup?,
+        savedInstanceState: Bundle?
+    ): View {
+        dialog?.window?.setBackgroundDrawableResource(android.R.color.transparent)
 
         val sharedPref = PreferenceManager.getDefaultSharedPreferences(requireContext())
-        ProxySettings.fromPreferences(sharedPref)?.let { proxySettings ->
-            editProxyHost.setText(proxySettings.host)
-            editProxyPort.setText(proxySettings.port.toString())
-            editLogin.setText(proxySettings.login)
-            editProxyPassword.setText(proxySettings.password)
-            spinnerProxyType.setSelection(proxyTypeAdapter.getPosition(proxySettings.type))
-        }
+        val initialSettings = ProxySettings.fromPreferences(sharedPref)
 
-        val dialog = builder.setView(layout)
-            .setPositiveButton(R.string.action_ok) { _, _ ->
-                val prefs = PreferenceManager.getDefaultSharedPreferences(requireContext())
-                val editor = prefs.edit()
-                val proxySettings = createProxySettings()
-                proxySettings.toPreferences(editor)
-                editor.apply()
-
-                val radioDroidApp = requireActivity().application as RadioDroidApp
-                radioDroidApp.rebuildHttpClient()
-            }
-            .setNegativeButton(R.string.action_cancel) { _, _ ->
-                getDialog()?.cancel()
-            }
-            .setNeutralButton(R.string.settings_proxy_action_test, null)
-            .create()
-
-        dialog.setOnShowListener {
-            val button = dialog.getButton(AlertDialog.BUTTON_NEUTRAL)
-            button.setOnClickListener {
-                testProxy(createProxySettings())
+        return ComposeView(requireContext()).apply {
+            setViewCompositionStrategy(ViewCompositionStrategy.DisposeOnViewTreeLifecycleDestroyed)
+            setContent {
+                RadioDroidTheme {
+                    val currentTestState by testState.collectAsStateWithLifecycle()
+                    ProxySettingsContent(
+                        initialSettings = initialSettings,
+                        isTesting = currentTestState.isTesting,
+                        testResult = currentTestState.resultText,
+                        onTest = { settings -> testProxy(settings) },
+                        onDismiss = { dismissAllowingStateLoss() },
+                        onSave = { settings ->
+                            val prefs = PreferenceManager.getDefaultSharedPreferences(requireContext())
+                            prefs.edit().also { editor ->
+                                settings.toPreferences(editor)
+                                editor.apply()
+                            }
+                            (requireActivity().application as RadioDroidApp).rebuildHttpClient()
+                            dismissAllowingStateLoss()
+                        }
+                    )
+                }
             }
         }
-
-        return dialog
     }
 
     override fun onDismiss(dialog: DialogInterface) {
@@ -99,21 +110,11 @@ class ProxySettingsDialog : DialogFragment() {
         proxyTestJob?.cancel()
     }
 
-    private fun createProxySettings(): ProxySettings {
-        return ProxySettings().apply {
-            host = editProxyHost.text.toString()
-            port = parseIntWithDefault(editProxyPort.text.toString(), 0)
-            login = editLogin.text.toString()
-            password = editProxyPassword.text.toString()
-            type = proxyTypeAdapter.getItem(spinnerProxyType.selectedItemPosition) ?: Proxy.Type.DIRECT
-        }
-    }
-
     private fun testProxy(proxySettings: ProxySettings) {
         proxyTestJob?.cancel()
 
         val radioDroidApp = requireActivity().application as RadioDroidApp
-        textProxyTestResult.text = ""
+        testState.update { it.copy(isTesting = true, resultText = "") }
 
         val connectionSuccessStr = radioDroidApp.getString(R.string.settings_proxy_working, TEST_ADDRESS)
         val connectionFailedStr = radioDroidApp.getString(R.string.settings_proxy_not_working)
@@ -125,7 +126,7 @@ class ProxySettingsDialog : DialogFragment() {
             .readTimeout(10, TimeUnit.SECONDS)
 
         if (!Utils.setOkHttpProxy(builder, proxySettings)) {
-            textProxyTestResult.text = connectionInvalidInputStr
+            testState.update { it.copy(isTesting = false, resultText = connectionInvalidInputStr) }
             return
         }
 
@@ -147,15 +148,146 @@ class ProxySettingsDialog : DialogFragment() {
                 }
             }
 
-            textProxyTestResult.text = if (succeeded) {
+            val resultText = if (succeeded) {
                 connectionSuccessStr
             } else {
                 String.format(connectionFailedStr, TEST_ADDRESS, errorStr)
             }
+            testState.update { it.copy(isTesting = false, resultText = resultText) }
         }
     }
 
     companion object {
         private const val TEST_ADDRESS = "http://radio-browser.info"
+    }
+}
+
+@Composable
+private fun ProxySettingsContent(
+    initialSettings: ProxySettings?,
+    isTesting: Boolean,
+    testResult: String,
+    onTest: (ProxySettings) -> Unit,
+    onDismiss: () -> Unit,
+    onSave: (ProxySettings) -> Unit
+) {
+    val proxyTypes = remember { listOf(Proxy.Type.DIRECT, Proxy.Type.HTTP, Proxy.Type.SOCKS) }
+    var host by remember { mutableStateOf(initialSettings?.host ?: "") }
+    var port by remember { mutableStateOf(initialSettings?.port?.takeIf { it > 0 }?.toString() ?: "") }
+    var login by remember { mutableStateOf(initialSettings?.login ?: "") }
+    var password by remember { mutableStateOf(initialSettings?.password ?: "") }
+    var selectedType by remember { mutableStateOf(initialSettings?.type ?: Proxy.Type.DIRECT) }
+
+    fun buildSettings(): ProxySettings = ProxySettings().apply {
+        this.host = host
+        this.port = parseIntWithDefault(port, 0)
+        this.login = login
+        this.password = password
+        this.type = selectedType
+    }
+
+    Surface(
+        shape = RoundedCornerShape(28.dp),
+        color = MaterialTheme.colorScheme.surfaceContainerHigh,
+        tonalElevation = 6.dp
+    ) {
+        Column(
+            modifier = Modifier
+                .fillMaxWidth()
+                .verticalScroll(rememberScrollState())
+                .padding(24.dp),
+            verticalArrangement = Arrangement.spacedBy(12.dp)
+        ) {
+            Text(
+                text = stringResource(R.string.settings_proxy),
+                style = MaterialTheme.typography.headlineSmall,
+                color = MaterialTheme.colorScheme.onSurface
+            )
+
+            SingleChoiceSegmentedButtonRow(modifier = Modifier.fillMaxWidth()) {
+                proxyTypes.forEachIndexed { index, type ->
+                    SegmentedButton(
+                        selected = selectedType == type,
+                        onClick = { selectedType = type },
+                        shape = SegmentedButtonDefaults.itemShape(index = index, count = proxyTypes.size),
+                        label = { Text(type.name) }
+                    )
+                }
+            }
+
+            OutlinedTextField(
+                value = host,
+                onValueChange = { host = it },
+                label = { Text(stringResource(R.string.hostname)) },
+                singleLine = true,
+                modifier = Modifier.fillMaxWidth()
+            )
+
+            OutlinedTextField(
+                value = port,
+                onValueChange = { port = it },
+                label = { Text(stringResource(R.string.port)) },
+                singleLine = true,
+                keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
+                modifier = Modifier.fillMaxWidth()
+            )
+
+            OutlinedTextField(
+                value = login,
+                onValueChange = { login = it },
+                label = { Text(stringResource(R.string.settings_proxy_login)) },
+                singleLine = true,
+                modifier = Modifier.fillMaxWidth()
+            )
+
+            OutlinedTextField(
+                value = password,
+                onValueChange = { password = it },
+                label = { Text(stringResource(R.string.settings_proxy_password)) },
+                singleLine = true,
+                visualTransformation = PasswordVisualTransformation(),
+                modifier = Modifier.fillMaxWidth()
+            )
+
+            if (isTesting) {
+                Row(
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(10.dp)
+                ) {
+                    CircularProgressIndicator(modifier = Modifier.size(18.dp), strokeWidth = 2.dp)
+                    Text(
+                        text = stringResource(R.string.settings_proxy_action_test),
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                    )
+                }
+            } else if (testResult.isNotEmpty()) {
+                Text(
+                    text = testResult,
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                )
+            }
+
+            Spacer(modifier = Modifier.height(4.dp))
+
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.SpaceBetween,
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                TextButton(onClick = { onTest(buildSettings()) }) {
+                    Text(stringResource(R.string.settings_proxy_action_test))
+                }
+                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    TextButton(onClick = onDismiss) {
+                        Text(stringResource(R.string.action_cancel))
+                    }
+                    Button(onClick = { onSave(buildSettings()) }) {
+                        Text(stringResource(R.string.action_ok))
+                    }
+                }
+            }
+        }
     }
 }
