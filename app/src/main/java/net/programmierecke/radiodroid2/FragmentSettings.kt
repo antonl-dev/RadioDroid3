@@ -20,7 +20,7 @@ import androidx.preference.PreferenceScreen
 import com.bytehamster.lib.preferencesearch.SearchPreference
 import com.mikepenz.iconics.typeface.library.community.material.CommunityMaterial
 import com.mikepenz.iconics.typeface.library.googlematerial.GoogleMaterial
-import net.programmierecke.radiodroid2.ActivityMain.FRAGMENT_FROM_BACKSTACK
+import net.programmierecke.radiodroid2.ActivityMain.Companion.FRAGMENT_FROM_BACKSTACK
 import net.programmierecke.radiodroid2.interfaces.IApplicationSelected
 import net.programmierecke.radiodroid2.proxy.ProxySettingsDialog
 
@@ -135,7 +135,7 @@ class FragmentSettings : PreferenceFragmentCompat(),
             }
             "pref_category_other" -> {
                 findPreference<Preference>("show_statistics")?.setOnPreferenceClickListener {
-                    (requireActivity() as ActivityMain).toolbar.setTitle(R.string.settings_statistics)
+                    (requireActivity() as ActivityMain).toolbar?.setTitle(R.string.settings_statistics)
                     val f = FragmentServerInfo()
                     parentFragmentManager.beginTransaction()
                         .replace(R.id.containerView, f)
@@ -145,7 +145,7 @@ class FragmentSettings : PreferenceFragmentCompat(),
                 }
 
                 findPreference<Preference>("show_about")?.setOnPreferenceClickListener {
-                    (requireActivity() as ActivityMain).toolbar.setTitle(R.string.settings_about)
+                    (requireActivity() as ActivityMain).toolbar?.setTitle(R.string.settings_about)
                     val f = FragmentAbout()
                     parentFragmentManager.beginTransaction()
                         .replace(R.id.containerView, f)
