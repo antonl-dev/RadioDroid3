@@ -1,4 +1,5 @@
 apply plugin: 'com.android.application'
+apply plugin: 'org.jetbrains.kotlin.plugin.compose'
 apply plugin: "de.undercouch.download"
 
 buildscript {
@@ -62,6 +63,7 @@ android {
 
     buildFeatures {
         viewBinding true
+        compose true
         aidl true
         buildConfig true
         resValues true
@@ -228,6 +230,16 @@ dependencies {
         exclude group: 'org.checkerframework', module: 'checker'
     }
     annotationProcessor 'androidx.room:room-compiler:2.7.2'
+    annotationProcessor 'org.jetbrains.kotlin:kotlin-metadata-jvm:2.4.21'
+
+    implementation platform('androidx.compose:compose-bom:2026.09.00')
+    implementation 'androidx.compose.ui:ui'
+    implementation 'androidx.compose.ui:ui-tooling-preview'
+    implementation 'androidx.compose.foundation:foundation'
+    implementation 'androidx.compose.material3:material3'
+    implementation 'androidx.activity:activity-compose:1.13.0'
+    implementation 'androidx.lifecycle:lifecycle-viewmodel-compose:2.11.0'
+    implementation 'androidx.lifecycle:lifecycle-runtime-compose:2.11.0'
 
     implementation "androidx.lifecycle:lifecycle-extensions:2.2.0"
     implementation "androidx.lifecycle:lifecycle-common-java8:2.9.1"
