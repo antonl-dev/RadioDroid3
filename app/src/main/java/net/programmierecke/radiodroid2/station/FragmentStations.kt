@@ -10,8 +10,8 @@ import android.view.LayoutInflater
 import android.view.View
 import android.view.ViewGroup
 import android.widget.Toast
-import androidx.appcompat.app.AlertDialog
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Spacer
@@ -23,14 +23,18 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.itemsIndexed
+import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.AssistChip
 import androidx.compose.material3.Button
+import androidx.compose.material3.DropdownMenu
+import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.material3.pulltorefresh.PullToRefreshBox
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -63,10 +67,17 @@ import net.programmierecke.radiodroid2.ui.theme.RadioDroidTheme
 import net.programmierecke.radiodroid2.utils.CustomFilter
 
 class FragmentStations : FragmentBase(), IFragmentSearchable, StationsFilter.DataProvider {
+    internal data class HighBitratePrompt(
+        val station: DataRadioStation,
+        val pos: Int,
+        val mbPerHour: Int
+    )
+
     private data class StationsUiState(
         val stations: List<DataRadioStation> = emptyList(),
         val isRefreshing: Boolean = false,
-        val hasError: Boolean = false
+        val hasError: Boolean = false,
+        val highBitratePrompt: HighBitratePrompt? = null
     )
 
     private val uiState = MutableStateFlow(StationsUiState())
@@ -132,16 +143,9 @@ class FragmentStations : FragmentBase(), IFragmentSearchable, StationsFilter.Dat
             onStationClick(lowerVariant, pos)
         } else if (group.primary.Bitrate > maxBitrate) {
             val mbPerHour = (group.primary.Bitrate * 3600) / 8 / 1024
-            AlertDialog.Builder(ctx)
-                .setTitle("High bitrate on mobile / Data Saver")
-                .setMessage(
-                    "Only ${group.primary.Bitrate} kbps stream is available (~$mbPerHour MB/hr). Play anyway?"
-                )
-                .setNegativeButton(android.R.string.cancel, null)
-                .setPositiveButton("Play anyway") { _, _ ->
-                    onStationClick(group.primary, pos)
-                }
-                .show()
+            uiState.update {
+                it.copy(highBitratePrompt = HighBitratePrompt(group.primary, pos, mbPerHour))
+            }
         } else {
             onStationClick(group.primary, pos)
         }
@@ -231,6 +235,14 @@ class FragmentStations : FragmentBase(), IFragmentSearchable, StationsFilter.Dat
                         stations = state.stations,
                         isRefreshing = state.isRefreshing,
                         hasError = state.hasError,
+                        highBitratePrompt = state.highBitratePrompt,
+                        onDismissHighBitrate = {
+                            uiState.update { it.copy(highBitratePrompt = null) }
+                        },
+                        onConfirmHighBitrate = { prompt ->
+                            uiState.update { it.copy(highBitratePrompt = null) }
+                            onStationClick(prompt.station, prompt.pos)
+                        },
                         onRefresh = {
                             if (hasUrl()) {
                                 uiState.update { it.copy(isRefreshing = true) }
@@ -295,41 +307,114 @@ class FragmentStations : FragmentBase(), IFragmentSearchable, StationsFilter.Dat
     }
 }
 
+private enum class StationSortOrder(val label: String) {
+    DEFAULT("Default"),
+    VOTES("Most Votes"),
+    CLICKS("Most Played"),
+    BITRATE("Bitrate ↓")
+}
+
+private val TALK_TAGS = setOf("talk", "news", "speech", "spoken word", "podcast", "sports", "religion")
+
+private fun isTalkStation(station: DataRadioStation): Boolean {
+    if (station.TagsAll.isBlank()) return false
+    return station.TagsAll.split(',').any { tag ->
+        tag.trim().lowercase() in TALK_TAGS
+    }
+}
+
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 private fun StationsScreen(
     stations: List<DataRadioStation>,
     isRefreshing: Boolean,
     hasError: Boolean,
+    highBitratePrompt: FragmentStations.HighBitratePrompt?,
+    onDismissHighBitrate: () -> Unit,
+    onConfirmHighBitrate: (FragmentStations.HighBitratePrompt) -> Unit,
     onRefresh: () -> Unit,
     onRetry: () -> Unit,
     onGroupClick: (StationGroup, Int) -> Unit,
     onStationClick: (DataRadioStation, Int) -> Unit
 ) {
     var minBitrate128 by remember { mutableStateOf(false) }
+    var musicOnly by remember { mutableStateOf(false) }
+    var hideExclusively by remember { mutableStateOf(false) }
     var selectedCodec by remember { mutableStateOf<String?>(null) }
-    var groupDuplicates by remember { mutableStateOf(true) }
+    var selectedGenre by remember { mutableStateOf<String?>(null) }
+    var sortOrder by remember { mutableStateOf(StationSortOrder.DEFAULT) }
+    var sortMenuExpanded by remember { mutableStateOf(false) }
+    var genreMenuExpanded by remember { mutableStateOf(false) }
     val codecs = remember { listOf("MP3", "AAC", "FLAC", "OGG") }
 
-    val filteredStations = remember(stations, minBitrate128, selectedCodec) {
-        if (!minBitrate128 && selectedCodec == null) {
-            stations
-        } else {
-            stations.filter { station ->
-                val matchesBitrate = !minBitrate128 || station.Bitrate >= 128
-                val matchesCodec = selectedCodec == null ||
-                    station.Codec.contains(selectedCodec!!, ignoreCase = true)
-                matchesBitrate && matchesCodec
-            }
+    val availableGenres = remember(stations) {
+        stations.asSequence()
+            .flatMap { it.TagsAll.split(',').asSequence() }
+            .map { it.trim().lowercase() }
+            .filter { it.length >= 2 && !it.contains("http") && !it.contains(".com") }
+            .groupingBy { it }
+            .eachCount()
+            .entries
+            .sortedByDescending { it.value }
+            .take(20)
+            .map { it.key }
+    }
+
+    val filteredStations = remember(
+        stations,
+        minBitrate128,
+        musicOnly,
+        hideExclusively,
+        selectedCodec,
+        selectedGenre,
+        sortOrder
+    ) {
+        val filtered = stations.filter { station ->
+            val matchesBitrate = !minBitrate128 || station.Bitrate >= 128
+            val matchesCodec = selectedCodec == null ||
+                station.Codec.contains(selectedCodec!!, ignoreCase = true)
+            val matchesMusic = !musicOnly || !isTalkStation(station)
+            val matchesExclusively = !hideExclusively ||
+                !station.Name.trim().lowercase().startsWith("exclusively ")
+            val matchesGenre = selectedGenre == null ||
+                station.TagsAll.split(',').any { it.trim().equals(selectedGenre, ignoreCase = true) }
+            matchesBitrate && matchesCodec && matchesMusic && matchesExclusively && matchesGenre
+        }
+        when (sortOrder) {
+            StationSortOrder.DEFAULT -> filtered
+            StationSortOrder.VOTES -> filtered.sortedByDescending { it.Votes }
+            StationSortOrder.CLICKS -> filtered.sortedByDescending { it.ClickCount }
+            StationSortOrder.BITRATE -> filtered.sortedByDescending { it.Bitrate }
         }
     }
 
-    val displayGroups = remember(filteredStations, groupDuplicates) {
-        if (groupDuplicates) {
-            StationAggregator.groupStations(filteredStations)
-        } else {
-            filteredStations.map { StationGroup(it, listOf(it)) }
-        }
+    val displayGroups = remember(filteredStations) {
+        StationAggregator.groupStations(filteredStations)
+    }
+
+    val hasActiveFilters = minBitrate128 || musicOnly || hideExclusively ||
+        selectedCodec != null || selectedGenre != null || sortOrder != StationSortOrder.DEFAULT
+
+    if (highBitratePrompt != null) {
+        AlertDialog(
+            onDismissRequest = onDismissHighBitrate,
+            title = { Text("High bitrate on mobile / Data Saver") },
+            text = {
+                Text(
+                    "Only ${highBitratePrompt.station.Bitrate} kbps stream is available (~${highBitratePrompt.mbPerHour} MB/hr). Play anyway?"
+                )
+            },
+            confirmButton = {
+                Button(onClick = { onConfirmHighBitrate(highBitratePrompt) }) {
+                    Text("Play anyway")
+                }
+            },
+            dismissButton = {
+                TextButton(onClick = onDismissHighBitrate) {
+                    Text(stringResource(android.R.string.cancel))
+                }
+            }
+        )
     }
 
     Surface(
@@ -337,7 +422,7 @@ private fun StationsScreen(
         color = MaterialTheme.colorScheme.background
     ) {
         Column(modifier = Modifier.fillMaxSize()) {
-            if (stations.isNotEmpty() || minBitrate128 || selectedCodec != null) {
+            if (stations.isNotEmpty() || hasActiveFilters) {
                 LazyRow(
                     modifier = Modifier.fillMaxWidth(),
                     contentPadding = PaddingValues(horizontal = 16.dp, vertical = 6.dp),
@@ -356,11 +441,77 @@ private fun StationsScreen(
                             label = { Text("Surprise me") }
                         )
                     }
-                    item(key = "group_duplicates") {
+                    item(key = "sort") {
+                        Box {
+                            FilterChip(
+                                selected = sortOrder != StationSortOrder.DEFAULT,
+                                onClick = { sortMenuExpanded = true },
+                                label = {
+                                    Text(
+                                        if (sortOrder == StationSortOrder.DEFAULT) "Sort" else "Sort: ${sortOrder.label}"
+                                    )
+                                }
+                            )
+                            DropdownMenu(
+                                expanded = sortMenuExpanded,
+                                onDismissRequest = { sortMenuExpanded = false }
+                            ) {
+                                StationSortOrder.entries.forEach { order ->
+                                    DropdownMenuItem(
+                                        text = { Text(order.label) },
+                                        onClick = {
+                                            sortOrder = order
+                                            sortMenuExpanded = false
+                                        }
+                                    )
+                                }
+                            }
+                        }
+                    }
+                    if (availableGenres.isNotEmpty()) {
+                        item(key = "genre") {
+                            Box {
+                                FilterChip(
+                                    selected = selectedGenre != null,
+                                    onClick = { genreMenuExpanded = true },
+                                    label = { Text(selectedGenre ?: "Genre") }
+                                )
+                                DropdownMenu(
+                                    expanded = genreMenuExpanded,
+                                    onDismissRequest = { genreMenuExpanded = false }
+                                ) {
+                                    DropdownMenuItem(
+                                        text = { Text("All genres") },
+                                        onClick = {
+                                            selectedGenre = null
+                                            genreMenuExpanded = false
+                                        }
+                                    )
+                                    availableGenres.forEach { genre ->
+                                        DropdownMenuItem(
+                                            text = { Text(genre) },
+                                            onClick = {
+                                                selectedGenre = genre
+                                                genreMenuExpanded = false
+                                            }
+                                        )
+                                    }
+                                }
+                            }
+                        }
+                    }
+                    item(key = "music_only") {
                         FilterChip(
-                            selected = groupDuplicates,
-                            onClick = { groupDuplicates = !groupDuplicates },
-                            label = { Text("Group duplicates") }
+                            selected = musicOnly,
+                            onClick = { musicOnly = !musicOnly },
+                            label = { Text("Music only") }
+                        )
+                    }
+                    item(key = "hide_exclusively") {
+                        FilterChip(
+                            selected = hideExclusively,
+                            onClick = { hideExclusively = !hideExclusively },
+                            label = { Text("Hide artist-only") }
                         )
                     }
                     item(key = "bitrate_128") {
@@ -405,7 +556,7 @@ private fun StationsScreen(
                             Text(text = stringResource(R.string.refresh))
                         }
                     }
-                } else if (filteredStations.isEmpty() && (minBitrate128 || selectedCodec != null)) {
+                } else if (filteredStations.isEmpty() && hasActiveFilters) {
                     Column(
                         modifier = Modifier
                             .fillMaxSize()
@@ -421,7 +572,11 @@ private fun StationsScreen(
                         Spacer(modifier = Modifier.height(12.dp))
                         OutlinedButton(onClick = {
                             minBitrate128 = false
+                            musicOnly = false
+                            hideExclusively = false
                             selectedCodec = null
+                            selectedGenre = null
+                            sortOrder = StationSortOrder.DEFAULT
                         }) {
                             Text("Clear filters")
                         }
