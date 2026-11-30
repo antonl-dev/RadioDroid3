@@ -161,7 +161,7 @@ internal fun FullPlayerScreen(
                         ) {
                             AndroidView(
                                 modifier = Modifier
-                                    .size(200.dp)
+                                    .size(168.dp)
                                     .clip(RoundedCornerShape(16.dp)),
                                 factory = { ctx ->
                                     ImageView(ctx).apply {
@@ -381,20 +381,20 @@ internal fun FullPlayerScreen(
                     onClick = { showEqualizer = true },
                     label = { Text(stringResource(R.string.settings_equalizer)) }
                 )
-                if (state.stationDescription.isNotBlank()) {
+                if (state.title.isNotBlank()) {
                     AssistChip(
                         onClick = {
                             val clipboard = context.getSystemService(Context.CLIPBOARD_SERVICE) as ClipboardManager
                             clipboard.setPrimaryClip(
-                                ClipData.newPlainText("Track Info", state.stationDescription)
+                                ClipData.newPlainText("Track Info", state.title)
                             )
-                            Toast.makeText(context, "Copied: ${state.stationDescription}", Toast.LENGTH_SHORT).show()
+                            Toast.makeText(context, "Copied: ${state.title}", Toast.LENGTH_SHORT).show()
                         },
                         label = { Text("Copy track") }
                     )
                     AssistChip(
                         onClick = {
-                            val query = Uri.encode(state.stationDescription)
+                            val query = Uri.encode(state.title)
                             val intent = Intent(
                                 Intent.ACTION_VIEW,
                                 Uri.parse("https://www.google.com/search?q=$query")

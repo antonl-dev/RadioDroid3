@@ -29,6 +29,7 @@ class FragmentTabs : Fragment(), IFragmentRefreshable, IFragmentSearchable {
 
     private var queuedSearchQuery: String? = null // Search may be requested before onCreateView
     private var queuedSearchStyle: StationsFilter.SearchStyle = StationsFilter.SearchStyle.ByName
+    private var previousTabBeforeSearch: Int = -1
 
     private val fragments = arrayOfNulls<Fragment>(9)
     private val addresses = arrayOf(
@@ -169,6 +170,9 @@ class FragmentTabs : Fragment(), IFragmentRefreshable, IFragmentSearchable {
         val pager = viewPager
         if (pager != null) {
             Log.d("TABS", "a Search = $query")
+            if (pager.currentItem != IDX_SEARCH) {
+                previousTabBeforeSearch = pager.currentItem
+            }
             pager.setCurrentItem(IDX_SEARCH, false)
             (fragments[IDX_SEARCH] as? IFragmentSearchable)?.Search(searchStyle, query)
         } else {
@@ -176,6 +180,17 @@ class FragmentTabs : Fragment(), IFragmentRefreshable, IFragmentSearchable {
             queuedSearchQuery = query
             queuedSearchStyle = searchStyle
         }
+    }
+
+    fun navigateBackFromSearch(): Boolean {
+        val pager = viewPager ?: return false
+        if (pager.currentItem == IDX_SEARCH && previousTabBeforeSearch in 0 until fragments.size) {
+            val target = previousTabBeforeSearch
+            previousTabBeforeSearch = -1
+            pager.setCurrentItem(target, true)
+            return true
+        }
+        return false
     }
 
     override fun Refresh() {

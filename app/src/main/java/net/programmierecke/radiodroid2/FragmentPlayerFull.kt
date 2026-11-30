@@ -241,6 +241,7 @@ class FragmentPlayerFull : Fragment() {
                             } else {
                                 StationActions.markAsFavourite(requireContext(), station)
                             }
+                            updateFavouriteButton()
                         },
                         onOpenRecording = { recording ->
                             openRecording(recording)

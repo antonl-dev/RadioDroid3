@@ -33,6 +33,8 @@ import androidx.appcompat.widget.Toolbar
 import androidx.coordinatorlayout.widget.CoordinatorLayout
 import androidx.core.content.IntentCompat
 import androidx.core.view.GravityCompat
+import androidx.core.view.ViewCompat
+import androidx.core.view.WindowInsetsCompat
 import androidx.drawerlayout.widget.DrawerLayout
 import androidx.fragment.app.DialogFragment
 import androidx.fragment.app.Fragment
@@ -245,7 +247,16 @@ class ActivityMain : AppCompatActivity(),
         }
         coordinatorLayoutParams.behavior = appBarLayoutBehavior
 
-        playerBottomSheet = BottomSheetBehavior.from(findViewById(R.id.bottom_sheet))
+        val bottomSheetView = findViewById<View>(R.id.bottom_sheet)
+        var statusBarTopInset = 0
+        ViewCompat.setOnApplyWindowInsetsListener(bottomSheetView) { v, insets ->
+            statusBarTopInset = insets.getInsets(WindowInsetsCompat.Type.statusBars()).top
+            val topPad = if (playerBottomSheet.state == BottomSheetBehavior.STATE_EXPANDED) statusBarTopInset else 0
+            v.setPadding(v.paddingLeft, topPad, v.paddingRight, v.paddingBottom)
+            insets
+        }
+
+        playerBottomSheet = BottomSheetBehavior.from(bottomSheetView)
         playerBottomSheet.addBottomSheetCallback(object : BottomSheetBehavior.BottomSheetCallback() {
             private var oldState = BottomSheetBehavior.STATE_COLLAPSED
 
@@ -264,6 +275,7 @@ class ActivityMain : AppCompatActivity(),
                 if (newState == BottomSheetBehavior.STATE_EXPANDED) {
                     if (smallPlayerFragment.context == null) return
 
+                    bottomSheet.setPadding(bottomSheet.paddingLeft, statusBarTopInset, bottomSheet.paddingRight, bottomSheet.paddingBottom)
                     appBarLayout.setExpanded(false)
                     smallPlayerFragment.setRole(FragmentPlayerSmall.Role.HEADER)
 
@@ -271,6 +283,7 @@ class ActivityMain : AppCompatActivity(),
                         mFragmentManager.beginTransaction().hide(containerFragment).commit()
                     }
                 } else if (newState == BottomSheetBehavior.STATE_COLLAPSED) {
+                    bottomSheet.setPadding(bottomSheet.paddingLeft, 0, bottomSheet.paddingRight, bottomSheet.paddingBottom)
                     appBarLayout.setExpanded(true)
                     smallPlayerFragment.setRole(FragmentPlayerSmall.Role.PLAYER)
                     fullPlayerFragment.resetScroll()
@@ -357,6 +370,11 @@ class ActivityMain : AppCompatActivity(),
             override fun handleOnBackPressed() {
                 if (playerBottomSheet.state == BottomSheetBehavior.STATE_EXPANDED) {
                     playerBottomSheet.state = BottomSheetBehavior.STATE_COLLAPSED
+                    return
+                }
+
+                val currentTabs = mFragmentManager.findFragmentById(R.id.containerView) as? FragmentTabs
+                if (currentTabs?.navigateBackFromSearch() == true) {
                     return
                 }
 
