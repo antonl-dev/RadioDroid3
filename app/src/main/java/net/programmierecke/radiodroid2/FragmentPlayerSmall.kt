@@ -263,7 +263,7 @@ class FragmentPlayerSmall : Fragment() {
             it.copy(
                 station = station,
                 stationName = station?.Name ?: "",
-                streamTitle = liveInfo.title ?: "",
+                streamTitle = liveInfo.title,
                 isPlaying = isPlaying,
                 showRewind = showRewind,
                 isBehindLive = behindLive,

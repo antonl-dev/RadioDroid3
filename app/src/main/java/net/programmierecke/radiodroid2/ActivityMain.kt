@@ -762,14 +762,15 @@ class ActivityMain : AppCompatActivity(),
             val favouriteManager = radioDroidApp.favouriteManager
             val historyManager = radioDroidApp.historyManager
 
+            val parentPath = file.parent ?: ""
             if (dialog is SaveFileDialog) {
                 if (selectedMenuItem == R.id.nav_item_starred) {
-                    favouriteManager.SaveM3U(file.parent, file.name)
+                    favouriteManager.SaveM3U(parentPath, file.name)
                 } else if (selectedMenuItem == R.id.nav_item_history) {
-                    historyManager.SaveM3U(file.parent, file.name)
+                    historyManager.SaveM3U(parentPath, file.name)
                 }
             } else if (dialog is OpenFileDialog) {
-                favouriteManager.LoadM3U(file.parent, file.name)
+                favouriteManager.LoadM3U(parentPath, file.name)
             }
         } catch (e: Exception) {
             Log.e("MAIN", e.toString())

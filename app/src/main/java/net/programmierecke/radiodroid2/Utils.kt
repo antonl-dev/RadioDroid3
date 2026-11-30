@@ -191,7 +191,7 @@ object Utils {
 
             val request = requestBuilder.build()
             val response = httpClient.newCall(request).execute()
-            val responseStr = response.body?.string() ?: ""
+            val responseStr = response.body.string()
 
             if (!response.isSuccessful) {
                 Log.e("UTIL", "Unsuccessful response: ${response.message}\n$responseStr")

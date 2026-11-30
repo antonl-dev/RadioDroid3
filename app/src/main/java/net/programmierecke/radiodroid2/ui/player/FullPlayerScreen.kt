@@ -470,10 +470,11 @@ internal fun FullPlayerScreen(
                                 items = displayedHistory,
                                 key = { index, item -> "${item.uid}_$index" }
                             ) { _, entry ->
-                                val trackText = listOfNotNull(
-                                    entry.artist?.takeIf { it.isNotBlank() },
-                                    (entry.track ?: entry.title)?.takeIf { it.isNotBlank() }
-                                ).joinToString(" - ")
+                                val primaryTrack = entry.track.ifBlank { entry.title }
+                                val trackText = listOf(
+                                    entry.artist,
+                                    primaryTrack
+                                ).filter { it.isNotBlank() }.joinToString(" - ")
                                 var menuExpanded by remember { mutableStateOf(false) }
 
                                 Box {
@@ -491,7 +492,7 @@ internal fun FullPlayerScreen(
                                     ) {
                                         Column(modifier = Modifier.padding(12.dp)) {
                                             Text(
-                                                text = entry.track ?: entry.title ?: "",
+                                                text = primaryTrack,
                                                 style = MaterialTheme.typography.titleSmall,
                                                 color = MaterialTheme.colorScheme.onSurface,
                                                 maxLines = 1,

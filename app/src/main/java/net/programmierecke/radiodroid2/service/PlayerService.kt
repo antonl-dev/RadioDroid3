@@ -640,7 +640,7 @@ class PlayerService : JobIntentService(), RadioPlayer.PlayerListener {
         if (rewindAvailable &&
             (state == PlaybackStateCompat.STATE_PLAYING || state == PlaybackStateCompat.STATE_BUFFERING)
         ) {
-            if (player!!.isBehindLive()) {
+            if (player.isBehindLive()) {
                 playbackStateBuilder.addCustomAction(
                     PlaybackStateCompat.CustomAction.Builder(
                         CUSTOM_ACTION_GO_LIVE,

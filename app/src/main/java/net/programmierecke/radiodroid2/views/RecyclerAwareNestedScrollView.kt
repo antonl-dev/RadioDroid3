@@ -60,7 +60,7 @@ class RecyclerAwareNestedScrollView @JvmOverloads constructor(
 
     private fun fetchOverScroller(): OverScroller? {
         return try {
-            val fs = this.javaClass.superclass.getDeclaredField("mScroller")
+            val fs = this.javaClass.superclass?.getDeclaredField("mScroller") ?: return null
             fs.isAccessible = true
             fs.get(this) as? OverScroller
         } catch (_: Throwable) {

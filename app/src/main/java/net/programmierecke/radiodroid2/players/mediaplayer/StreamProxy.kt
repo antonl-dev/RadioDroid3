@@ -177,8 +177,8 @@ internal class StreamProxy(
                         }
 
                         val response = httpClient.newCall(request).execute()
-                        responseBody = response.body
-                        val body = responseBody ?: throw IOException("Empty response body")
+                        val body = response.body
+                        responseBody = body
 
                         val contentType = body.contentType()
 

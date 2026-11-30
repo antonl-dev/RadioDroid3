@@ -125,7 +125,7 @@ class IcyDataSource(
 
         if (!response.isSuccessful) {
             val headers = currentRequest.headers.toMultimap()
-            val errorBody = response.body?.bytes() ?: ByteArray(0)
+            val errorBody = response.body.bytes()
             throw InvalidResponseCodeException(
                 responseCode,
                 response.message,
@@ -136,11 +136,7 @@ class IcyDataSource(
             )
         }
 
-        val body = response.body ?: throw HttpDataSourceException(
-            "Empty response body",
-            currentDataSpec,
-            HttpDataSourceException.TYPE_OPEN
-        )
+        val body = response.body
         responseBody = body
         responseHeaders = response.headers.toMultimap()
 
