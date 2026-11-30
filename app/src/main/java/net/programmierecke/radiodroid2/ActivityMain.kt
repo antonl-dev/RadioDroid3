@@ -71,6 +71,7 @@ import net.programmierecke.radiodroid2.service.PlayerService
 import net.programmierecke.radiodroid2.service.PlayerServiceUtil
 import net.programmierecke.radiodroid2.station.FragmentStations
 import net.programmierecke.radiodroid2.station.StationsFilter
+import net.programmierecke.radiodroid2.ui.components.showMaterialSleepTimerDialog
 import net.programmierecke.radiodroid2.utils.TvNavigationHelper
 import java.io.File
 import java.io.InputStreamReader
@@ -1131,42 +1132,25 @@ class ActivityMain : AppCompatActivity(),
     }
 
     private fun changeTimer() {
-        val seekDialog = AlertDialog.Builder(this)
-        val seekView = View.inflate(this, R.layout.layout_timer_chooser, null)
-
-        seekDialog.setTitle(R.string.sleep_timer_title)
-        seekDialog.setView(seekView)
-
-        val seekTextView = seekView.findViewById<TextView>(R.id.timerTextView)
-        val seekBar = seekView.findViewById<SeekBar>(R.id.timerSeekBar)
-        seekBar.setOnSeekBarChangeListener(object : SeekBar.OnSeekBarChangeListener {
-            override fun onProgressChanged(seekBar: SeekBar, progress: Int, fromUser: Boolean) {
-                seekTextView.text = progress.toString()
-            }
-
-            override fun onStartTrackingTouch(seekBar: SeekBar) {}
-            override fun onStopTrackingTouch(seekBar: SeekBar) {}
-        })
-
         val currenTimerSeconds = PlayerServiceUtil.getTimerSeconds()
-        val currentTimer: Long = when {
-            currenTimerSeconds <= 0 -> sharedPref.getInt("sleep_timer_default_minutes", 10).toLong()
-            currenTimerSeconds < 60 -> 1L
-            else -> currenTimerSeconds / 60
-        }
-        seekBar.progress = currentTimer.toInt()
-        seekDialog.setPositiveButton(R.string.sleep_timer_apply) { _, _ ->
-            PlayerServiceUtil.clearTimer()
-            PlayerServiceUtil.addTimer(seekBar.progress * 60)
-            sharedPref.edit().putInt("sleep_timer_default_minutes", seekBar.progress).apply()
+        val currentTimerMinutes = when {
+            currenTimerSeconds <= 0 -> sharedPref.getInt("sleep_timer_default_minutes", 10)
+            currenTimerSeconds < 60 -> 1
+            else -> (currenTimerSeconds / 60).toInt()
         }
 
-        seekDialog.setNegativeButton(R.string.sleep_timer_clear) { _, _ ->
-            PlayerServiceUtil.clearTimer()
-        }
-
-        seekDialog.create()
-        seekDialog.show()
+        showMaterialSleepTimerDialog(
+            context = this,
+            initialMinutes = currentTimerMinutes,
+            onApply = { minutes ->
+                PlayerServiceUtil.clearTimer()
+                PlayerServiceUtil.addTimer(minutes * 60)
+                sharedPref.edit().putInt("sleep_timer_default_minutes", minutes).apply()
+            },
+            onClear = {
+                PlayerServiceUtil.clearTimer()
+            }
+        )
     }
 
     private fun selectMPDServer() {

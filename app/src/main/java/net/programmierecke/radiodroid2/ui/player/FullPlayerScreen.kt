@@ -7,8 +7,10 @@ import android.content.Intent
 import android.net.Uri
 import android.widget.ImageView
 import android.widget.Toast
+import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.ScrollState
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -29,10 +31,13 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.AssistChip
+import androidx.compose.material3.DropdownMenu
+import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.ElevatedCard
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.FilledIconButton
 import androidx.compose.material3.FilledTonalIconButton
+import androidx.compose.material3.FilterChip
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.IconButtonDefaults
@@ -59,6 +64,7 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.viewinterop.AndroidView
+import androidx.preference.PreferenceManager
 import kotlinx.coroutines.launch
 import net.programmierecke.radiodroid2.CountryFlagsLoader
 import net.programmierecke.radiodroid2.R
@@ -67,6 +73,7 @@ import net.programmierecke.radiodroid2.recording.DataRecording
 import net.programmierecke.radiodroid2.utils.ImageLoader
 
 internal data class FullPlayerUiState(
+    val currentStationUuid: String? = null,
     val title: String = "",
     val stationDescription: String = "",
     val countryCode: String? = null,
@@ -89,7 +96,7 @@ internal data class FullPlayerUiState(
     val recordings: List<DataRecording> = emptyList()
 )
 
-@OptIn(ExperimentalMaterial3Api::class, ExperimentalLayoutApi::class)
+@OptIn(ExperimentalMaterial3Api::class, ExperimentalLayoutApi::class, ExperimentalFoundationApi::class)
 @Composable
 internal fun FullPlayerScreen(
     state: FullPlayerUiState,
@@ -393,14 +400,7 @@ internal fun FullPlayerScreen(
                         label = { Text("Copy track") }
                     )
                     AssistChip(
-                        onClick = {
-                            val query = Uri.encode(state.title)
-                            val intent = Intent(
-                                Intent.ACTION_VIEW,
-                                Uri.parse("https://www.google.com/search?q=$query")
-                            )
-                            context.startActivity(intent)
-                        },
+                        onClick = { openMusicSearch(context, state.title) },
                         label = { Text("Search track") }
                     )
                 }
@@ -430,31 +430,116 @@ internal fun FullPlayerScreen(
                     .height(280.dp)
             ) { page ->
                 if (page == 0) {
-                    LazyColumn(
-                        modifier = Modifier.fillMaxSize(),
-                        contentPadding = PaddingValues(vertical = 8.dp),
-                        verticalArrangement = Arrangement.spacedBy(8.dp)
-                    ) {
-                        itemsIndexed(
-                            items = state.historyEntries,
-                            key = { index, item -> "${item.uid}_$index" }
-                        ) { _, entry ->
-                            ElevatedCard(modifier = Modifier.fillMaxWidth()) {
-                                Column(modifier = Modifier.padding(12.dp)) {
-                                    Text(
-                                        text = entry.track ?: entry.title ?: "",
-                                        style = MaterialTheme.typography.titleSmall,
-                                        color = MaterialTheme.colorScheme.onSurface,
-                                        maxLines = 1,
-                                        overflow = TextOverflow.Ellipsis
-                                    )
-                                    if (!entry.artist.isNullOrEmpty()) {
-                                        Text(
-                                            text = entry.artist,
-                                            style = MaterialTheme.typography.bodySmall,
-                                            color = MaterialTheme.colorScheme.onSurfaceVariant,
-                                            maxLines = 1,
-                                            overflow = TextOverflow.Ellipsis
+                    var stationHistoryOnly by remember { mutableStateOf(false) }
+                    val displayedHistory = remember(state.historyEntries, stationHistoryOnly, state.currentStationUuid) {
+                        if (stationHistoryOnly && !state.currentStationUuid.isNullOrEmpty()) {
+                            state.historyEntries.filter { it.stationUuid == state.currentStationUuid }
+                        } else {
+                            state.historyEntries
+                        }
+                    }
+
+                    Column(modifier = Modifier.fillMaxSize()) {
+                        Row(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .padding(top = 6.dp),
+                            horizontalArrangement = Arrangement.spacedBy(8.dp)
+                        ) {
+                            FilterChip(
+                                selected = !stationHistoryOnly,
+                                onClick = { stationHistoryOnly = false },
+                                label = { Text("All") }
+                            )
+                            FilterChip(
+                                selected = stationHistoryOnly,
+                                onClick = { stationHistoryOnly = true },
+                                enabled = !state.currentStationUuid.isNullOrEmpty(),
+                                label = { Text("This station") }
+                            )
+                        }
+
+                        LazyColumn(
+                            modifier = Modifier
+                                .weight(1f)
+                                .fillMaxWidth(),
+                            contentPadding = PaddingValues(vertical = 6.dp),
+                            verticalArrangement = Arrangement.spacedBy(8.dp)
+                        ) {
+                            itemsIndexed(
+                                items = displayedHistory,
+                                key = { index, item -> "${item.uid}_$index" }
+                            ) { _, entry ->
+                                val trackText = listOfNotNull(
+                                    entry.artist?.takeIf { it.isNotBlank() },
+                                    (entry.track ?: entry.title)?.takeIf { it.isNotBlank() }
+                                ).joinToString(" - ")
+                                var menuExpanded by remember { mutableStateOf(false) }
+
+                                Box {
+                                    ElevatedCard(
+                                        modifier = Modifier
+                                            .fillMaxWidth()
+                                            .combinedClickable(
+                                                onClick = {},
+                                                onLongClick = {
+                                                    if (trackText.isNotBlank()) {
+                                                        menuExpanded = true
+                                                    }
+                                                }
+                                            )
+                                    ) {
+                                        Column(modifier = Modifier.padding(12.dp)) {
+                                            Text(
+                                                text = entry.track ?: entry.title ?: "",
+                                                style = MaterialTheme.typography.titleSmall,
+                                                color = MaterialTheme.colorScheme.onSurface,
+                                                maxLines = 1,
+                                                overflow = TextOverflow.Ellipsis
+                                            )
+                                            if (!entry.artist.isNullOrEmpty()) {
+                                                Text(
+                                                    text = entry.artist,
+                                                    style = MaterialTheme.typography.bodySmall,
+                                                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                                    maxLines = 1,
+                                                    overflow = TextOverflow.Ellipsis
+                                                )
+                                            }
+                                        }
+                                    }
+
+                                    DropdownMenu(
+                                        expanded = menuExpanded,
+                                        onDismissRequest = { menuExpanded = false }
+                                    ) {
+                                        DropdownMenuItem(
+                                            text = { Text("Copy track") },
+                                            onClick = {
+                                                menuExpanded = false
+                                                copyToClipboard(context, trackText)
+                                            }
+                                        )
+                                        DropdownMenuItem(
+                                            text = { Text("Open in YouTube Music") },
+                                            onClick = {
+                                                menuExpanded = false
+                                                openMusicSearch(context, trackText, "ytmusic")
+                                            }
+                                        )
+                                        DropdownMenuItem(
+                                            text = { Text("Open in Spotify") },
+                                            onClick = {
+                                                menuExpanded = false
+                                                openMusicSearch(context, trackText, "spotify")
+                                            }
+                                        )
+                                        DropdownMenuItem(
+                                            text = { Text("Web Search") },
+                                            onClick = {
+                                                menuExpanded = false
+                                                openMusicSearch(context, trackText, "web")
+                                            }
                                         )
                                     }
                                 }
@@ -508,4 +593,27 @@ private fun StatChip(label: String, modifier: Modifier = Modifier) {
             modifier = Modifier.padding(horizontal = 8.dp, vertical = 6.dp)
         )
     }
+}
+
+private fun copyToClipboard(context: Context, text: String) {
+    val clipboard = context.getSystemService(Context.CLIPBOARD_SERVICE) as ClipboardManager
+    clipboard.setPrimaryClip(ClipData.newPlainText("Track Info", text))
+    Toast.makeText(context, "Copied: $text", Toast.LENGTH_SHORT).show()
+}
+
+private fun openMusicSearch(
+    context: Context,
+    queryText: String,
+    providerOverride: String? = null
+) {
+    val provider = providerOverride ?: PreferenceManager
+        .getDefaultSharedPreferences(context)
+        .getString("music_search_provider", "ytmusic")
+    val encoded = Uri.encode(queryText)
+    val url = when (provider) {
+        "spotify" -> "https://open.spotify.com/search/$encoded"
+        "web" -> "https://www.google.com/search?q=$encoded"
+        else -> "https://music.youtube.com/search?q=$encoded"
+    }
+    context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(url)))
 }

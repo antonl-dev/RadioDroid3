@@ -380,6 +380,7 @@ class FragmentPlayerFull : Fragment() {
 
             uiState.update {
                 it.copy(
+                    currentStationUuid = station.StationUuid,
                     title = title,
                     stationDescription = station.getLongDetails(ctx),
                     countryCode = station.CountryCode,

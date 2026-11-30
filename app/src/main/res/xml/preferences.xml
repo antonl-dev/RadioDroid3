@@ -131,6 +131,14 @@
         search:ignore="true"
         android:key="pref_category_player">
 
+        <ListPreference
+            android:key="music_search_provider"
+            android:defaultValue="ytmusic"
+            android:entries="@array/music_search_provider_entries"
+            android:entryValues="@array/music_search_provider_values"
+            android:summary="%s"
+            android:title="Default music search app" />
+
         <CheckBoxPreference
             android:disableDependentsState="true"
             android:key="play_external"

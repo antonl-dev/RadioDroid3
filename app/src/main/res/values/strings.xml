@@ -383,4 +383,15 @@
         <item>192</item>
     </string-array>
 
+    <string-array name="music_search_provider_entries">
+        <item>YouTube Music</item>
+        <item>Spotify</item>
+        <item>Web Search</item>
+    </string-array>
+    <string-array name="music_search_provider_values">
+        <item>ytmusic</item>
+        <item>spotify</item>
+        <item>web</item>
+    </string-array>
+
 </resources>
