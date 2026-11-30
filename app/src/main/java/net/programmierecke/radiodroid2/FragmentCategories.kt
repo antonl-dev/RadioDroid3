@@ -44,6 +44,7 @@ import androidx.preference.PreferenceManager
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.update
 import net.programmierecke.radiodroid2.data.DataCategory
+import net.programmierecke.radiodroid2.station.StationFilterHelpers
 import net.programmierecke.radiodroid2.station.StationsFilter
 import net.programmierecke.radiodroid2.ui.theme.RadioDroidTheme
 
@@ -127,18 +128,7 @@ class FragmentCategories : FragmentBase() {
         val flagsDict = CountryFlagsLoader.instance
 
         for (aData in data) {
-            val trimmedName = aData.Name.trim()
-            val lowerName = trimmedName.lowercase()
-            val isTrashTag = singleUseFilter && (
-                trimmedName.length < 2 ||
-                    lowerName.startsWith("#") ||
-                    lowerName.contains("http") ||
-                    lowerName.contains("www.") ||
-                    lowerName.contains(".com") ||
-                    lowerName.contains(".net") ||
-                    lowerName.contains(".org")
-                )
-            if (isTrashTag) continue
+            if (singleUseFilter && StationFilterHelpers.isTrashTag(aData.Name)) continue
 
             if (!singleUseFilter || showSingleUseTags || aData.UsedCount > 1) {
                 if (searchStyle == StationsFilter.SearchStyle.ByCountryCodeExact) {

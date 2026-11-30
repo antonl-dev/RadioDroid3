@@ -314,15 +314,6 @@ private enum class StationSortOrder(val label: String) {
     BITRATE("Bitrate ↓")
 }
 
-private val TALK_TAGS = setOf("talk", "news", "speech", "spoken word", "podcast", "sports", "religion", "islam", "quran")
-
-private fun isTalkStation(station: DataRadioStation): Boolean {
-    if (station.TagsAll.isBlank()) return false
-    return station.TagsAll.split(',').any { tag ->
-        tag.trim().lowercase() in TALK_TAGS
-    }
-}
-
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 private fun StationsScreen(
@@ -348,23 +339,7 @@ private fun StationsScreen(
     val codecs = remember { listOf("MP3", "AAC", "FLAC", "OGG") }
 
     val availableGenres = remember(stations) {
-        val ignoredTags = setOf("music", "radio", "fm", "am", "online", "live")
-        stations.asSequence()
-            .flatMap { it.TagsAll.split(',').asSequence() }
-            .map { it.trim().lowercase() }
-            .filter {
-                it.length >= 2 &&
-                    !it.startsWith("#") &&
-                    it !in ignoredTags &&
-                    !it.contains("http") &&
-                    !it.contains(".com")
-            }
-            .groupingBy { it }
-            .eachCount()
-            .entries
-            .sortedByDescending { it.value }
-            .take(60)
-            .map { it.key }
+        StationFilterHelpers.extractTopGenres(stations)
     }
 
     val filteredStations = remember(
@@ -380,10 +355,9 @@ private fun StationsScreen(
             val matchesBitrate = !minBitrate128 || station.Bitrate >= 128
             val matchesCodec = selectedCodec == null ||
                 station.Codec.contains(selectedCodec!!, ignoreCase = true)
-            val matchesMusic = !musicOnly || !isTalkStation(station)
-            val lowerName = station.Name.trim().lowercase()
+            val matchesMusic = !musicOnly || !StationFilterHelpers.isTalkStation(station.TagsAll)
             val matchesExclusively = !hideExclusively ||
-                (!lowerName.startsWith("exclusively ") && !lowerName.startsWith("exclusive radio"))
+                !StationFilterHelpers.isArtistOnlyStation(station.Name)
             val matchesGenre = selectedGenre == null ||
                 station.TagsAll.split(',').any { it.trim().contains(selectedGenre!!, ignoreCase = true) }
             matchesBitrate && matchesCodec && matchesMusic && matchesExclusively && matchesGenre
