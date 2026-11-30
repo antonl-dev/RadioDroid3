@@ -127,6 +127,18 @@ class FragmentCategories : FragmentBase() {
         val flagsDict = CountryFlagsLoader.instance
 
         for (aData in data) {
+            val trimmedName = aData.Name.trim()
+            val lowerName = trimmedName.lowercase()
+            val isTrashTag = singleUseFilter && (
+                trimmedName.length < 2 ||
+                    lowerName.contains("http") ||
+                    lowerName.contains("www.") ||
+                    lowerName.contains(".com") ||
+                    lowerName.contains(".net") ||
+                    lowerName.contains(".org")
+                )
+            if (isTrashTag) continue
+
             if (!singleUseFilter || showSingleUseTags || aData.UsedCount > 1) {
                 if (searchStyle == StationsFilter.SearchStyle.ByCountryCodeExact) {
                     aData.Label = countryDict.getCountryByCode(aData.Name)
