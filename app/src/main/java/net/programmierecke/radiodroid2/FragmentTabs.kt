@@ -163,6 +163,14 @@ class FragmentTabs : Fragment(), IFragmentRefreshable, IFragmentSearchable {
         adapter.addFragment(fragments[IDX_LANGUAGES]!!, R.string.action_languages)
         adapter.addFragment(fragments[IDX_SEARCH]!!, R.string.action_search)
         pager.adapter = adapter
+        pager.addOnPageChangeListener(object : androidx.viewpager.widget.ViewPager.SimpleOnPageChangeListener() {
+            override fun onPageSelected(position: Int) {
+                if (position != IDX_SEARCH) {
+                    previousTabBeforeSearch = -1
+                }
+                (activity as? ActivityMain)?.updateBackPressedCallbackState()
+            }
+        })
     }
 
     override fun Search(searchStyle: StationsFilter.SearchStyle, query: String?) {
@@ -175,11 +183,17 @@ class FragmentTabs : Fragment(), IFragmentRefreshable, IFragmentSearchable {
             }
             pager.setCurrentItem(IDX_SEARCH, false)
             (fragments[IDX_SEARCH] as? IFragmentSearchable)?.Search(searchStyle, query)
+            (activity as? ActivityMain)?.updateBackPressedCallbackState()
         } else {
             Log.d("TABS", "b Search = $query")
             queuedSearchQuery = query
             queuedSearchStyle = searchStyle
         }
+    }
+
+    fun canNavigateBackFromSearch(): Boolean {
+        val pager = viewPager ?: return false
+        return pager.currentItem == IDX_SEARCH && previousTabBeforeSearch in 0 until fragments.size
     }
 
     fun navigateBackFromSearch(): Boolean {

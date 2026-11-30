@@ -24,6 +24,7 @@ import android.widget.SeekBar
 import android.widget.TextView
 import android.widget.TimePicker
 import android.widget.Toast
+import androidx.activity.BackEventCompat
 import androidx.activity.OnBackPressedCallback
 import androidx.appcompat.app.ActionBarDrawerToggle
 import androidx.appcompat.app.AlertDialog
@@ -104,6 +105,7 @@ class ActivityMain : AppCompatActivity(),
     private var menuItemMpd: MenuItem? = null
 
     private var mSearchView: SearchView? = null
+    private var backPressedCallback: OnBackPressedCallback? = null
     private lateinit var appBarLayout: AppBarLayout
     private lateinit var tabsView: TabLayout
     private lateinit var playerBottomSheet: BottomSheetBehavior<View>
@@ -304,6 +306,7 @@ class ActivityMain : AppCompatActivity(),
                 }
 
                 oldState = newState
+                updateBackPressedCallbackState()
             }
 
             override fun onSlide(bottomSheet: View, slideOffset: Float) {}
@@ -366,72 +369,66 @@ class ActivityMain : AppCompatActivity(),
         return false
     }
 
+    fun updateBackPressedCallbackState() {
+        val playerExpanded = ::playerBottomSheet.isInitialized &&
+            playerBottomSheet.state == BottomSheetBehavior.STATE_EXPANDED
+        val canReturnFromSearch =
+            (mFragmentManager.findFragmentById(R.id.containerView) as? FragmentTabs)
+                ?.canNavigateBackFromSearch() == true
+        val hasBackStack = mFragmentManager.backStackEntryCount > 0
+        backPressedCallback?.isEnabled = playerExpanded || canReturnFromSearch || hasBackStack
+    }
+
     private fun setupBackPressedCallback() {
-        val backPressedCallback = object : OnBackPressedCallback(true) {
+        val callback = object : OnBackPressedCallback(false) {
+            override fun handleOnBackStarted(backEvent: BackEventCompat) {
+                if (playerBottomSheet.state == BottomSheetBehavior.STATE_EXPANDED) {
+                    playerBottomSheet.startBackProgress(backEvent)
+                }
+            }
+
+            override fun handleOnBackProgressed(backEvent: BackEventCompat) {
+                if (playerBottomSheet.state == BottomSheetBehavior.STATE_EXPANDED) {
+                    playerBottomSheet.updateBackProgress(backEvent)
+                }
+            }
+
+            override fun handleOnBackCancelled() {
+                if (playerBottomSheet.state == BottomSheetBehavior.STATE_EXPANDED) {
+                    playerBottomSheet.cancelBackProgress()
+                }
+            }
+
             override fun handleOnBackPressed() {
                 if (playerBottomSheet.state == BottomSheetBehavior.STATE_EXPANDED) {
-                    playerBottomSheet.state = BottomSheetBehavior.STATE_COLLAPSED
+                    playerBottomSheet.handleBackInvoked()
                     return
                 }
 
                 val currentTabs = mFragmentManager.findFragmentById(R.id.containerView) as? FragmentTabs
                 if (currentTabs?.navigateBackFromSearch() == true) {
+                    updateBackPressedCallbackState()
                     return
                 }
 
                 val backStackCount = mFragmentManager.backStackEntryCount
                 if (backStackCount > 0) {
-                    // FRAGMENT_FROM_BACKSTACK value added as a backstack name for non-root fragments like Recordings, About, etc
-                    val backStackEntry = mFragmentManager.getBackStackEntryAt(backStackCount - 1)
-                    if (backStackEntry.name == "SearchPreferenceFragment") {
-                        isEnabled = false
-                        onBackPressedDispatcher.onBackPressed()
-                        isEnabled = true
-                        return
-                    }
-                    val parsedId = backStackEntry.name?.toIntOrNull()
-                    if (parsedId == FRAGMENT_FROM_BACKSTACK) {
-                        isEnabled = false
-                        onBackPressedDispatcher.onBackPressed()
-                        isEnabled = true
-                        invalidateOptionsMenu()
-                        return
-                    }
-                }
-
-                // Don't support backstack with BottomNavigationView
-                if (useBottomNavigation()) {
-                    // I'm giving 3 seconds on making a choice
-                    val lastTry = lastExitTry
-                    if (lastTry != null && Date().time < lastTry.time + 3 * 1000) {
-                        PlayerServiceUtil.shutdownService()
-                        finish()
-                    } else {
-                        Toast.makeText(this@ActivityMain, R.string.alert_press_back_to_exit, Toast.LENGTH_SHORT).show()
-                        lastExitTry = Date()
-                        return
-                    }
-                }
-
-                if (backStackCount > 1) {
-                    val backStackEntry = mFragmentManager.getBackStackEntryAt(backStackCount - 2)
-                    selectedMenuItem = backStackEntry.name?.toIntOrNull() ?: selectedMenuItem
-
-                    if (!useBottomNavigation()) {
-                        mNavigationView.setCheckedItem(selectedMenuItem)
-                    }
+                    isEnabled = false
+                    onBackPressedDispatcher.onBackPressed()
                     invalidateOptionsMenu()
-                } else {
-                    finish()
+                    updateBackPressedCallbackState()
                     return
                 }
+
                 isEnabled = false
                 onBackPressedDispatcher.onBackPressed()
-                isEnabled = true
             }
         }
 
-        onBackPressedDispatcher.addCallback(this, backPressedCallback)
+        backPressedCallback = callback
+        onBackPressedDispatcher.addCallback(this, callback)
+        mFragmentManager.addOnBackStackChangedListener { updateBackPressedCallbackState() }
+        updateBackPressedCallbackState()
     }
 
     val isRunningOnTV: Boolean
