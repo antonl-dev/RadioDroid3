@@ -1,5 +1,8 @@
 package net.programmierecke.radiodroid2.service
 
+import android.animation.Animator
+import android.animation.AnimatorListenerAdapter
+import android.animation.ValueAnimator
 import android.app.NotificationChannel
 import android.app.NotificationManager
 import android.app.PendingIntent
@@ -507,8 +510,66 @@ class PlayerService : JobIntentService(), RadioPlayer.PlayerListener {
         this.currentStation = station
     }
 
+    private var volumeAnimator: ValueAnimator? = null
+    private var shouldFadeInNextPlay = false
+
+    private fun isSmoothFadeEnabled(): Boolean =
+        PreferenceManager.getDefaultSharedPreferences(itsContext)
+            .getBoolean("smooth_station_fade", true)
+
+    private fun cancelVolumeFade() {
+        volumeAnimator?.cancel()
+        volumeAnimator = null
+    }
+
+    private fun animatePlayerVolume(from: Float, to: Float, durationMs: Long, onEnd: (() -> Unit)? = null) {
+        cancelVolumeFade()
+        val player = radioPlayer
+        if (player == null) {
+            onEnd?.invoke()
+            return
+        }
+        player.setVolume(from)
+        volumeAnimator = ValueAnimator.ofFloat(from, to).apply {
+            duration = durationMs
+            addUpdateListener { anim ->
+                radioPlayer?.setVolume(anim.animatedValue as Float)
+            }
+            if (onEnd != null) {
+                addListener(object : AnimatorListenerAdapter() {
+                    private var canceled = false
+                    override fun onAnimationCancel(animation: Animator) {
+                        canceled = true
+                    }
+                    override fun onAnimationEnd(animation: Animator) {
+                        if (!canceled) onEnd()
+                    }
+                })
+            }
+            start()
+        }
+    }
+
     fun playCurrentStation(isAlarm: Boolean) {
         val station = currentStation ?: return
+        cancelVolumeFade()
+        if (isSmoothFadeEnabled()) {
+            shouldFadeInNextPlay = true
+            if (radioPlayer?.isPlaying() == true) {
+                animatePlayerVolume(FULL_VOLUME, 0f, 220L) {
+                    startStationPlayback(station, isAlarm)
+                }
+                return
+            }
+            radioPlayer?.setVolume(0f)
+        } else {
+            shouldFadeInNextPlay = false
+            radioPlayer?.setVolume(FULL_VOLUME)
+        }
+        startStationPlayback(station, isAlarm)
+    }
+
+    private fun startStationPlayback(station: DataRadioStation, isAlarm: Boolean) {
         if (Utils.shouldLoadIcons(itsContext)) {
             downloadRadioIcon()
         }
@@ -529,6 +590,8 @@ class PlayerService : JobIntentService(), RadioPlayer.PlayerListener {
         }
 
         this.pauseReason = pauseReason
+        cancelVolumeFade()
+        shouldFadeInNextPlay = false
         forceStopAudioWarning()
 
         if (pauseReason == PauseReason.METERED_CONNECTION) {
@@ -600,6 +663,8 @@ class PlayerService : JobIntentService(), RadioPlayer.PlayerListener {
         this.pauseReason = PauseReason.NONE
         this.lastMeteredConnectionWarningTime = 0
         this.notificationIsActive = false
+        cancelVolumeFade()
+        shouldFadeInNextPlay = false
 
         liveInfo = StreamLiveInfo(null)
         streamInfo = null
@@ -1016,6 +1081,12 @@ class PlayerService : JobIntentService(), RadioPlayer.PlayerListener {
                 PlayState.Playing -> {
                     enableMediaSession()
                     EqualizerManager.attachToSession(itsContext, audioSessionId)
+                    if (shouldFadeInNextPlay) {
+                        shouldFadeInNextPlay = false
+                        animatePlayerVolume(0f, FULL_VOLUME, 350L)
+                    } else {
+                        radioPlayer?.setVolume(FULL_VOLUME)
+                    }
                     if (BuildConfig.DEBUG) {
                         Log.d(TAG, "Open audio effect control session, session id=$audioSessionId")
                     }

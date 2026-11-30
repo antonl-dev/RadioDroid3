@@ -139,6 +139,12 @@
             android:summary="%s"
             android:title="Default music search app" />
 
+        <SwitchPreferenceCompat
+            android:key="smooth_station_fade"
+            android:defaultValue="true"
+            android:summary="Fade volume out and back in when switching stations"
+            android:title="Smooth station fade" />
+
         <CheckBoxPreference
             android:disableDependentsState="true"
             android:key="play_external"
