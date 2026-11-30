@@ -169,7 +169,9 @@ fun StationRowCard(
                         variants.forEach { variant ->
                             val label = buildString {
                                 if (variant.Bitrate > 0) append("${variant.Bitrate} kbps") else append("Auto")
-                                if (variant.Codec.isNotBlank()) append(" • ${variant.Codec}")
+                                if (variant.Codec.isNotBlank() && !variant.Codec.equals("UNKNOWN", ignoreCase = true)) {
+                                    append(" • ${variant.Codec}")
+                                }
                             }
                             DropdownMenuItem(
                                 text = { Text(label) },

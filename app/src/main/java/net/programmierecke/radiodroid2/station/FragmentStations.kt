@@ -354,6 +354,7 @@ private fun StationsScreen(
             .map { it.trim().lowercase() }
             .filter {
                 it.length >= 2 &&
+                    !it.startsWith("#") &&
                     it !in ignoredTags &&
                     !it.contains("http") &&
                     !it.contains(".com")

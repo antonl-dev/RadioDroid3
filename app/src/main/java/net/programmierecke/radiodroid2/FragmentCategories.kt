@@ -131,6 +131,7 @@ class FragmentCategories : FragmentBase() {
             val lowerName = trimmedName.lowercase()
             val isTrashTag = singleUseFilter && (
                 trimmedName.length < 2 ||
+                    lowerName.startsWith("#") ||
                     lowerName.contains("http") ||
                     lowerName.contains("www.") ||
                     lowerName.contains(".com") ||
