@@ -309,7 +309,14 @@ class ActivityMain : AppCompatActivity(),
                 updateBackPressedCallbackState()
             }
 
-            override fun onSlide(bottomSheet: View, slideOffset: Float) {}
+            override fun onSlide(bottomSheet: View, slideOffset: Float) {
+                if (statusBarTopInset > 0) {
+                    val topPad = (statusBarTopInset - bottomSheet.top).coerceIn(0, statusBarTopInset)
+                    if (bottomSheet.paddingTop != topPad) {
+                        bottomSheet.setPadding(bottomSheet.paddingLeft, topPad, bottomSheet.paddingRight, bottomSheet.paddingBottom)
+                    }
+                }
+            }
         })
 
         (application as RadioDroidApp).castHandler.onCreate(this)
