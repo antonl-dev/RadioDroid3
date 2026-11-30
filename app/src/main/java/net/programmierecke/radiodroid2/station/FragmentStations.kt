@@ -314,7 +314,7 @@ private enum class StationSortOrder(val label: String) {
     BITRATE("Bitrate ↓")
 }
 
-private val TALK_TAGS = setOf("talk", "news", "speech", "spoken word", "podcast", "sports", "religion")
+private val TALK_TAGS = setOf("talk", "news", "speech", "spoken word", "podcast", "sports", "religion", "islam", "quran")
 
 private fun isTalkStation(station: DataRadioStation): Boolean {
     if (station.TagsAll.isBlank()) return false
@@ -374,8 +374,9 @@ private fun StationsScreen(
             val matchesCodec = selectedCodec == null ||
                 station.Codec.contains(selectedCodec!!, ignoreCase = true)
             val matchesMusic = !musicOnly || !isTalkStation(station)
+            val lowerName = station.Name.trim().lowercase()
             val matchesExclusively = !hideExclusively ||
-                !station.Name.trim().lowercase().startsWith("exclusively ")
+                (!lowerName.startsWith("exclusively ") && !lowerName.startsWith("exclusive radio"))
             val matchesGenre = selectedGenre == null ||
                 station.TagsAll.split(',').any { it.trim().equals(selectedGenre, ignoreCase = true) }
             matchesBitrate && matchesCodec && matchesMusic && matchesExclusively && matchesGenre
