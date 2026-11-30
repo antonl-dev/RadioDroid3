@@ -348,15 +348,21 @@ private fun StationsScreen(
     val codecs = remember { listOf("MP3", "AAC", "FLAC", "OGG") }
 
     val availableGenres = remember(stations) {
+        val ignoredTags = setOf("music", "radio", "fm", "am", "online", "live")
         stations.asSequence()
             .flatMap { it.TagsAll.split(',').asSequence() }
             .map { it.trim().lowercase() }
-            .filter { it.length >= 2 && !it.contains("http") && !it.contains(".com") }
+            .filter {
+                it.length >= 2 &&
+                    it !in ignoredTags &&
+                    !it.contains("http") &&
+                    !it.contains(".com")
+            }
             .groupingBy { it }
             .eachCount()
             .entries
             .sortedByDescending { it.value }
-            .take(20)
+            .take(60)
             .map { it.key }
     }
 
@@ -378,7 +384,7 @@ private fun StationsScreen(
             val matchesExclusively = !hideExclusively ||
                 (!lowerName.startsWith("exclusively ") && !lowerName.startsWith("exclusive radio"))
             val matchesGenre = selectedGenre == null ||
-                station.TagsAll.split(',').any { it.trim().equals(selectedGenre, ignoreCase = true) }
+                station.TagsAll.split(',').any { it.trim().contains(selectedGenre!!, ignoreCase = true) }
             matchesBitrate && matchesCodec && matchesMusic && matchesExclusively && matchesGenre
         }
         when (sortOrder) {
