@@ -15,6 +15,8 @@ import android.widget.Toast
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.annotation.RequiresApi
 import androidx.appcompat.app.AppCompatActivity
+import androidx.preference.EditTextPreference
+import androidx.preference.ListPreference
 import androidx.preference.Preference
 import androidx.preference.PreferenceFragmentCompat
 import androidx.preference.PreferenceScreen
@@ -24,6 +26,8 @@ import com.mikepenz.iconics.typeface.library.googlematerial.GoogleMaterial
 import net.programmierecke.radiodroid2.ActivityMain.Companion.FRAGMENT_FROM_BACKSTACK
 import net.programmierecke.radiodroid2.interfaces.IApplicationSelected
 import net.programmierecke.radiodroid2.proxy.ProxySettingsDialog
+import net.programmierecke.radiodroid2.ui.components.showMaterialEditTextPreferenceDialog
+import net.programmierecke.radiodroid2.ui.components.showMaterialListPreferenceDialog
 import net.programmierecke.radiodroid2.utils.BackupManager
 
 class FragmentSettings : PreferenceFragmentCompat(),
@@ -71,6 +75,15 @@ class FragmentSettings : PreferenceFragmentCompat(),
     ): Boolean {
         openNewSettingsSubFragment(requireActivity() as ActivityMain, preferenceScreen.key)
         return true
+    }
+
+    override fun onDisplayPreferenceDialog(preference: Preference) {
+        val ctx = context ?: return super.onDisplayPreferenceDialog(preference)
+        when (preference) {
+            is ListPreference -> showMaterialListPreferenceDialog(ctx, preference)
+            is EditTextPreference -> showMaterialEditTextPreferenceDialog(ctx, preference)
+            else -> super.onDisplayPreferenceDialog(preference)
+        }
     }
 
     private fun isToplevel(): Boolean {
