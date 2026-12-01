@@ -80,7 +80,6 @@ import java.io.OutputStreamWriter
 import java.util.Date
 
 class ActivityMain : AppCompatActivity(),
-    SearchView.OnQueryTextListener,
     NavigationView.OnNavigationItemSelectedListener,
     NavigationBarView.OnItemSelectedListener,
     FileDialog.OnFileSelectedListener,
@@ -104,7 +103,6 @@ class ActivityMain : AppCompatActivity(),
     private var menuItemAddAlarm: MenuItem? = null
     private var menuItemMpd: MenuItem? = null
 
-    private var mSearchView: SearchView? = null
     private var backPressedCallback: OnBackPressedCallback? = null
     private lateinit var appBarLayout: AppBarLayout
     private lateinit var tabsView: TabLayout
@@ -185,14 +183,14 @@ class ActivityMain : AppCompatActivity(),
                             TvNavigationHelper.selectCurrentDrawerItemForSettings(
                                 this@ActivityMain,
                                 mNavigationView,
-                                mSearchView
+                                null
                             )
                         } else {
                             TvNavigationHelper.selectCurrentDrawerItem(
                                 this@ActivityMain,
                                 mFragmentManager,
                                 mNavigationView,
-                                mSearchView
+                                null
                             )
                         }
                     } catch (e: Exception) {
@@ -337,11 +335,6 @@ class ActivityMain : AppCompatActivity(),
 
         if (playerBottomSheet.state == BottomSheetBehavior.STATE_EXPANDED) {
             playerBottomSheet.state = BottomSheetBehavior.STATE_COLLAPSED
-        }
-
-        mSearchView?.let { sv ->
-            sv.clearFocus()
-            sv.isFocusableInTouchMode = true
         }
 
         mDrawerLayout.closeDrawers()
@@ -600,30 +593,6 @@ class ActivityMain : AppCompatActivity(),
         menuItemAddAlarm = menu.findItem(R.id.action_add_alarm)
         menuItemMpd = menu.findItem(R.id.action_mpd)
 
-        val searchView = menuItemSearch?.actionView as? SearchView
-        mSearchView = searchView
-        if (searchView != null) {
-            searchView.setOnQueryTextListener(this)
-            searchView.isFocusableInTouchMode = true
-            searchView.setOnQueryTextFocusChangeListener(object : View.OnFocusChangeListener {
-                private var prevTabsVisibility = View.GONE
-
-                override fun onFocusChange(v: View, hasFocus: Boolean) {
-                    if (hasFocus) {
-                        Log.d(TAG, "SearchView has focus")
-                        prevTabsVisibility = tabsView.visibility
-                        tabsView.visibility = View.GONE
-                        appBarLayout.setExpanded(true, false)
-                        if (isRunningOnTV) {
-                            showSoftKeyboard(searchView)
-                        }
-                    } else {
-                        tabsView.visibility = prevTabsVisibility
-                    }
-                }
-            })
-        }
-
         menuItemSleepTimer?.isVisible = false
         menuItemSearch?.isVisible = false
         menuItemDelete?.isVisible = false
@@ -856,6 +825,10 @@ class ActivityMain : AppCompatActivity(),
                 appBarLayout.setExpanded(true)
                 return true
             }
+            R.id.action_search -> {
+                Search(StationsFilter.SearchStyle.ByName, null)
+                return true
+            }
             R.id.action_mpd -> {
                 selectMPDServer()
                 return true
@@ -1023,13 +996,6 @@ class ActivityMain : AppCompatActivity(),
         }
     }
 
-    override fun onQueryTextSubmit(query: String): Boolean = true
-
-    override fun onQueryTextChange(newText: String): Boolean {
-        SearchStations(newText)
-        return true
-    }
-
     private fun showMeteredConnectionDialog(playFunc: Runnable) {
         val title = resources.getString(R.string.alert_metered_connection_title)
         val text = resources.getString(R.string.alert_metered_connection_message)
@@ -1107,44 +1073,8 @@ class ActivityMain : AppCompatActivity(),
 
     @JvmOverloads
     fun focusSearchView(tvOnly: Boolean = true) {
-        val searchView = mSearchView
-        Log.d(
-            TAG,
-            "focusSearchView called, mSearchView=${searchView != null}, isTV=$isRunningOnTV, menuItemSearch=${menuItemSearch != null}, tvOnly=$tvOnly"
-        )
-
-        if (searchView != null && (!tvOnly || isRunningOnTV)) {
-            Log.d(TAG, "Attempting to focus search view${if (tvOnly) " on TV" else ""}")
-
-            val searchItem = menuItemSearch
-            if (searchItem != null) {
-                Log.d(TAG, "Making search menu item visible and expanding action view")
-                searchItem.isVisible = true
-
-                val expanded = searchItem.expandActionView()
-                Log.d(TAG, "Search menu item expansion result: $expanded")
-
-                if (expanded) {
-                    searchView.setIconifiedByDefault(false)
-                    searchView.isIconified = false
-
-                    val focused = searchView.requestFocus()
-                    Log.d(TAG, "Search view focus result: $focused")
-
-                    searchView.post {
-                        showSoftKeyboard(searchView)
-                        Log.d(TAG, "Delayed keyboard show attempt completed")
-                    }
-
-                    Log.d(TAG, "Search view setup completed")
-                } else {
-                    Log.d(TAG, "Failed to expand search action view")
-                }
-            } else {
-                Log.d(TAG, "menuItemSearch is null")
-            }
-        } else {
-            Log.d(TAG, "Cannot focus search view - mSearchView=${searchView != null}, isTV=$isRunningOnTV, tvOnly=$tvOnly")
+        if (!tvOnly || isRunningOnTV) {
+            Search(StationsFilter.SearchStyle.ByName, null)
         }
     }
 

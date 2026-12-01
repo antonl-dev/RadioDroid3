@@ -30,27 +30,37 @@ import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.FilterChip
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
+import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.pulltorefresh.PullToRefreshBox
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.platform.ComposeView
+import androidx.compose.ui.platform.LocalSoftwareKeyboardController
 import androidx.compose.ui.platform.ViewCompositionStrategy
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.localbroadcastmanager.content.LocalBroadcastManager
 import androidx.preference.PreferenceManager
 import androidx.recyclerview.widget.RecyclerView
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.update
 import io.github.antonldev.radiodroid3.ActivityMain
@@ -78,7 +88,10 @@ class FragmentStations : FragmentBase(), IFragmentSearchable, StationsFilter.Dat
         val stations: List<DataRadioStation> = emptyList(),
         val isRefreshing: Boolean = false,
         val hasError: Boolean = false,
-        val highBitratePrompt: HighBitratePrompt? = null
+        val highBitratePrompt: HighBitratePrompt? = null,
+        val searchQuery: String = "",
+        val hasSearched: Boolean = false,
+        val focusSearchRequest: Int = 0
     )
 
     private val uiState = MutableStateFlow(StationsUiState())
@@ -237,6 +250,16 @@ class FragmentStations : FragmentBase(), IFragmentSearchable, StationsFilter.Dat
                         isRefreshing = state.isRefreshing,
                         hasError = state.hasError,
                         highBitratePrompt = state.highBitratePrompt,
+                        searchEnabled = searchEnabled,
+                        searchQuery = state.searchQuery,
+                        hasSearched = state.hasSearched,
+                        focusSearchRequest = state.focusSearchRequest,
+                        onSearchQueryChange = { newQuery ->
+                            uiState.update { it.copy(searchQuery = newQuery) }
+                        },
+                        onSearchSubmit = { query ->
+                            performStationSearch(StationsFilter.SearchStyle.ByName, query)
+                        },
                         onDismissHighBitrate = {
                             uiState.update { it.copy(highBitratePrompt = null) }
                         },
@@ -279,21 +302,39 @@ class FragmentStations : FragmentBase(), IFragmentSearchable, StationsFilter.Dat
         }
     }
 
-    override fun Search(searchStyle: StationsFilter.SearchStyle, query: String?) {
+    private fun performStationSearch(searchStyle: StationsFilter.SearchStyle, query: String?) {
         Log.d("STATIONS", "query = $query searchStyle=$searchStyle")
         lastQuery = query
         lastSearchStyle = searchStyle
-
+        val trimmed = query?.trim().orEmpty()
+        uiState.update {
+            it.copy(
+                hasSearched = trimmed.isNotEmpty(),
+                isRefreshing = searchEnabled && stationsFilter != null && trimmed.isNotEmpty()
+            )
+        }
         if (searchEnabled && stationsFilter != null) {
-            if (!query.isNullOrEmpty()) {
+            if (trimmed.isNotEmpty()) {
                 context?.let {
                     LocalBroadcastManager.getInstance(it).sendBroadcast(Intent(ActivityMain.ACTION_SHOW_LOADING))
                 }
             }
-
             stationsFilter?.setSearchStyle(searchStyle)
             stationsFilter?.filter(query)
         }
+    }
+
+    override fun Search(searchStyle: StationsFilter.SearchStyle, query: String?) {
+        if (searchStyle == StationsFilter.SearchStyle.ByName && query == null) {
+            uiState.update { it.copy(focusSearchRequest = it.focusSearchRequest + 1) }
+            return
+        }
+        uiState.update {
+            it.copy(
+                searchQuery = if (searchStyle == StationsFilter.SearchStyle.ByName) query.orEmpty() else ""
+            )
+        }
+        performStationSearch(searchStyle, query)
     }
 
     override fun DownloadFinished() {
@@ -322,6 +363,12 @@ private fun StationsScreen(
     isRefreshing: Boolean,
     hasError: Boolean,
     highBitratePrompt: FragmentStations.HighBitratePrompt?,
+    searchEnabled: Boolean,
+    searchQuery: String,
+    hasSearched: Boolean,
+    focusSearchRequest: Int,
+    onSearchQueryChange: (String) -> Unit,
+    onSearchSubmit: (String) -> Unit,
     onDismissHighBitrate: () -> Unit,
     onConfirmHighBitrate: (FragmentStations.HighBitratePrompt) -> Unit,
     onRefresh: () -> Unit,
@@ -405,6 +452,53 @@ private fun StationsScreen(
         color = MaterialTheme.colorScheme.background
     ) {
         Column(modifier = Modifier.fillMaxSize()) {
+            if (searchEnabled) {
+                val focusRequester = remember { FocusRequester() }
+                val keyboardController = LocalSoftwareKeyboardController.current
+                var searchEditNonce by remember { mutableIntStateOf(0) }
+                LaunchedEffect(focusSearchRequest) {
+                    if (focusSearchRequest > 0) {
+                        focusRequester.requestFocus()
+                        keyboardController?.show()
+                    }
+                }
+                LaunchedEffect(searchEditNonce) {
+                    if (searchEditNonce == 0) return@LaunchedEffect
+                    if (searchQuery.isNotEmpty()) {
+                        delay(250)
+                    }
+                    onSearchSubmit(searchQuery)
+                }
+                OutlinedTextField(
+                    value = searchQuery,
+                    onValueChange = {
+                        searchEditNonce++
+                        onSearchQueryChange(it)
+                    },
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(horizontal = 16.dp, vertical = 8.dp)
+                        .focusRequester(focusRequester),
+                    placeholder = { Text(stringResource(R.string.action_search)) },
+                    singleLine = true,
+                    leadingIcon = {
+                        Icon(
+                            painter = painterResource(R.drawable.ic_search_24dp),
+                            contentDescription = null
+                        )
+                    },
+                    trailingIcon = {
+                        if (searchQuery.isNotEmpty()) {
+                            IconButton(onClick = {
+                                searchEditNonce++
+                                onSearchQueryChange("")
+                            }) {
+                                Text("×", style = MaterialTheme.typography.titleMedium)
+                            }
+                        }
+                    }
+                )
+            }
             if (stations.isNotEmpty() || hasActiveFilters) {
                 LazyRow(
                     modifier = Modifier.fillMaxWidth(),
@@ -565,11 +659,19 @@ private fun StationsScreen(
                         }
                     }
                 } else if (displayGroups.isEmpty() && !isRefreshing) {
-                    EmptyStateView(
-                        iconRes = R.drawable.ic_list_24dp,
-                        title = "No stations found",
-                        subtitle = "Pull down to refresh or try another category"
-                    )
+                    if (searchEnabled && !hasSearched) {
+                        EmptyStateView(
+                            iconRes = R.drawable.ic_search_24dp,
+                            title = "Search 30,000+ stations",
+                            subtitle = "Type a station name above or pick a Tag, Country, or Language"
+                        )
+                    } else {
+                        EmptyStateView(
+                            iconRes = R.drawable.ic_list_24dp,
+                            title = "No stations found",
+                            subtitle = "Pull down to refresh or try another category"
+                        )
+                    }
                 } else {
                     LazyColumn(
                         modifier = Modifier.fillMaxSize(),
