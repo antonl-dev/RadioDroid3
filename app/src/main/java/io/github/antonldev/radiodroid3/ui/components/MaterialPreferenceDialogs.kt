@@ -1,9 +1,9 @@
 package io.github.antonldev.radiodroid3.ui.components
 
-import android.app.Dialog
 import android.content.Context
 import android.graphics.Color
 import android.graphics.drawable.ColorDrawable
+import androidx.activity.ComponentDialog
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -40,7 +40,7 @@ import io.github.antonldev.radiodroid3.views.IntEditTextPreference
 fun showMaterialListPreferenceDialog(context: Context, preference: ListPreference) {
     val entries = preference.entries ?: return
     val entryValues = preference.entryValues ?: return
-    val dialog = Dialog(context)
+    val dialog = ComponentDialog(context)
     dialog.window?.setBackgroundDrawable(ColorDrawable(Color.TRANSPARENT))
 
     val composeView = ComposeView(context).apply {
@@ -106,7 +106,7 @@ fun showMaterialListPreferenceDialog(context: Context, preference: ListPreferenc
 }
 
 fun showMaterialEditTextPreferenceDialog(context: Context, preference: EditTextPreference) {
-    val dialog = Dialog(context)
+    val dialog = ComponentDialog(context)
     dialog.window?.setBackgroundDrawable(ColorDrawable(Color.TRANSPARENT))
     val isNumeric = preference is IntEditTextPreference
 

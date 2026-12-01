@@ -1,9 +1,9 @@
 package io.github.antonldev.radiodroid3.ui.components
 
-import android.app.Dialog
 import android.content.Context
 import android.graphics.Color
 import android.graphics.drawable.ColorDrawable
+import androidx.activity.ComponentDialog
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
@@ -41,7 +41,7 @@ fun showMaterialSleepTimerDialog(
     onApply: (Int) -> Unit,
     onClear: () -> Unit
 ) {
-    val dialog = Dialog(context)
+    val dialog = ComponentDialog(context)
     dialog.window?.setBackgroundDrawable(ColorDrawable(Color.TRANSPARENT))
 
     val composeView = ComposeView(context).apply {
