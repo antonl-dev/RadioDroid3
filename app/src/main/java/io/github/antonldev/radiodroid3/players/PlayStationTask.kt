@@ -80,7 +80,7 @@ class PlayStationTask(
                     return@withContext null
                 }
 
-                Utils.getRealStationLink(app.httpClient, bgCtx.applicationContext, stationToPlay.StationUuid)
+                Utils.resolvePlayableStreamUrl(app.httpClient, bgCtx.applicationContext, stationToPlay)
             }
 
             if (!isActive) return@launch

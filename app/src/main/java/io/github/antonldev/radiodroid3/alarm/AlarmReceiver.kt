@@ -178,13 +178,20 @@ class AlarmReceiver : BroadcastReceiver() {
         CoroutineScope(Dispatchers.Main).launch {
             try {
                 val result = withContext(Dispatchers.IO) {
-                    var link: String? = null
-                    for (i in 0 until 20) {
-                        link = Utils.getRealStationLink(httpClient, context, stationId)
-                        if (link != null) {
-                            break
+                    val isCustom = station?.isCustomStation() == true
+                    var link: String? = if (isCustom) {
+                        station?.StreamUrl?.takeIf { it.isNotBlank() }
+                    } else {
+                        null
+                    }
+                    if (link == null && !isCustom) {
+                        for (i in 0 until 20) {
+                            link = Utils.getRealStationLink(httpClient, context, stationId)
+                            if (link != null) {
+                                break
+                            }
+                            delay(500)
                         }
-                        delay(500)
                     }
                     link
                 }

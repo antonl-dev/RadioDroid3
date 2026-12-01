@@ -80,7 +80,7 @@ object StationActions {
                 val ctx = contextRef.get() ?: return@withContext null
                 val radioDroidApp = ctx.applicationContext as RadioDroidApp
                 val httpClient = radioDroidApp.httpClient
-                Utils.getRealStationLink(httpClient, radioDroidApp, station.StationUuid)
+                Utils.resolvePlayableStreamUrl(httpClient, radioDroidApp, station)
             }
 
             val ctx = contextRef.get() ?: return@launch
@@ -142,7 +142,7 @@ object StationActions {
                 val ctx = contextRef.get() ?: return@withContext null
                 val radioDroidApp = ctx.applicationContext as RadioDroidApp
                 val httpClient = radioDroidApp.httpClient
-                Utils.getRealStationLink(httpClient, radioDroidApp, station.StationUuid)
+                Utils.resolvePlayableStreamUrl(httpClient, radioDroidApp, station)
             }
 
             val ctx = contextRef.get() ?: return@launch

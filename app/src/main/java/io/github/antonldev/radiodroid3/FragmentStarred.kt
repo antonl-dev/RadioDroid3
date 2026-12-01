@@ -10,6 +10,7 @@ import android.widget.ImageView
 import android.widget.Toast
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Spacer
@@ -24,20 +25,30 @@ import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
 import androidx.compose.foundation.lazy.grid.itemsIndexed
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.Button
 import androidx.compose.material3.ElevatedCard
 import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.FloatingActionButton
+import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.material3.pulltorefresh.PullToRefreshBox
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.platform.ComposeView
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.ViewCompositionStrategy
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
@@ -121,6 +132,10 @@ class FragmentStarred : Fragment(), IAdapterRefreshable, Observer {
                         onStationClick = { onStationClick(it) },
                         onRemoveFavourite = { station ->
                             StationActions.removeFromFavourites(requireContext(), view, station)
+                        },
+                        onAddCustomStation = { name, url, tags ->
+                            val customStation = DataRadioStation.createCustom(name, url, tags)
+                            StationActions.markAsFavourite(requireContext(), customStation)
                         }
                     )
                 }
@@ -135,7 +150,14 @@ class FragmentStarred : Fragment(), IAdapterRefreshable, Observer {
         uiState.update { it.copy(isRefreshing = true) }
         val radioDroidApp = act.application as RadioDroidApp
         val httpClient = radioDroidApp.httpClient
-        val listUuids = favouriteManager.getList().map { it.StationUuid }
+        val listUuids = favouriteManager.getList()
+            .filter { !it.isCustomStation() }
+            .map { it.StationUuid }
+
+        if (listUuids.isEmpty()) {
+            DownloadFinished()
+            return
+        }
 
         Log.d(TAG, "Search for items: ${listUuids.size}")
 
@@ -170,6 +192,7 @@ class FragmentStarred : Fragment(), IAdapterRefreshable, Observer {
     private fun SyncList(listNew: List<DataRadioStation>) {
         val toRemove = ArrayList<String>()
         for (stationCurrent in favouriteManager.getList()) {
+            if (stationCurrent.isCustomStation()) continue
             val found = listNew.any { it.StationUuid == stationCurrent.StationUuid }
             if (!found) {
                 Log.d(TAG, "Remove station: ${stationCurrent.StationUuid} - ${stationCurrent.Name}")
@@ -224,62 +247,154 @@ private fun StarredScreen(
     isRefreshing: Boolean,
     onRefresh: () -> Unit,
     onStationClick: (DataRadioStation) -> Unit,
-    onRemoveFavourite: (DataRadioStation) -> Unit
+    onRemoveFavourite: (DataRadioStation) -> Unit,
+    onAddCustomStation: (name: String, streamUrl: String, tags: String) -> Unit
 ) {
+    var showAddDialog by remember { mutableStateOf(false) }
+
     Surface(
         modifier = Modifier.fillMaxSize(),
         color = MaterialTheme.colorScheme.background
     ) {
-        PullToRefreshBox(
-            isRefreshing = isRefreshing,
-            onRefresh = onRefresh,
-            modifier = Modifier.fillMaxSize()
-        ) {
-            if (stations.isEmpty()) {
-                EmptyStateView(
-                    iconRes = R.drawable.ic_star_border_24dp,
-                    title = stringResource(R.string.nav_item_starred),
-                    subtitle = "Tap the star on any station to save it here"
-                )
-            } else if (iconsOnly) {
-                LazyVerticalGrid(
-                    columns = GridCells.Adaptive(minSize = 104.dp),
-                    modifier = Modifier.fillMaxSize(),
-                    contentPadding = PaddingValues(16.dp),
-                    horizontalArrangement = Arrangement.spacedBy(12.dp),
-                    verticalArrangement = Arrangement.spacedBy(12.dp)
-                ) {
-                    itemsIndexed(
-                        items = stations,
-                        key = { index, item -> "${item.StationUuid}_$index" }
-                    ) { _, station ->
-                        StarredIconTile(
-                            station = station,
-                            onClick = { onStationClick(station) }
-                        )
+        Box(modifier = Modifier.fillMaxSize()) {
+            PullToRefreshBox(
+                isRefreshing = isRefreshing,
+                onRefresh = onRefresh,
+                modifier = Modifier.fillMaxSize()
+            ) {
+                if (stations.isEmpty()) {
+                    EmptyStateView(
+                        iconRes = R.drawable.ic_star_border_24dp,
+                        title = stringResource(R.string.nav_item_starred),
+                        subtitle = "Tap the star on any station or + to add a custom stream"
+                    )
+                } else if (iconsOnly) {
+                    LazyVerticalGrid(
+                        columns = GridCells.Adaptive(minSize = 104.dp),
+                        modifier = Modifier.fillMaxSize(),
+                        contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 16.dp, bottom = 88.dp),
+                        horizontalArrangement = Arrangement.spacedBy(12.dp),
+                        verticalArrangement = Arrangement.spacedBy(12.dp)
+                    ) {
+                        itemsIndexed(
+                            items = stations,
+                            key = { index, item -> "${item.StationUuid}_$index" }
+                        ) { _, station ->
+                            StarredIconTile(
+                                station = station,
+                                onClick = { onStationClick(station) }
+                            )
+                        }
                     }
-                }
-            } else {
-                LazyColumn(
-                    modifier = Modifier.fillMaxSize(),
-                    contentPadding = PaddingValues(horizontal = 16.dp, vertical = 12.dp),
-                    verticalArrangement = Arrangement.spacedBy(10.dp)
-                ) {
-                    itemsIndexed(
-                        items = stations,
-                        key = { index, item -> "${item.StationUuid}_$index" }
-                    ) { _, station ->
-                        SwipeableStationRowCard(
-                            station = station,
-                            onClick = { onStationClick(station) },
-                            onDismiss = { onRemoveFavourite(station) },
-                            isFavourite = true
-                        )
+                } else {
+                    LazyColumn(
+                        modifier = Modifier.fillMaxSize(),
+                        contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 12.dp, bottom = 88.dp),
+                        verticalArrangement = Arrangement.spacedBy(10.dp)
+                    ) {
+                        itemsIndexed(
+                            items = stations,
+                            key = { index, item -> "${item.StationUuid}_$index" }
+                        ) { _, station ->
+                            SwipeableStationRowCard(
+                                station = station,
+                                onClick = { onStationClick(station) },
+                                onDismiss = { onRemoveFavourite(station) },
+                                isFavourite = true
+                            )
+                        }
                     }
                 }
             }
+
+            FloatingActionButton(
+                onClick = { showAddDialog = true },
+                modifier = Modifier
+                    .align(Alignment.BottomEnd)
+                    .padding(16.dp)
+            ) {
+                Icon(
+                    painter = painterResource(R.drawable.ic_add_24dp),
+                    contentDescription = "Add custom station"
+                )
+            }
         }
     }
+
+    if (showAddDialog) {
+        AddCustomStationDialog(
+            onDismiss = { showAddDialog = false },
+            onAdd = { name, url, tags ->
+                onAddCustomStation(name, url, tags)
+                showAddDialog = false
+            }
+        )
+    }
+}
+
+@Composable
+private fun AddCustomStationDialog(
+    onDismiss: () -> Unit,
+    onAdd: (name: String, streamUrl: String, tags: String) -> Unit
+) {
+    var name by remember { mutableStateOf("") }
+    var streamUrl by remember { mutableStateOf("") }
+    var tags by remember { mutableStateOf("") }
+    var urlError by remember { mutableStateOf<String?>(null) }
+
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        title = { Text("Add custom station") },
+        text = {
+            Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                OutlinedTextField(
+                    value = name,
+                    onValueChange = { name = it },
+                    label = { Text("Station name") },
+                    singleLine = true,
+                    modifier = Modifier.fillMaxWidth()
+                )
+                OutlinedTextField(
+                    value = streamUrl,
+                    onValueChange = {
+                        streamUrl = it
+                        urlError = null
+                    },
+                    label = { Text("Stream URL (http:// or https://)") },
+                    isError = urlError != null,
+                    supportingText = urlError?.let { err -> { Text(err) } },
+                    singleLine = true,
+                    modifier = Modifier.fillMaxWidth()
+                )
+                OutlinedTextField(
+                    value = tags,
+                    onValueChange = { tags = it },
+                    label = { Text("Tags (optional)") },
+                    singleLine = true,
+                    modifier = Modifier.fillMaxWidth()
+                )
+            }
+        },
+        confirmButton = {
+            Button(onClick = {
+                val trimmedUrl = streamUrl.trim()
+                val validScheme = trimmedUrl.startsWith("http://", ignoreCase = true) ||
+                    trimmedUrl.startsWith("https://", ignoreCase = true)
+                if (!validScheme || trimmedUrl.length < 10) {
+                    urlError = "Enter a valid http:// or https:// stream URL"
+                } else {
+                    onAdd(name.trim().ifEmpty { trimmedUrl }, trimmedUrl, tags.trim())
+                }
+            }) {
+                Text("Add")
+            }
+        },
+        dismissButton = {
+            TextButton(onClick = onDismiss) {
+                Text(stringResource(R.string.action_cancel))
+            }
+        }
+    )
 }
 
 @Composable

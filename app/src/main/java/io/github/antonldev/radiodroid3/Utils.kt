@@ -244,6 +244,14 @@ object Utils {
     }
 
     @JvmStatic
+    fun resolvePlayableStreamUrl(httpClient: OkHttpClient, ctx: Context, station: DataRadioStation): String? {
+        if (station.isCustomStation()) {
+            return station.StreamUrl.takeIf { it.isNotBlank() }
+        }
+        return getRealStationLink(httpClient, ctx, station.StationUuid)
+    }
+
+    @JvmStatic
     fun getRealStationLink(httpClient: OkHttpClient, ctx: Context, stationId: String): String? {
         Log.i("UTIL", "StationUUID:$stationId")
         val result = downloadFeedRelative(httpClient, ctx, "json/url/$stationId", true, null)

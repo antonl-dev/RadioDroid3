@@ -22,6 +22,7 @@ import okhttp3.OkHttpClient
 import org.json.JSONArray
 import org.json.JSONException
 import org.json.JSONObject
+import java.util.UUID
 
 class DataRadioStation : Parcelable {
 
@@ -186,6 +187,10 @@ class DataRadioStation : Parcelable {
 
     fun hasValidUuid(): Boolean {
         return !TextUtils.isEmpty(StationUuid)
+    }
+
+    fun isCustomStation(): Boolean {
+        return StationUuid.startsWith(CUSTOM_UUID_PREFIX)
     }
 
     fun copyPropertiesFrom(station: DataRadioStation) {
@@ -446,6 +451,22 @@ class DataRadioStation : Parcelable {
                 }
             }
             return null
+        }
+
+        const val CUSTOM_UUID_PREFIX = "custom-"
+
+        fun createCustom(name: String, streamUrl: String, tags: String = ""): DataRadioStation {
+            val cleanUrl = streamUrl.trim()
+            val cleanName = name.trim().ifEmpty { cleanUrl }
+            val deterministicId = UUID.nameUUIDFromBytes(cleanUrl.toByteArray(Charsets.UTF_8)).toString()
+            return DataRadioStation().apply {
+                StationUuid = "$CUSTOM_UUID_PREFIX$deterministicId"
+                Name = cleanName
+                StreamUrl = cleanUrl
+                playableUrl = cleanUrl
+                TagsAll = tags.trim()
+                Working = true
+            }
         }
     }
 }

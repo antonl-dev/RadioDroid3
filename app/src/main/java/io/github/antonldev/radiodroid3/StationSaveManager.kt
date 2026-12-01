@@ -22,6 +22,7 @@ import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import io.github.antonldev.radiodroid3.station.DataRadioStation
+import io.github.antonldev.radiodroid3.station.M3uParser
 import org.json.JSONArray
 import java.io.BufferedReader
 import java.io.BufferedWriter
@@ -441,7 +442,9 @@ open class StationSaveManager(@JvmField protected val context: Context) : Observ
         return try {
             bw.write("#EXTM3U\n")
             for (station in listStations) {
-                bw.write("$M3U_PREFIX${station.StationUuid}\n")
+                if (!station.isCustomStation() && station.StationUuid.isNotBlank()) {
+                    bw.write("$M3U_PREFIX${station.StationUuid}\n")
+                }
                 bw.write("#EXTINF:-1,${station.Name}\n")
                 bw.write("${station.StreamUrl}\n\n")
             }
@@ -523,50 +526,46 @@ open class StationSaveManager(@JvmField protected val context: Context) : Observ
         return try {
             val radioDroidApp = context.applicationContext as RadioDroidApp
             val httpClient = radioDroidApp.httpClient
-            val listUuids = ArrayList<String>()
+            val entries = BufferedReader(reader).use { br ->
+                M3uParser.parse(br.lineSequence())
+            }
 
-            BufferedReader(reader).use { br ->
-                var line: String?
-                while (br.readLine().also { line = it } != null) {
-                    val currentLine = line ?: continue
-                    Log.v("LOAD", "line: $currentLine")
-                    if (currentLine.startsWith(M3U_PREFIX)) {
-                        try {
-                            val uuid = currentLine.substring(M3U_PREFIX.length).trim()
-                            listUuids.add(uuid)
-                            val station = Utils.getStationByUuid(httpClient, context, uuid)
-                            if (station != null) {
-                                station.queue = this
-                            }
-                        } catch (e: Exception) {
-                            Log.e("LOAD", e.toString())
-                        }
+            val radioBrowserUuids = entries.mapNotNull { entry ->
+                entry.uuid?.takeIf { !it.startsWith(DataRadioStation.CUSTOM_UUID_PREFIX) }
+            }.distinct()
+
+            val serverStationsByUuid = if (radioBrowserUuids.isNotEmpty()) {
+                Utils.getStationsByUuid(httpClient, context, radioBrowserUuids)
+                    ?.associateBy { it.StationUuid }
+                    ?: emptyMap()
+            } else {
+                emptyMap()
+            }
+
+            val imported = ArrayList<DataRadioStation>()
+            for (entry in entries) {
+                val uuid = entry.uuid
+                val serverStation = if (uuid != null) serverStationsByUuid[uuid] else null
+                if (serverStation != null) {
+                    serverStation.queue = this
+                    imported.add(serverStation)
+                } else {
+                    val streamUrl = entry.streamUrl?.trim().orEmpty()
+                    if (streamUrl.isNotEmpty()) {
+                        val customStation = DataRadioStation.createCustom(
+                            name = entry.name ?: streamUrl,
+                            streamUrl = streamUrl
+                        )
+                        customStation.queue = this
+                        imported.add(customStation)
                     }
                 }
             }
 
-            val listStationsNew = Utils.getStationsByUuid(httpClient, context, listUuids)
-            if (listStationsNew == null) {
-                Log.w("LOAD", "Failed to load stations from server")
-                return ArrayList()
-            }
-
-            // sort list to have the same order as the initial save file
-            val listStationsSorted = ArrayList<DataRadioStation>()
-            for (uuid in listUuids) {
-                for (s in listStationsNew) {
-                    if (uuid == s.StationUuid) {
-                        listStationsSorted.add(s)
-                        break
-                    }
-                }
-            }
-
-            if (listStationsSorted.isEmpty()) {
+            if (imported.isEmpty() && radioBrowserUuids.isNotEmpty()) {
                 Log.w("LOAD", "No stations loaded from M3U file")
-                return listStationsNew
             }
-            listStationsSorted
+            imported
         } catch (e: Exception) {
             Log.e("LOAD", "File read failed: $e")
             null

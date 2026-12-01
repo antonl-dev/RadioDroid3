@@ -31,7 +31,7 @@ class GetRealLinkAndPlayTask(
             val result = withContext(Dispatchers.IO) {
                 val context = contextRef.get()
                 if (context != null) {
-                    Utils.getRealStationLink(httpClient, context.applicationContext, station.StationUuid)
+                    Utils.resolvePlayableStreamUrl(httpClient, context.applicationContext, station)
                 } else {
                     null
                 }
