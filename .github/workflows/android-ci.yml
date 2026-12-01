@@ -29,6 +29,6 @@ jobs:
         with:
           name: radiodroid-debug-apks
           path: |
-            app/build/outputs/apk/free/debug/RadioDroid-*.apk
-            app/build/outputs/apk/play/debug/RadioDroid-*.apk
+            app/build/outputs/apk/free/debug/RadioDroid2-*.apk
+            app/build/outputs/apk/play/debug/RadioDroid2-*.apk
           retention-days: 7

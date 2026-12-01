@@ -307,7 +307,7 @@ dependencies {
 // was removed in AGP 9, so this uses the current AndroidComponents variant API.
 androidComponents {
     onVariants(selector().all()) { variant ->
-        def appName = "RadioDroid"
+        def appName = "RadioDroid2"
         variant.productFlavors.each { flavor ->
             // productFlavors entries are (dimension, name) pairs
             appName += "-${flavor.second}"
