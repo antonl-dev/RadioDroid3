@@ -10,10 +10,12 @@ import android.view.LayoutInflater
 import android.view.View
 import android.view.ViewGroup
 import android.widget.Toast
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -26,6 +28,7 @@ import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.AssistChip
 import androidx.compose.material3.Button
+import androidx.compose.material3.Checkbox
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
@@ -157,7 +160,9 @@ class FragmentStations : FragmentBase(), IFragmentSearchable, StationsFilter.Dat
                 Toast.LENGTH_SHORT
             ).show()
             onStationClick(lowerVariant, pos)
-        } else if (group.primary.Bitrate > maxBitrate) {
+        } else if (group.primary.Bitrate > maxBitrate &&
+            prefs.getBoolean(PREF_DATA_SAVER_WARN_HIGH_BITRATE, true)
+        ) {
             val mbPerHour = (group.primary.Bitrate * 3600) / 8 / 1024
             uiState.update {
                 it.copy(highBitratePrompt = HighBitratePrompt(group.primary, pos, mbPerHour))
@@ -265,7 +270,13 @@ class FragmentStations : FragmentBase(), IFragmentSearchable, StationsFilter.Dat
                         onDismissHighBitrate = {
                             uiState.update { it.copy(highBitratePrompt = null) }
                         },
-                        onConfirmHighBitrate = { prompt ->
+                        onConfirmHighBitrate = { prompt, dontAskAgain ->
+                            if (dontAskAgain) {
+                                PreferenceManager.getDefaultSharedPreferences(requireContext())
+                                    .edit()
+                                    .putBoolean(PREF_DATA_SAVER_WARN_HIGH_BITRATE, false)
+                                    .apply()
+                            }
                             uiState.update { it.copy(highBitratePrompt = null) }
                             onStationClick(prompt.station, prompt.pos)
                         },
@@ -357,6 +368,7 @@ class FragmentStations : FragmentBase(), IFragmentSearchable, StationsFilter.Dat
     companion object {
         private const val TAG = "FragmentStations"
         const val KEY_SEARCH_ENABLED = "SEARCH_ENABLED"
+        private const val PREF_DATA_SAVER_WARN_HIGH_BITRATE = "data_saver_warn_high_bitrate"
     }
 }
 
@@ -381,7 +393,7 @@ private fun StationsScreen(
     onSearchQueryChange: (String) -> Unit,
     onSearchSubmit: (String) -> Unit,
     onDismissHighBitrate: () -> Unit,
-    onConfirmHighBitrate: (FragmentStations.HighBitratePrompt) -> Unit,
+    onConfirmHighBitrate: (FragmentStations.HighBitratePrompt, Boolean) -> Unit,
     onRefresh: () -> Unit,
     onRetry: () -> Unit,
     onGroupClick: (StationGroup, Int) -> Unit,
@@ -437,16 +449,34 @@ private fun StationsScreen(
         selectedCodec != null || selectedGenre != null || sortOrder != StationSortOrder.DEFAULT
 
     if (highBitratePrompt != null) {
+        var dontAskAgain by remember(highBitratePrompt) { mutableStateOf(false) }
         AlertDialog(
             onDismissRequest = onDismissHighBitrate,
             title = { Text("High bitrate on mobile / Data Saver") },
             text = {
-                Text(
-                    "Only ${highBitratePrompt.station.Bitrate} kbps stream is available (~${highBitratePrompt.mbPerHour} MB/hr). Play anyway?"
-                )
+                Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    Text(
+                        "Only ${highBitratePrompt.station.Bitrate} kbps stream is available (~${highBitratePrompt.mbPerHour} MB/hr). Play anyway?"
+                    )
+                    Row(
+                        verticalAlignment = Alignment.CenterVertically,
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .clickable { dontAskAgain = !dontAskAgain }
+                    ) {
+                        Checkbox(
+                            checked = dontAskAgain,
+                            onCheckedChange = { dontAskAgain = it }
+                        )
+                        Text(
+                            text = "Don't ask again",
+                            style = MaterialTheme.typography.bodyMedium
+                        )
+                    }
+                }
             },
             confirmButton = {
-                Button(onClick = { onConfirmHighBitrate(highBitratePrompt) }) {
+                Button(onClick = { onConfirmHighBitrate(highBitratePrompt, dontAskAgain) }) {
                     Text("Play anyway")
                 }
             },

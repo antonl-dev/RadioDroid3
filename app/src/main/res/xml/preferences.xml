@@ -330,6 +330,12 @@
             android:entryValues="@array/data_saver_bitrate_values"
             android:summary="%s"
             android:title="Max bitrate on metered data" />
+        <SwitchPreferenceCompat
+            android:key="data_saver_warn_high_bitrate"
+            android:defaultValue="true"
+            android:dependency="data_saver_auto_bitrate"
+            android:title="Warn on high-bitrate fallback"
+            android:summary="Ask before playing a high-bitrate stream when no lower-bitrate stream is available" />
         <Preference
             android:key="settings_proxy"
             android:title="@string/settings_proxy" />
