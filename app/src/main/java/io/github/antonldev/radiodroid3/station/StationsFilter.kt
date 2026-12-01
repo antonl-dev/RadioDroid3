@@ -55,6 +55,7 @@ class StationsFilter(
     private var lastRemoteQuery = ""
     private var lastRemoteSearchStyle = SearchStyle.ByName
     private var lastRemoteResultCount = 0
+    private var unfilteredRemoteStations: List<DataRadioStation> = emptyList()
     private var filteredStationsList: List<DataRadioStation> = emptyList()
     private var lastRemoteSearchStatus = SearchStatus.SUCCESS
     private var searchStyle = SearchStyle.ByName
@@ -134,33 +135,58 @@ class StationsFilter(
     fun clearList() {
         Log.d("FILTER", "forced refetch")
         lastRemoteQuery = ""
+        unfilteredRemoteStations = emptyList()
     }
 
     override fun performFiltering(constraint: CharSequence?): FilterResults {
-        val query = (constraint?.toString() ?: "").lowercase(Locale.getDefault())
-        Log.d("FILTER", "performFiltering() $query")
+        val rawQuery = constraint?.toString() ?: ""
+        val parsed = SearchQueryParser.parse(rawQuery)
+        val effectiveStyle = when (parsed.mode) {
+            SearchQueryParser.SearchMode.BY_TAG -> SearchStyle.ByTagExact
+            SearchQueryParser.SearchMode.BY_COUNTRY -> SearchStyle.ByCountryCodeExact
+            SearchQueryParser.SearchMode.BY_LANGUAGE -> SearchStyle.ByLanguageExact
+            SearchQueryParser.SearchMode.BY_NAME -> searchStyle
+        }
+        searchStyle = effectiveStyle
 
-        if (searchStyle == SearchStyle.ByName &&
+        val query = parsed.remoteQuery.lowercase(Locale.getDefault())
+        val localFilter = parsed.localNameFilter.lowercase(Locale.getDefault())
+        Log.d("FILTER", "performFiltering() style=$effectiveStyle remote='$query' local='$localFilter'")
+
+        if (effectiveStyle == SearchStyle.ByName &&
             (query.isEmpty() || (query.length < 2 && filterType == FilterType.GLOBAL))
         ) {
             Log.d("FILTER", "performFiltering() 2 $query")
             filteredStationsList = dataProvider.originalStationList
             lastRemoteQuery = ""
+            unfilteredRemoteStations = emptyList()
         } else {
             Log.d("FILTER", "performFiltering() 3 $query")
             val stationsToFilter: List<DataRadioStation>
+            var filterQuery = query
             var needsFiltering = false
 
-            if (StationFilterHelpers.shouldReuseRemoteResults(
+            if (effectiveStyle != SearchStyle.ByName &&
+                lastRemoteQuery == query &&
+                lastRemoteSearchStyle == effectiveStyle &&
+                lastRemoteSearchStatus != SearchStatus.ERROR
+            ) {
+                // Same tag/country/language query: reuse unfiltered remote list and apply localFilter if any.
+                stationsToFilter = unfilteredRemoteStations
+                if (localFilter.isNotEmpty()) {
+                    filterQuery = localFilter
+                    needsFiltering = true
+                }
+            } else if (effectiveStyle == SearchStyle.ByName &&
+                StationFilterHelpers.shouldReuseRemoteResults(
                     lastRemoteQuery = lastRemoteQuery,
                     newQuery = query,
                     lastSearchSucceeded = lastRemoteSearchStatus != SearchStatus.ERROR,
-                    sameSearchStyle = lastRemoteSearchStyle == searchStyle,
+                    sameSearchStyle = lastRemoteSearchStyle == effectiveStyle,
                     lastResultCount = lastRemoteResultCount
                 )
             ) {
                 Log.d("FILTER", "performFiltering() 3a $query lastRemoteQuery=$lastRemoteQuery")
-                // We can filter already existing list without making costly http call.
                 stationsToFilter = filteredStationsList
                 needsFiltering = true
             } else {
@@ -173,25 +199,30 @@ class StationsFilter(
 
                     FilterType.GLOBAL -> {
                         stationsToFilter = searchGlobal(query)
-                        needsFiltering = false
                         lastRemoteQuery = query
-                        lastRemoteSearchStyle = searchStyle
+                        lastRemoteSearchStyle = effectiveStyle
                         lastRemoteResultCount = stationsToFilter.size
+                        unfilteredRemoteStations = stationsToFilter
+                        if (localFilter.isNotEmpty()) {
+                            filterQuery = localFilter
+                            needsFiltering = true
+                        }
                     }
                 }
             }
 
             if (needsFiltering) {
-                Log.d("FILTER", "performFiltering() 4a $query")
+                Log.d("FILTER", "performFiltering() 4a $filterQuery")
                 val filteredStations = ArrayList<WeightedStation>()
 
                 for (station in stationsToFilter) {
-                    val weight = FuzzySearch.partialRatio(
-                        query,
-                        station.Name.lowercase(Locale.getDefault())
-                    )
+                    val nameLower = station.Name.lowercase(Locale.getDefault())
+                    val weight = if (nameLower.contains(filterQuery)) {
+                        100
+                    } else {
+                        FuzzySearch.partialRatio(filterQuery, nameLower)
+                    }
                     if (weight > FUZZY_SEARCH_THRESHOLD) {
-                        // We will sort stations with similar weight by other metric
                         val compressedWeight = weight / 4
                         filteredStations.add(WeightedStation(station, compressedWeight))
                     }

@@ -329,12 +329,21 @@ class FragmentStations : FragmentBase(), IFragmentSearchable, StationsFilter.Dat
             uiState.update { it.copy(focusSearchRequest = it.focusSearchRequest + 1) }
             return
         }
-        uiState.update {
-            it.copy(
-                searchQuery = if (searchStyle == StationsFilter.SearchStyle.ByName) query.orEmpty() else ""
-            )
+        val displayQuery = if (query.isNullOrBlank()) {
+            ""
+        } else {
+            when (searchStyle) {
+                StationsFilter.SearchStyle.ByTagExact ->
+                    SearchQueryParser.formatPrefixedQuery(SearchQueryParser.SearchMode.BY_TAG, query)
+                StationsFilter.SearchStyle.ByCountryCodeExact ->
+                    SearchQueryParser.formatPrefixedQuery(SearchQueryParser.SearchMode.BY_COUNTRY, query)
+                StationsFilter.SearchStyle.ByLanguageExact ->
+                    SearchQueryParser.formatPrefixedQuery(SearchQueryParser.SearchMode.BY_LANGUAGE, query)
+                StationsFilter.SearchStyle.ByName -> query
+            }
         }
-        performStationSearch(searchStyle, query)
+        uiState.update { it.copy(searchQuery = displayQuery) }
+        performStationSearch(searchStyle, displayQuery)
     }
 
     override fun DownloadFinished() {
