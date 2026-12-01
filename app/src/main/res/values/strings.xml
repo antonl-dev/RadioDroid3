@@ -31,7 +31,7 @@
     <string name="action_search">Search</string>
     <string name="action_delete">Delete</string>
     <string name="action_delete_history">Delete history</string>
-    <string name="action_delete_favorites">Delete favorites</string>
+    <string name="action_delete_favorites">Clear all favorites</string>
     <string name="action_delete_stream_history">Clear track history</string>
     <string name="action_ok">OK</string>
     <string name="action_cancel">Cancel</string>
