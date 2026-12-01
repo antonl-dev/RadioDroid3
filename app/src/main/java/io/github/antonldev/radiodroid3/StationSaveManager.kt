@@ -190,7 +190,8 @@ open class StationSaveManager(@JvmField protected val context: Context) : Observ
 
     open fun restore(station: DataRadioStation, pos: Int) {
         station.queue = this
-        listStations.add(pos, station)
+        val safePos = pos.coerceIn(0, listStations.size)
+        listStations.add(safePos, station)
         Save()
         notifyObservers()
         stationStatusListener?.onStationStatusChanged(station, false)

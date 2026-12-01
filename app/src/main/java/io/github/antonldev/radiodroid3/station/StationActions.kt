@@ -119,6 +119,9 @@ object StationActions {
         val radioDroidApp = context.applicationContext as RadioDroidApp
         val favouriteManager = radioDroidApp.favouriteManager
         val removedIdx = favouriteManager.remove(station.StationUuid)
+        if (removedIdx < 0) {
+            return
+        }
 
         if (view != null) {
             val viewAttachTo = view.rootView.findViewById<View>(R.id.fragment_player_small)
