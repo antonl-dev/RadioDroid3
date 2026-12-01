@@ -844,6 +844,18 @@ class ActivityMain : AppCompatActivity(),
                 changeTimer()
                 return true
             }
+            R.id.action_open_alarm -> {
+                selectedMenuItem = R.id.nav_item_alarm
+                val f = FragmentAlarm()
+                val backStackTag = if (useBottomNavigation()) FRAGMENT_FROM_BACKSTACK.toString() else R.id.nav_item_alarm.toString()
+                mFragmentManager.beginTransaction()
+                    .replace(R.id.containerView, f)
+                    .addToBackStack(backStackTag)
+                    .commit()
+                invalidateOptionsMenu()
+                appBarLayout.setExpanded(true)
+                return true
+            }
             R.id.action_mpd -> {
                 selectMPDServer()
                 return true
