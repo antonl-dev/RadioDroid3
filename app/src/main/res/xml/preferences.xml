@@ -151,6 +151,12 @@
             android:summary="Gradually fade alarm volume in over 15 seconds"
             android:title="Increasing alarm volume" />
 
+        <SwitchPreferenceCompat
+            android:key="disable_lockscreen_skip"
+            android:defaultValue="false"
+            android:summary="Ignore previous/next skip controls when the screen is off"
+            android:title="Ignore skip controls when screen is off" />
+
         <CheckBoxPreference
             android:disableDependentsState="true"
             android:key="play_external"

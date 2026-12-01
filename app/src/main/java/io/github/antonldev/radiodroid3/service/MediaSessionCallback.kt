@@ -3,11 +3,13 @@ package io.github.antonldev.radiodroid3.service
 import android.content.Context
 import android.content.Intent
 import android.os.Bundle
+import android.os.PowerManager
 import android.os.RemoteException
 import android.support.v4.media.session.MediaSessionCompat
 import android.view.KeyEvent
 import androidx.core.content.IntentCompat
 import androidx.localbroadcastmanager.content.LocalBroadcastManager
+import androidx.preference.PreferenceManager
 import io.github.antonldev.radiodroid3.IPlayerService
 import io.github.antonldev.radiodroid3.RadioDroidApp
 import io.github.antonldev.radiodroid3.utils.GetRealLinkAndPlayTask
@@ -58,7 +60,16 @@ class MediaSessionCallback(
         }
     }
 
+    private fun shouldIgnoreSkipWhenLocked(): Boolean {
+        val disable = PreferenceManager.getDefaultSharedPreferences(context)
+            .getBoolean("disable_lockscreen_skip", false)
+        if (!disable) return false
+        val pm = context.getSystemService(Context.POWER_SERVICE) as? PowerManager
+        return pm != null && !pm.isInteractive
+    }
+
     override fun onSkipToNext() {
+        if (shouldIgnoreSkipWhenLocked()) return
         try {
             playerService.SkipToNext()
         } catch (e: RemoteException) {
@@ -67,6 +78,7 @@ class MediaSessionCallback(
     }
 
     override fun onSkipToPrevious() {
+        if (shouldIgnoreSkipWhenLocked()) return
         try {
             playerService.SkipToPrevious()
         } catch (e: RemoteException) {
