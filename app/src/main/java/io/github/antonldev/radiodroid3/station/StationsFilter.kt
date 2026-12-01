@@ -53,6 +53,8 @@ class StationsFilter(
     }
 
     private var lastRemoteQuery = ""
+    private var lastRemoteSearchStyle = SearchStyle.ByName
+    private var lastRemoteResultCount = 0
     private var filteredStationsList: List<DataRadioStation> = emptyList()
     private var lastRemoteSearchStatus = SearchStatus.SUCCESS
     private var searchStyle = SearchStyle.ByName
@@ -79,7 +81,8 @@ class StationsFilter(
         val params = hashMapOf(
             "order" to "clickcount",
             "reverse" to "true",
-            "hidebroken" to (!showBroken).toString()
+            "hidebroken" to (!showBroken).toString(),
+            "limit" to StationFilterHelpers.SEARCH_RESULT_LIMIT.toString()
         )
 
         var queryEncoded: String = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
@@ -108,9 +111,19 @@ class StationsFilter(
         val resultString = Utils.downloadFeedRelative(httpClient, radioDroidApp, searchUrl, false, params)
         return if (resultString != null) {
             Log.d("FILTER", "searchGlobal 3a:$query")
-            val result = DataRadioStation.DecodeJson(resultString)
-            lastRemoteSearchStatus = SearchStatus.SUCCESS
-            result
+            try {
+                val result = DataRadioStation.DecodeJson(resultString)
+                lastRemoteSearchStatus = SearchStatus.SUCCESS
+                result
+            } catch (e: Exception) {
+                Log.e(TAG, "Error decoding search results: ${e.message}")
+                lastRemoteSearchStatus = SearchStatus.ERROR
+                ArrayList()
+            } catch (oom: OutOfMemoryError) {
+                Log.e(TAG, "Out of memory decoding search results for query: $query", oom)
+                lastRemoteSearchStatus = SearchStatus.ERROR
+                ArrayList()
+            }
         } else {
             Log.d("FILTER", "searchGlobal 3b:$query")
             lastRemoteSearchStatus = SearchStatus.ERROR
@@ -138,9 +151,13 @@ class StationsFilter(
             val stationsToFilter: List<DataRadioStation>
             var needsFiltering = false
 
-            if (lastRemoteQuery.isNotEmpty() &&
-                query.startsWith(lastRemoteQuery) &&
-                lastRemoteSearchStatus != SearchStatus.ERROR
+            if (StationFilterHelpers.shouldReuseRemoteResults(
+                    lastRemoteQuery = lastRemoteQuery,
+                    newQuery = query,
+                    lastSearchSucceeded = lastRemoteSearchStatus != SearchStatus.ERROR,
+                    sameSearchStyle = lastRemoteSearchStyle == searchStyle,
+                    lastResultCount = lastRemoteResultCount
+                )
             ) {
                 Log.d("FILTER", "performFiltering() 3a $query lastRemoteQuery=$lastRemoteQuery")
                 // We can filter already existing list without making costly http call.
@@ -158,6 +175,8 @@ class StationsFilter(
                         stationsToFilter = searchGlobal(query)
                         needsFiltering = false
                         lastRemoteQuery = query
+                        lastRemoteSearchStyle = searchStyle
+                        lastRemoteResultCount = stationsToFilter.size
                     }
                 }
             }

@@ -43,4 +43,25 @@ object StationFilterHelpers {
             .take(limit)
             .map { it.key }
     }
+
+    const val SEARCH_RESULT_LIMIT = 500
+
+    /**
+     * Reuse the cached remote list only when refining the same search style
+     * and the previous server response was not truncated by [resultLimit].
+     */
+    fun shouldReuseRemoteResults(
+        lastRemoteQuery: String,
+        newQuery: String,
+        lastSearchSucceeded: Boolean,
+        sameSearchStyle: Boolean,
+        lastResultCount: Int,
+        resultLimit: Int = SEARCH_RESULT_LIMIT
+    ): Boolean {
+        return lastRemoteQuery.isNotEmpty() &&
+            newQuery.startsWith(lastRemoteQuery) &&
+            lastSearchSucceeded &&
+            sameSearchStyle &&
+            lastResultCount < resultLimit
+    }
 }
