@@ -1,7 +1,7 @@
 <div align="center">
   <img src="https://user-images.githubusercontent.com/38007519/39290477-e1bac174-4959-11e8-9229-836355a74a7c.png" alt="RadioDroid Logo" />
 
-  <h1>RadioDroid2 — Modern Material 3 Internet Radio Player for Android</h1>
+  <h1>RadioDroid3 — Modern Material 3 Internet Radio Player for Android</h1>
 
   <p>
     An ad-free, open-source Android radio streaming app powered by
@@ -10,7 +10,7 @@
   </p>
 
   <p>
-    <a href="https://github.com/antonl-dev/RadioDroid/releases"><strong>Download Latest APK (GitHub Releases)</strong></a>
+    <a href="https://github.com/antonl-dev/RadioDroid3/releases"><strong>Download Latest APK (GitHub Releases)</strong></a>
   </p>
 
   <a href="https://www.gnu.org/licenses/gpl-3.0.html" target="_blank">
@@ -49,10 +49,10 @@
 
 ## Download & Install
 
-Grab the latest APK from [GitHub Releases](https://github.com/antonl-dev/RadioDroid/releases):
+Grab the latest APK from [GitHub Releases](https://github.com/antonl-dev/RadioDroid3/releases):
 
-- **`RadioDroid2-free-*.apk`** — Recommended for most users (FOSS, no Google Play Services).
-- **`RadioDroid2-play-*.apk`** — Includes Google Cast support.
+- **`RadioDroid3-free-*.apk`** — Recommended for most users (FOSS, no Google Play Services).
+- **`RadioDroid3-play-*.apk`** — Includes Google Cast support.
 
 > **Note:** If you are switching from another fork or F-Droid build signed with a different key, uninstall the previous version first before installing.
 
@@ -61,8 +61,8 @@ Grab the latest APK from [GitHub Releases](https://github.com/antonl-dev/RadioDr
 ## Building from Source
 
 ```bash
-git clone https://github.com/antonl-dev/RadioDroid.git
-cd RadioDroid
+git clone https://github.com/antonl-dev/RadioDroid3.git
+cd RadioDroid3
 ./gradlew testFreeDebugUnitTest testPlayDebugUnitTest
 ./gradlew assembleFreeDebug assemblePlayDebug
 ```
@@ -71,5 +71,5 @@ cd RadioDroid
 
 ## Credits & License
 
-Forked from [morckx/RadioDroid](https://github.com/morckx/RadioDroid) (originally created by [segler-alex/RadioDroid](https://github.com/segler-alex/RadioDroid)).  
-Licensed under the **GNU General Public License v3.0 (GPLv3)**. See [LICENSE](LICENSE) for details.
+Originally based on [morckx/RadioDroid](https://github.com/morckx/RadioDroid) and [segler-alex/RadioDroid](https://github.com/segler-alex/RadioDroid).  
+Licensed under the **GNU General Public License v3.0 (GPLv3)**. See [LICENCE](LICENCE) for details.

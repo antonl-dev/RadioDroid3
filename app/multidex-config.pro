@@ -1,1 +1,1 @@
--keep class net.programmierecke.radiodroid2.tests.** { *; }
+-keep class io.github.antonldev.radiodroid3.tests.** { *; }

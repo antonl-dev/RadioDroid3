@@ -79,7 +79,7 @@ jobs:
             echo "Emulator ready"
             adb devices
             echo "Uninstalling test package if exists..."
-            adb uninstall net.programmierecke.radiodroid2.test || true
+            adb uninstall io.github.antonldev.radiodroid3.test || true
             echo "Running tests..."
             ./gradlew ${{ matrix.api-level < 30 && 'connectedFreeDebugAndroidTest' ||  'connectedPlayDebugAndroidTest' }}
 
