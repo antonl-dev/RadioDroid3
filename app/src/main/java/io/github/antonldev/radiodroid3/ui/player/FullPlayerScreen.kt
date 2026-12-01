@@ -720,10 +720,15 @@ private fun MusicSearchPickerDialog(
     val sortedProviders = remember(context) {
         val pm = context.packageManager
         MUSIC_SEARCH_PROVIDERS.map { provider ->
-            val installed = provider.packageName != null &&
-                pm.getLaunchIntentForPackage(provider.packageName) != null
-            provider to installed
-        }.sortedByDescending { it.second }
+            val appIcon = provider.packageName?.let { pkg ->
+                if (pm.getLaunchIntentForPackage(pkg) != null) {
+                    runCatching { pm.getApplicationIcon(pkg) }.getOrNull()
+                } else {
+                    null
+                }
+            }
+            provider to appIcon
+        }.sortedByDescending { it.second != null }
     }
 
     AlertDialog(
@@ -739,7 +744,8 @@ private fun MusicSearchPickerDialog(
                     overflow = TextOverflow.Ellipsis,
                     modifier = Modifier.padding(bottom = 8.dp)
                 )
-                sortedProviders.forEach { (provider, installed) ->
+                sortedProviders.forEach { (provider, appIcon) ->
+                    val installed = appIcon != null
                     Surface(
                         onClick = { onSelect(provider, setAsDefault) },
                         shape = RoundedCornerShape(10.dp),
@@ -749,14 +755,43 @@ private fun MusicSearchPickerDialog(
                         Row(
                             modifier = Modifier
                                 .fillMaxWidth()
-                                .padding(horizontal = 14.dp, vertical = 12.dp),
+                                .padding(horizontal = 14.dp, vertical = 10.dp),
                             horizontalArrangement = Arrangement.SpaceBetween,
                             verticalAlignment = Alignment.CenterVertically
                         ) {
-                            Text(
-                                text = provider.label,
-                                style = MaterialTheme.typography.bodyLarge
-                            )
+                            Row(
+                                verticalAlignment = Alignment.CenterVertically,
+                                horizontalArrangement = Arrangement.spacedBy(12.dp)
+                            ) {
+                                if (appIcon != null) {
+                                    AndroidView(
+                                        modifier = Modifier.size(26.dp),
+                                        factory = { ctx ->
+                                            ImageView(ctx).apply {
+                                                scaleType = ImageView.ScaleType.FIT_CENTER
+                                            }
+                                        },
+                                        update = { iv -> iv.setImageDrawable(appIcon) }
+                                    )
+                                } else {
+                                    Icon(
+                                        painter = painterResource(
+                                            if (provider.id == "web") {
+                                                R.drawable.ic_search_24dp
+                                            } else {
+                                                R.drawable.ic_play_in_radiodroid_24dp
+                                            }
+                                        ),
+                                        contentDescription = null,
+                                        tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                                        modifier = Modifier.size(24.dp)
+                                    )
+                                }
+                                Text(
+                                    text = provider.label,
+                                    style = MaterialTheme.typography.bodyLarge
+                                )
+                            }
                             if (installed) {
                                 Text(
                                     text = "Installed",
