@@ -1,0 +1,6 @@
+RadioDroid3 v1.0.1:
+- Fixed broad search queries crashing on large Radio Browser payloads
+- Fixed favorite star button state not updating immediately in station lists
+- Improved sleep timer reliability on Android 14+ with elapsed-realtime + Doze wakeup
+- Fixed Android Auto duplicate entry, background startup crash, and car display metadata
+- Fixed radial stroke artifacts in launcher and Fastlane PNG icons
