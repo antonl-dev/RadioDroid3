@@ -410,14 +410,27 @@ object Utils {
     @JvmStatic
     fun getTheme(context: Context): String {
         val sharedPref = PreferenceManager.getDefaultSharedPreferences(context)
-        return sharedPref.getString("theme_name", context.resources.getString(R.string.theme_light))
-            ?: context.resources.getString(R.string.theme_light)
+        val defaultTheme = context.resources.getString(R.string.theme_system)
+        return sharedPref.getString("theme_name", defaultTheme) ?: defaultTheme
+    }
+
+    @JvmStatic
+    fun isDarkTheme(context: Context): Boolean {
+        val selectedTheme = getTheme(context)
+        return when (selectedTheme) {
+            context.resources.getString(R.string.theme_dark) -> true
+            context.resources.getString(R.string.theme_light) -> false
+            else -> {
+                val nightMask = context.resources.configuration.uiMode and
+                    android.content.res.Configuration.UI_MODE_NIGHT_MASK
+                nightMask == android.content.res.Configuration.UI_MODE_NIGHT_YES
+            }
+        }
     }
 
     @JvmStatic
     fun getThemeResId(context: Context): Int {
-        val selectedTheme = getTheme(context)
-        return if (selectedTheme == context.resources.getString(R.string.theme_dark)) {
+        return if (isDarkTheme(context)) {
             R.style.MyMaterialTheme_Dark
         } else {
             R.style.MyMaterialTheme
@@ -425,11 +438,8 @@ object Utils {
     }
 
     @JvmStatic
-    fun isDarkTheme(context: Context): Boolean = getThemeResId(context) == R.style.MyMaterialTheme_Dark
-
-    @JvmStatic
     fun getTimePickerThemeResId(context: Context): Int {
-        return if (getThemeResId(context) == R.style.MyMaterialTheme_Dark) {
+        return if (isDarkTheme(context)) {
             R.style.DialogTheme_Dark
         } else {
             R.style.DialogTheme

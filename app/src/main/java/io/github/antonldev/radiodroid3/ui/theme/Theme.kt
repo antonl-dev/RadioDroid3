@@ -71,8 +71,19 @@ private val DarkColorScheme = darkColorScheme(
 )
 
 @Composable
+private fun shouldUseDarkTheme(): Boolean {
+    val context = LocalContext.current
+    val selected = Utils.getTheme(context)
+    return when (selected) {
+        context.getString(io.github.antonldev.radiodroid3.R.string.theme_dark) -> true
+        context.getString(io.github.antonldev.radiodroid3.R.string.theme_light) -> false
+        else -> isSystemInDarkTheme()
+    }
+}
+
+@Composable
 fun RadioDroidTheme(
-    darkTheme: Boolean = Utils.isDarkTheme(LocalContext.current) || isSystemInDarkTheme(),
+    darkTheme: Boolean = shouldUseDarkTheme(),
     dynamicColor: Boolean = true,
     content: @Composable () -> Unit
 ) {
