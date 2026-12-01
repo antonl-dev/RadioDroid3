@@ -10,12 +10,14 @@ import android.view.ViewGroup
 import androidx.fragment.app.Fragment
 import androidx.fragment.app.FragmentManager
 import androidx.fragment.app.FragmentPagerAdapter
+import androidx.preference.PreferenceManager
 import androidx.viewpager.widget.ViewPager
 import com.google.android.material.tabs.TabLayout
 import io.github.antonldev.radiodroid3.interfaces.IFragmentRefreshable
 import io.github.antonldev.radiodroid3.interfaces.IFragmentSearchable
 import io.github.antonldev.radiodroid3.station.FragmentStations
 import io.github.antonldev.radiodroid3.station.StationsFilter
+import io.github.antonldev.radiodroid3.utils.LocalCountryHelper
 
 class FragmentTabs : Fragment(), IFragmentRefreshable, IFragmentSearchable {
     private val itsAdressWWWLocal = "json/stations/bycountryexact/internet?order=clickcount&reverse=true"
@@ -88,8 +90,7 @@ class FragmentTabs : Fragment(), IFragmentRefreshable, IFragmentSearchable {
         requireActivity().findViewById<TabLayout>(R.id.tabs).visibility = View.GONE
     }
 
-    private fun getCountryCode(): String? {
-        val ctx = context ?: return null
+    private fun getAutoDetectedCountryCode(ctx: Context): String? {
         val tm = ctx.getSystemService(Context.TELEPHONY_SERVICE) as? TelephonyManager
         if (tm != null) {
             var countryCode = tm.networkCountryIso
@@ -104,9 +105,16 @@ class FragmentTabs : Fragment(), IFragmentRefreshable, IFragmentSearchable {
             }
         }
         val localeCountry = ctx.resources.configuration.locales[0].country
-        addresses[IDX_LOCAL] = "json/stations/bycountrycodeexact/?order=clickcount&reverse=true"
         Log.d("MAIN", "Locale: '$localeCountry'")
         return if (localeCountry.length == 2) localeCountry else null
+    }
+
+    private fun getCountryCode(): String? {
+        val ctx = context ?: return null
+        addresses[IDX_LOCAL] = "json/stations/bycountrycodeexact/?order=clickcount&reverse=true"
+        val prefValue = PreferenceManager.getDefaultSharedPreferences(ctx)
+            .getString(LocalCountryHelper.PREF_KEY, LocalCountryHelper.VALUE_AUTO)
+        return LocalCountryHelper.resolveCountryCode(prefValue, getAutoDetectedCountryCode(ctx))
     }
 
     private fun setupViewPager(pager: ViewPager) {

@@ -29,6 +29,7 @@ import io.github.antonldev.radiodroid3.proxy.ProxySettingsDialog
 import io.github.antonldev.radiodroid3.ui.components.showMaterialEditTextPreferenceDialog
 import io.github.antonldev.radiodroid3.ui.components.showMaterialListPreferenceDialog
 import io.github.antonldev.radiodroid3.utils.BackupManager
+import io.github.antonldev.radiodroid3.utils.LocalCountryHelper
 
 class FragmentSettings : PreferenceFragmentCompat(),
     SharedPreferences.OnSharedPreferenceChangeListener,
@@ -206,6 +207,14 @@ class FragmentSettings : PreferenceFragmentCompat(),
             "pref_category_ui" -> {
                 if (isRunningOnTV()) {
                     findPreference<Preference>("bottom_navigation")?.isVisible = false
+                }
+                findPreference<ListPreference>(LocalCountryHelper.PREF_KEY)?.let { countryPref ->
+                    val (entries, values) = LocalCountryHelper.buildCountryOptions()
+                    countryPref.entries = entries
+                    countryPref.entryValues = values
+                    if (countryPref.value == null) {
+                        countryPref.value = LocalCountryHelper.VALUE_AUTO
+                    }
                 }
             }
         }
