@@ -794,7 +794,7 @@ class ActivityMain : AppCompatActivity(),
         val intent = Intent(Intent.ACTION_CREATE_DOCUMENT).apply {
             addCategory(Intent.CATEGORY_OPENABLE)
             type = "audio/x-mpegurl"
-            putExtra(Intent.EXTRA_TITLE, "playlist.m3u")
+            putExtra(Intent.EXTRA_TITLE, "RadioDroid3_Favorites.m3u")
         }
         @Suppress("DEPRECATION")
         startActivityForResult(intent, ACTION_SAVE_FILE)
@@ -808,7 +808,7 @@ class ActivityMain : AppCompatActivity(),
         val intent = Intent(Intent.ACTION_OPEN_DOCUMENT).apply {
             addCategory(Intent.CATEGORY_OPENABLE)
             type = "audio/x-mpegurl"
-            putExtra(Intent.EXTRA_TITLE, "playlist.m3u")
+            putExtra(Intent.EXTRA_TITLE, "RadioDroid3_Favorites.m3u")
         }
         @Suppress("DEPRECATION")
         startActivityForResult(intent, ACTION_LOAD_FILE)
