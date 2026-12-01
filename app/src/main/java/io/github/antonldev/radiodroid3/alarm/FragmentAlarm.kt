@@ -1,6 +1,10 @@
 package io.github.antonldev.radiodroid3.alarm
 
 import android.app.TimePickerDialog
+import android.content.BroadcastReceiver
+import android.content.Context
+import android.content.Intent
+import android.content.IntentFilter
 import android.os.Bundle
 import android.view.LayoutInflater
 import android.view.View
@@ -22,6 +26,7 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.ElevatedCard
+import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
@@ -30,6 +35,7 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
@@ -44,9 +50,14 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.fragment.app.Fragment
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import androidx.localbroadcastmanager.content.LocalBroadcastManager
+import androidx.preference.PreferenceManager
 import kotlinx.coroutines.flow.MutableStateFlow
 import io.github.antonldev.radiodroid3.R
 import io.github.antonldev.radiodroid3.RadioDroidApp
+import io.github.antonldev.radiodroid3.service.PlayerService
+import io.github.antonldev.radiodroid3.service.PlayerServiceUtil
+import io.github.antonldev.radiodroid3.ui.components.showMaterialSleepTimerDialog
 import io.github.antonldev.radiodroid3.ui.theme.RadioDroidTheme
 import java.util.Locale
 import java.util.Observer
@@ -56,6 +67,8 @@ class FragmentAlarm : Fragment(), TimePickerDialog.OnTimeSetListener {
         private set
 
     private val alarmsState = MutableStateFlow<List<DataRadioStationAlarm>>(emptyList())
+    private val timerSecondsState = MutableStateFlow(0L)
+    private var timerReceiver: BroadcastReceiver? = null
     @Suppress("DEPRECATION")
     private var alarmsObserver: Observer? = null
     private var clickedAlarm: DataRadioStationAlarm? = null
@@ -76,8 +89,12 @@ class FragmentAlarm : Fragment(), TimePickerDialog.OnTimeSetListener {
             setContent {
                 RadioDroidTheme {
                     val alarms by alarmsState.collectAsStateWithLifecycle()
+                    val timerSeconds by timerSecondsState.collectAsStateWithLifecycle()
                     AlarmsScreen(
                         alarms = alarms,
+                        timerSeconds = timerSeconds,
+                        onOpenSleepTimer = { openSleepTimerDialog() },
+                        onClearSleepTimer = { PlayerServiceUtil.clearTimer() },
                         onAlarmClick = { clickOnItem(it) },
                         onToggleEnabled = { alarm, enabled -> ram.setEnabled(alarm.id, enabled) },
                         onToggleRepeating = { alarm -> ram.toggleRepeating(alarm.id) },
@@ -93,15 +110,54 @@ class FragmentAlarm : Fragment(), TimePickerDialog.OnTimeSetListener {
         super.onResume()
 
         refreshListAndView()
+        timerSecondsState.value = PlayerServiceUtil.getTimerSeconds()
         @Suppress("DEPRECATION")
         alarmsObserver?.let { ram.savedAlarmsObservable.addObserver(it) }
+
+        val receiver = object : BroadcastReceiver() {
+            override fun onReceive(context: Context, intent: Intent) {
+                timerSecondsState.value = PlayerServiceUtil.getTimerSeconds()
+            }
+        }
+        timerReceiver = receiver
+        LocalBroadcastManager.getInstance(requireContext()).registerReceiver(
+            receiver,
+            IntentFilter(PlayerService.PLAYER_SERVICE_TIMER_UPDATE)
+        )
     }
 
     override fun onPause() {
         super.onPause()
 
+        timerReceiver?.let {
+            LocalBroadcastManager.getInstance(requireContext()).unregisterReceiver(it)
+            timerReceiver = null
+        }
         @Suppress("DEPRECATION")
         alarmsObserver?.let { ram.savedAlarmsObservable.deleteObserver(it) }
+    }
+
+    private fun openSleepTimerDialog() {
+        val ctx = context ?: return
+        val prefs = PreferenceManager.getDefaultSharedPreferences(ctx)
+        val currentSeconds = PlayerServiceUtil.getTimerSeconds()
+        val initialMinutes = when {
+            currentSeconds <= 0L -> prefs.getInt("sleep_timer_default_minutes", 10)
+            currentSeconds < 60L -> 1
+            else -> (currentSeconds / 60L).toInt()
+        }
+        showMaterialSleepTimerDialog(
+            context = ctx,
+            initialMinutes = initialMinutes,
+            onApply = { minutes ->
+                PlayerServiceUtil.clearTimer()
+                PlayerServiceUtil.addTimer(minutes * 60)
+                prefs.edit().putInt("sleep_timer_default_minutes", minutes).apply()
+            },
+            onClear = {
+                PlayerServiceUtil.clearTimer()
+            }
+        )
     }
 
     private fun refreshListAndView() {
@@ -126,6 +182,9 @@ class FragmentAlarm : Fragment(), TimePickerDialog.OnTimeSetListener {
 @Composable
 private fun AlarmsScreen(
     alarms: List<DataRadioStationAlarm>,
+    timerSeconds: Long,
+    onOpenSleepTimer: () -> Unit,
+    onClearSleepTimer: () -> Unit,
     onAlarmClick: (DataRadioStationAlarm) -> Unit,
     onToggleEnabled: (DataRadioStationAlarm, Boolean) -> Unit,
     onToggleRepeating: (DataRadioStationAlarm) -> Unit,
@@ -136,26 +195,34 @@ private fun AlarmsScreen(
         modifier = Modifier.fillMaxSize(),
         color = MaterialTheme.colorScheme.background
     ) {
-        if (alarms.isEmpty()) {
-            Column(
-                modifier = Modifier
-                    .fillMaxSize()
-                    .padding(24.dp),
-                horizontalAlignment = Alignment.CenterHorizontally,
-                verticalArrangement = Arrangement.Center
-            ) {
-                Text(
-                    text = stringResource(R.string.nav_item_alarm),
-                    style = MaterialTheme.typography.titleLarge,
-                    color = MaterialTheme.colorScheme.onSurface
+        LazyColumn(
+            modifier = Modifier.fillMaxSize(),
+            contentPadding = PaddingValues(16.dp),
+            verticalArrangement = Arrangement.spacedBy(12.dp)
+        ) {
+            item(key = "sleep_timer_card") {
+                SleepTimerQuickCard(
+                    timerSeconds = timerSeconds,
+                    onSetClick = onOpenSleepTimer,
+                    onClearClick = onClearSleepTimer
                 )
             }
-        } else {
-            LazyColumn(
-                modifier = Modifier.fillMaxSize(),
-                contentPadding = PaddingValues(16.dp),
-                verticalArrangement = Arrangement.spacedBy(12.dp)
-            ) {
+            if (alarms.isEmpty()) {
+                item(key = "empty_alarms") {
+                    Column(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(vertical = 48.dp, horizontal = 24.dp),
+                        horizontalAlignment = Alignment.CenterHorizontally
+                    ) {
+                        Text(
+                            text = stringResource(R.string.nav_item_alarm),
+                            style = MaterialTheme.typography.titleLarge,
+                            color = MaterialTheme.colorScheme.onSurface
+                        )
+                    }
+                }
+            } else {
                 items(
                     items = alarms,
                     key = { it.id }
@@ -169,6 +236,61 @@ private fun AlarmsScreen(
                         onDelete = { onDeleteAlarm(alarm) }
                     )
                 }
+            }
+        }
+    }
+}
+
+@Composable
+private fun SleepTimerQuickCard(
+    timerSeconds: Long,
+    onSetClick: () -> Unit,
+    onClearClick: () -> Unit
+) {
+    val mins = timerSeconds / 60L
+    val secs = timerSeconds % 60L
+    ElevatedCard(
+        modifier = Modifier
+            .fillMaxWidth()
+            .clickable(onClick = onSetClick),
+        shape = RoundedCornerShape(16.dp)
+    ) {
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(horizontal = 16.dp, vertical = 14.dp),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(12.dp)
+        ) {
+            Icon(
+                painter = painterResource(R.drawable.ic_query_builder_black_24dp),
+                contentDescription = null,
+                tint = MaterialTheme.colorScheme.primary
+            )
+            Column(modifier = Modifier.weight(1f)) {
+                Text(
+                    text = stringResource(R.string.nav_item_add_sleep),
+                    style = MaterialTheme.typography.titleMedium,
+                    fontWeight = FontWeight.SemiBold,
+                    color = MaterialTheme.colorScheme.onSurface
+                )
+                Text(
+                    text = if (timerSeconds > 0L) {
+                        String.format(Locale.getDefault(), "%02d:%02d remaining", mins, secs)
+                    } else {
+                        "Tap to stop playback automatically"
+                    },
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                )
+            }
+            if (timerSeconds > 0L) {
+                TextButton(onClick = onClearClick) {
+                    Text(stringResource(R.string.sleep_timer_clear))
+                }
+            }
+            FilledTonalButton(onClick = onSetClick) {
+                Text(if (timerSeconds > 0L) "Edit" else "Set")
             }
         }
     }
