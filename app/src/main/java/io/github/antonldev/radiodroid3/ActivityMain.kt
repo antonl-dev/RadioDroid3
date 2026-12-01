@@ -277,7 +277,6 @@ class ActivityMain : AppCompatActivity(),
                     if (smallPlayerFragment.context == null) return
 
                     bottomSheet.setPadding(bottomSheet.paddingLeft, statusBarTopInset, bottomSheet.paddingRight, bottomSheet.paddingBottom)
-                    appBarLayout.setExpanded(false)
                     smallPlayerFragment.setRole(FragmentPlayerSmall.Role.HEADER)
 
                     mFragmentManager.findFragmentById(R.id.containerView)?.let { containerFragment ->
@@ -285,7 +284,6 @@ class ActivityMain : AppCompatActivity(),
                     }
                 } else if (newState == BottomSheetBehavior.STATE_COLLAPSED) {
                     bottomSheet.setPadding(bottomSheet.paddingLeft, 0, bottomSheet.paddingRight, bottomSheet.paddingBottom)
-                    appBarLayout.setExpanded(true)
                     smallPlayerFragment.setRole(FragmentPlayerSmall.Role.PLAYER)
                     fullPlayerFragment.resetScroll()
 
