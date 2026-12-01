@@ -145,6 +145,12 @@
             android:summary="Fade volume out and back in when switching stations"
             android:title="Smooth station fade" />
 
+        <SwitchPreferenceCompat
+            android:key="alarm_increasing_volume"
+            android:defaultValue="true"
+            android:summary="Gradually fade alarm volume in over 15 seconds"
+            android:title="Increasing alarm volume" />
+
         <CheckBoxPreference
             android:disableDependentsState="true"
             android:key="play_external"

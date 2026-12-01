@@ -571,10 +571,15 @@ class PlayerService : JobIntentService(), RadioPlayer.PlayerListener {
 
     private var volumeAnimator: ValueAnimator? = null
     private var shouldFadeInNextPlay = false
+    private var nextPlayFadeDurationMs = NORMAL_FADE_IN_DURATION_MS
 
     private fun isSmoothFadeEnabled(): Boolean =
         PreferenceManager.getDefaultSharedPreferences(itsContext)
             .getBoolean("smooth_station_fade", true)
+
+    private fun isAlarmIncreasingVolumeEnabled(): Boolean =
+        PreferenceManager.getDefaultSharedPreferences(itsContext)
+            .getBoolean("alarm_increasing_volume", true)
 
     private fun cancelVolumeFade() {
         volumeAnimator?.cancel()
@@ -612,8 +617,10 @@ class PlayerService : JobIntentService(), RadioPlayer.PlayerListener {
     fun playCurrentStation(isAlarm: Boolean) {
         val station = currentStation ?: return
         cancelVolumeFade()
-        if (isSmoothFadeEnabled()) {
+        val useAlarmFade = isAlarm && isAlarmIncreasingVolumeEnabled()
+        if (useAlarmFade || isSmoothFadeEnabled()) {
             shouldFadeInNextPlay = true
+            nextPlayFadeDurationMs = if (useAlarmFade) ALARM_FADE_IN_DURATION_MS else NORMAL_FADE_IN_DURATION_MS
             if (radioPlayer?.isPlaying() == true) {
                 animatePlayerVolume(FULL_VOLUME, 0f, 220L) {
                     startStationPlayback(station, isAlarm)
@@ -623,6 +630,7 @@ class PlayerService : JobIntentService(), RadioPlayer.PlayerListener {
             radioPlayer?.setVolume(0f)
         } else {
             shouldFadeInNextPlay = false
+            nextPlayFadeDurationMs = NORMAL_FADE_IN_DURATION_MS
             radioPlayer?.setVolume(FULL_VOLUME)
         }
         startStationPlayback(station, isAlarm)
@@ -1148,7 +1156,7 @@ class PlayerService : JobIntentService(), RadioPlayer.PlayerListener {
                     EqualizerManager.attachToSession(itsContext, audioSessionId)
                     if (shouldFadeInNextPlay) {
                         shouldFadeInNextPlay = false
-                        animatePlayerVolume(0f, FULL_VOLUME, 350L)
+                        animatePlayerVolume(0f, FULL_VOLUME, nextPlayFadeDurationMs)
                     } else {
                         radioPlayer?.setVolume(FULL_VOLUME)
                     }
@@ -1310,5 +1318,7 @@ class PlayerService : JobIntentService(), RadioPlayer.PlayerListener {
         private const val DUCK_VOLUME = 40f
         private const val METERED_CONNECTION_WARNING_COOLDOWN = 20 * 1000
         private const val AUDIO_WARNING_DURATION = 2000
+        private const val NORMAL_FADE_IN_DURATION_MS = 350L
+        private const val ALARM_FADE_IN_DURATION_MS = 15_000L
     }
 }
