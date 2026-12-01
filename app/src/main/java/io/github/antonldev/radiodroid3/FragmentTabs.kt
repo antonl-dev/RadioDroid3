@@ -25,7 +25,7 @@ class FragmentTabs : Fragment(), IFragmentRefreshable, IFragmentSearchable {
     private val itsAdressWWWTopVote = "json/stations/topvote/100"
     private val itsAdressWWWChangedLately = "json/stations/lastchange/100"
     private val itsAdressWWWCurrentlyHeard = "json/stations/lastclick/100"
-    private val itsAdressWWWTags = "json/tags"
+    private val itsAdressWWWTags = "json/tags?order=stationcount&reverse=true&limit=1000&hidebroken=true"
     private val itsAdressWWWCountries = "json/countrycodes"
     private val itsAdressWWWLanguages = "json/languages"
 
