@@ -16,6 +16,9 @@ import info.debatty.java.stringsimilarity.Cosine
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import io.github.antonldev.radiodroid3.station.DataRadioStation
@@ -49,6 +52,9 @@ open class StationSaveManager(@JvmField protected val context: Context) : Observ
     protected var stationStatusListener: StationStatusListener? = null
 
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Main)
+
+    private val _stationUuidsFlow = MutableStateFlow<Set<String>>(emptySet())
+    val stationUuidsFlow: StateFlow<Set<String>> = _stationUuidsFlow.asStateFlow()
 
     protected val M3U_PREFIX = "#RADIOBROWSERUUID:"
 
@@ -203,6 +209,11 @@ open class StationSaveManager(@JvmField protected val context: Context) : Observ
 
     override fun hasChanged(): Boolean = true
 
+    override fun notifyObservers(arg: Any?) {
+        _stationUuidsFlow.value = listStations.mapTo(HashSet()) { it.StationUuid }
+        super.notifyObservers(arg)
+    }
+
     fun size(): Int = listStations.size
 
     fun isEmpty(): Boolean = listStations.isEmpty()
@@ -253,6 +264,7 @@ open class StationSaveManager(@JvmField protected val context: Context) : Observ
         } else {
             Log.w("SAVE", "Load() no stations to load")
         }
+        _stationUuidsFlow.value = listStations.mapTo(HashSet()) { it.StationUuid }
     }
 
     open fun Save() {

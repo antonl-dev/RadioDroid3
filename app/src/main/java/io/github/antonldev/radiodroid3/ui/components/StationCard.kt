@@ -29,6 +29,7 @@ import androidx.compose.material3.SwipeToDismissBoxValue
 import androidx.compose.material3.Text
 import androidx.compose.material3.rememberSwipeToDismissBoxState
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -77,7 +78,9 @@ fun StationRowCard(
 
     var menuExpanded by remember { mutableStateOf(false) }
     var variantsExpanded by remember { mutableStateOf(false) }
-    val starred = isFavourite ?: (favouriteManager?.has(station.StationUuid) == true)
+    val favouriteUuids by favouriteManager?.stationUuidsFlow?.collectAsState()
+        ?: remember { mutableStateOf(emptySet()) }
+    val starred = isFavourite ?: (station.StationUuid in favouriteUuids)
 
     ElevatedCard(
         modifier = modifier
