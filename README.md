@@ -1,5 +1,5 @@
 <div align="center">
-  <img src="https://user-images.githubusercontent.com/38007519/39290477-e1bac174-4959-11e8-9229-836355a74a7c.png" alt="RadioDroid Logo" />
+  <img src="docs/logo.svg" width="128" height="128" alt="RadioDroid3 Logo" />
 
   <h1>RadioDroid3 — Modern Material 3 Internet Radio Player for Android</h1>
 
