@@ -64,6 +64,9 @@ class FragmentCategories : FragmentBase() {
 
     private val uiState = MutableStateFlow(CategoriesUiState())
     private var rawCategories: List<DataCategory> = emptyList()
+    private var parsedRawResult: String? = null
+    private var parsedCategories: List<DataCategory> = emptyList()
+    private var parsedSortedCategories: List<DataCategory> = emptyList()
     private var searchStyle = StationsFilter.SearchStyle.ByName
     private var singleUseFilter = false
     private var sharedPref: SharedPreferences? = null
@@ -110,18 +113,16 @@ class FragmentCategories : FragmentBase() {
         }
     }
 
-    override fun RefreshListGui() {
-        val ctx = context ?: return
-
-        if (BuildConfig.DEBUG) Log.d(TAG, "refreshing the categories list.")
-
+    private fun decodeAndFilterCategories(
+        ctx: android.content.Context,
+        raw: String?
+    ): List<DataCategory> {
         val prefs = sharedPref ?: PreferenceManager.getDefaultSharedPreferences(ctx).also {
             sharedPref = it
         }
         val showSingleUseTags = prefs.getBoolean("single_use_tags", false)
-
         val filteredCategoriesList = ArrayList<DataCategory>()
-        val data = DataCategory.DecodeJson(getUrlResult())
+        val data = DataCategory.DecodeJson(raw)
 
         if (BuildConfig.DEBUG) Log.d(TAG, "categories count:${data.size}")
         val countryDict = CountryCodeDictionary.instance
@@ -138,10 +139,34 @@ class FragmentCategories : FragmentBase() {
                 filteredCategoriesList.add(aData)
             }
         }
+        return filteredCategoriesList
+    }
 
-        rawCategories = filteredCategoriesList
-        uiState.update { state ->
-            state.copy(categories = applyFilterAndSort(rawCategories, state.filterQuery, state.sortOrder))
+    override suspend fun processResultInBackground(rawResult: String) {
+        val ctx = context ?: return
+        val filtered = decodeAndFilterCategories(ctx, rawResult)
+        val state = uiState.value
+        val sorted = applyFilterAndSort(filtered, state.filterQuery, state.sortOrder)
+        parsedCategories = filtered
+        parsedSortedCategories = sorted
+        parsedRawResult = rawResult
+    }
+
+    override fun RefreshListGui() {
+        val ctx = context ?: return
+        val raw = getUrlResult() ?: return
+
+        if (BuildConfig.DEBUG) Log.d(TAG, "refreshing the categories list.")
+
+        if (parsedRawResult === raw) {
+            rawCategories = parsedCategories
+            uiState.update { it.copy(categories = parsedSortedCategories) }
+        } else {
+            val filtered = decodeAndFilterCategories(ctx, raw)
+            rawCategories = filtered
+            uiState.update { state ->
+                state.copy(categories = applyFilterAndSort(rawCategories, state.filterQuery, state.sortOrder))
+            }
         }
     }
 

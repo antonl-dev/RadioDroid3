@@ -61,18 +61,29 @@ open class FragmentBase : Fragment() {
         }
 
         if (url != null && TextUtils.isGraphic(url)) {
-            val cache = Utils.getCacheFile(act, url)
-            if (cache == null || forceUpdate) {
-                if (displayProgress) {
-                    LocalBroadcastManager.getInstance(ctx)
-                        .sendBroadcast(Intent(ActivityMain.ACTION_SHOW_LOADING))
+            val radioDroidApp = act.application as RadioDroidApp
+            val httpClient = radioDroidApp.httpClient
+
+            downloadJob = lifecycleScope.launch {
+                val cached = if (!forceUpdate) {
+                    withContext(Dispatchers.IO) {
+                        Utils.getCacheFile(act, url)
+                    }
+                } else {
+                    null
                 }
 
-                val radioDroidApp = act.application as RadioDroidApp
-                val httpClient = radioDroidApp.httpClient
+                val result = if (cached != null) {
+                    cached
+                } else {
+                    if (displayProgress) {
+                        context?.let { currentCtx ->
+                            LocalBroadcastManager.getInstance(currentCtx)
+                                .sendBroadcast(Intent(ActivityMain.ACTION_SHOW_LOADING))
+                        }
+                    }
 
-                downloadJob = lifecycleScope.launch {
-                    val result = withContext(Dispatchers.IO) {
+                    val downloaded = withContext(Dispatchers.IO) {
                         val params = hashMapOf("hidebroken" to (!showBroken).toString())
                         Utils.downloadFeedRelative(httpClient, act, url, forceUpdate, params)
                     }
@@ -82,35 +93,42 @@ open class FragmentBase : Fragment() {
                         LocalBroadcastManager.getInstance(currentCtx)
                             .sendBroadcast(Intent(ActivityMain.ACTION_HIDE_LOADING))
                     }
+                    downloaded
+                }
+
+                if (BuildConfig.DEBUG) {
+                    Log.d(TAG, "Download relativeUrl finished:$url")
+                }
+                if (result != null) {
                     if (BuildConfig.DEBUG) {
-                        Log.d(TAG, "Download relativeUrl finished:$url")
+                        Log.d(TAG, "Download relativeUrl OK:$url")
                     }
-                    if (result != null) {
-                        if (BuildConfig.DEBUG) {
-                            Log.d(TAG, "Download relativeUrl OK:$url")
-                        }
-                        urlResult = result
-                        RefreshListGui()
-                    } else {
-                        try {
-                            Toast.makeText(
-                                context,
-                                resources.getText(R.string.error_list_update),
-                                Toast.LENGTH_SHORT
-                            ).show()
-                        } catch (e: Exception) {
-                            Log.e("ERR", e.toString())
-                        }
+                    urlResult = result
+                    withContext(Dispatchers.Default) {
+                        processResultInBackground(result)
+                    }
+                    if (cached != null) {
+                        DownloadFinished()
+                    }
+                    RefreshListGui()
+                } else {
+                    try {
+                        Toast.makeText(
+                            context,
+                            resources.getText(R.string.error_list_update),
+                            Toast.LENGTH_SHORT
+                        ).show()
+                    } catch (e: Exception) {
+                        Log.e("ERR", e.toString())
                     }
                 }
-            } else {
-                urlResult = cache
-                DownloadFinished()
-                RefreshListGui()
             }
         } else {
             RefreshListGui()
         }
+    }
+
+    protected open suspend fun processResultInBackground(rawResult: String) {
     }
 
     protected open fun RefreshListGui() {

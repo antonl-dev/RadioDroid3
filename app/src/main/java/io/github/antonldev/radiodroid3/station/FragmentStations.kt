@@ -107,6 +107,9 @@ class FragmentStations : FragmentBase(), IFragmentSearchable, StationsFilter.Dat
     private var lastSearchStyle = StationsFilter.SearchStyle.ByName
     private var lastQuery: String? = ""
     private var unFilteredStations: List<DataRadioStation> = emptyList()
+    private var parsedRawResult: String? = null
+    private var parsedAllStations: List<DataRadioStation> = emptyList()
+    private var parsedFilteredStations: List<DataRadioStation> = emptyList()
     private lateinit var queue: StationSaveManager
 
     override val originalStationList: List<DataRadioStation>
@@ -183,6 +186,24 @@ class FragmentStations : FragmentBase(), IFragmentSearchable, StationsFilter.Dat
         }
     }
 
+    override suspend fun processResultInBackground(rawResult: String) {
+        val ctx = context ?: return
+        val prefs = sharedPref ?: PreferenceManager.getDefaultSharedPreferences(ctx).also {
+            sharedPref = it
+        }
+        val showBroken = prefs.getBoolean("show_broken", false)
+        val radioStations = DataRadioStation.DecodeJson(rawResult)
+        val filtered = ArrayList<DataRadioStation>(radioStations.size)
+        for (station in radioStations) {
+            if (showBroken || (station.Working && !station.SslError)) {
+                filtered.add(station)
+            }
+        }
+        parsedAllStations = radioStations
+        parsedFilteredStations = filtered
+        parsedRawResult = rawResult
+    }
+
     override fun RefreshListGui() {
         if (!hasUrl()) {
             return
@@ -191,24 +212,33 @@ class FragmentStations : FragmentBase(), IFragmentSearchable, StationsFilter.Dat
         if (BuildConfig.DEBUG) Log.d(TAG, "refreshing the stations list.")
 
         val ctx = context ?: return
+        val raw = getUrlResult() ?: return
         if (sharedPref == null) {
             sharedPref = PreferenceManager.getDefaultSharedPreferences(ctx)
         }
 
-        val showBroken = sharedPref?.getBoolean("show_broken", false) ?: false
+        val radioStations: List<DataRadioStation>
+        val filteredStationsList: List<DataRadioStation>
+        if (parsedRawResult === raw) {
+            radioStations = parsedAllStations
+            filteredStationsList = parsedFilteredStations
+        } else {
+            val showBroken = sharedPref?.getBoolean("show_broken", false) ?: false
+            val decoded = DataRadioStation.DecodeJson(raw)
+            val filtered = ArrayList<DataRadioStation>(decoded.size)
+            for (station in decoded) {
+                if (showBroken || (station.Working && !station.SslError)) {
+                    filtered.add(station)
+                }
+            }
+            radioStations = decoded
+            filteredStationsList = filtered
+        }
 
-        val filteredStationsList = ArrayList<DataRadioStation>()
-        val radioStations = DataRadioStation.DecodeJson(getUrlResult())
         queue.clear()
         queue.addAll(radioStations)
 
         if (BuildConfig.DEBUG) Log.d(TAG, "station count:${radioStations.size}")
-
-        for (station in radioStations) {
-            if (showBroken || (station.Working && !station.SslError)) {
-                filteredStationsList.add(station)
-            }
-        }
 
         unFilteredStations = filteredStationsList
         uiState.update { it.copy(stations = filteredStationsList, hasError = false) }
