@@ -59,6 +59,7 @@ import androidx.compose.ui.platform.ViewCompositionStrategy
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
+import androidx.lifecycle.ViewModelProvider
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.localbroadcastmanager.content.LocalBroadcastManager
 import androidx.preference.PreferenceManager
@@ -100,6 +101,7 @@ class FragmentStations : FragmentBase(), IFragmentSearchable, StationsFilter.Dat
     private val uiState = MutableStateFlow(StationsUiState())
     private var sharedPref: SharedPreferences? = null
     private var searchEnabled = false
+    private var searchViewModel: SearchViewModel? = null
 
     private var stationsFilter: StationsFilter? = null
     private var lastSearchStyle = StationsFilter.SearchStyle.ByName
@@ -115,11 +117,22 @@ class FragmentStations : FragmentBase(), IFragmentSearchable, StationsFilter.Dat
         filteredStations: List<DataRadioStation>?
     ) {
         val list = filteredStations ?: emptyList()
+        val hasError = status == StationsFilter.SearchStatus.ERROR
         uiState.update {
             it.copy(
                 stations = list,
                 isRefreshing = false,
-                hasError = status == StationsFilter.SearchStatus.ERROR
+                hasError = hasError
+            )
+        }
+        if (searchEnabled) {
+            val current = uiState.value
+            searchViewModel?.updateResults(
+                query = current.searchQuery,
+                searchStyle = lastSearchStyle,
+                hasSearched = current.hasSearched,
+                stations = list,
+                hasError = hasError
             )
         }
         context?.let {
@@ -239,10 +252,26 @@ class FragmentStations : FragmentBase(), IFragmentSearchable, StationsFilter.Dat
 
         RefreshListGui()
 
-        if (stationsFilter != null) {
-            Log.d("STATIONS", "do queued search for: $lastQuery style=$lastSearchStyle")
-            stationsFilter?.clearList()
-            Search(lastSearchStyle, lastQuery)
+        if (searchEnabled) {
+            val vm = ViewModelProvider(requireActivity())[SearchViewModel::class.java]
+            searchViewModel = vm
+            if (!lastQuery.isNullOrBlank()) {
+                Log.d("STATIONS", "do queued search for: $lastQuery style=$lastSearchStyle")
+                stationsFilter?.clearList()
+                Search(lastSearchStyle, lastQuery)
+            } else if (vm.hasSearched) {
+                lastQuery = vm.query
+                lastSearchStyle = vm.searchStyle
+                uiState.update {
+                    it.copy(
+                        searchQuery = vm.query,
+                        hasSearched = true,
+                        stations = vm.stations,
+                        hasError = vm.hasError,
+                        isRefreshing = false
+                    )
+                }
+            }
         }
 
         return ComposeView(requireContext()).apply {
@@ -260,7 +289,22 @@ class FragmentStations : FragmentBase(), IFragmentSearchable, StationsFilter.Dat
                         hasSearched = state.hasSearched,
                         focusSearchRequest = state.focusSearchRequest,
                         onSearchQueryChange = { newQuery ->
-                            uiState.update { it.copy(searchQuery = newQuery) }
+                            if (searchEnabled) {
+                                searchViewModel?.updateQuery(newQuery)
+                            }
+                            if (newQuery.isBlank()) {
+                                lastQuery = ""
+                                uiState.update {
+                                    it.copy(
+                                        searchQuery = newQuery,
+                                        hasSearched = false,
+                                        stations = emptyList(),
+                                        hasError = false
+                                    )
+                                }
+                            } else {
+                                uiState.update { it.copy(searchQuery = newQuery) }
+                            }
                         },
                         onSearchSubmit = { query ->
                             performStationSearch(StationsFilter.SearchStyle.ByName, query)
@@ -343,14 +387,19 @@ class FragmentStations : FragmentBase(), IFragmentSearchable, StationsFilter.Dat
         val displayQuery = if (query.isNullOrBlank()) {
             ""
         } else {
-            when (searchStyle) {
-                StationsFilter.SearchStyle.ByTagExact ->
-                    SearchQueryParser.formatPrefixedQuery(SearchQueryParser.SearchMode.BY_TAG, query)
-                StationsFilter.SearchStyle.ByCountryCodeExact ->
-                    SearchQueryParser.formatPrefixedQuery(SearchQueryParser.SearchMode.BY_COUNTRY, query)
-                StationsFilter.SearchStyle.ByLanguageExact ->
-                    SearchQueryParser.formatPrefixedQuery(SearchQueryParser.SearchMode.BY_LANGUAGE, query)
-                StationsFilter.SearchStyle.ByName -> query
+            val alreadyPrefixed = SearchQueryParser.parse(query).mode != SearchQueryParser.SearchMode.BY_NAME
+            if (alreadyPrefixed) {
+                query
+            } else {
+                when (searchStyle) {
+                    StationsFilter.SearchStyle.ByTagExact ->
+                        SearchQueryParser.formatPrefixedQuery(SearchQueryParser.SearchMode.BY_TAG, query)
+                    StationsFilter.SearchStyle.ByCountryCodeExact ->
+                        SearchQueryParser.formatPrefixedQuery(SearchQueryParser.SearchMode.BY_COUNTRY, query)
+                    StationsFilter.SearchStyle.ByLanguageExact ->
+                        SearchQueryParser.formatPrefixedQuery(SearchQueryParser.SearchMode.BY_LANGUAGE, query)
+                    StationsFilter.SearchStyle.ByName -> query
+                }
             }
         }
         uiState.update { it.copy(searchQuery = displayQuery) }
