@@ -7,6 +7,8 @@ import android.content.Intent
 import android.net.Uri
 import android.widget.ImageView
 import android.widget.Toast
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.ScrollState
 import androidx.compose.foundation.clickable
@@ -18,6 +20,7 @@ import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -69,6 +72,7 @@ import kotlinx.coroutines.launch
 import io.github.antonldev.radiodroid3.CountryFlagsLoader
 import io.github.antonldev.radiodroid3.R
 import io.github.antonldev.radiodroid3.history.TrackHistoryEntry
+import io.github.antonldev.radiodroid3.history.TrackHistoryExporter
 import io.github.antonldev.radiodroid3.recording.DataRecording
 import io.github.antonldev.radiodroid3.ui.components.EmptyStateView
 import io.github.antonldev.radiodroid3.utils.ImageLoader
@@ -439,13 +443,28 @@ internal fun FullPlayerScreen(
                             state.historyEntries
                         }
                     }
+                    val exportLauncher = rememberLauncherForActivityResult(
+                        contract = ActivityResultContracts.CreateDocument("text/csv")
+                    ) { uri: Uri? ->
+                        if (uri != null) {
+                            try {
+                                context.contentResolver.openOutputStream(uri)?.use { out ->
+                                    out.write(TrackHistoryExporter.toCsv(displayedHistory).toByteArray(Charsets.UTF_8))
+                                }
+                                Toast.makeText(context, "Track history exported", Toast.LENGTH_SHORT).show()
+                            } catch (_: Exception) {
+                                Toast.makeText(context, "Failed to export track history", Toast.LENGTH_SHORT).show()
+                            }
+                        }
+                    }
 
                     Column(modifier = Modifier.fillMaxSize()) {
                         Row(
                             modifier = Modifier
                                 .fillMaxWidth()
                                 .padding(top = 6.dp),
-                            horizontalArrangement = Arrangement.spacedBy(8.dp)
+                            horizontalArrangement = Arrangement.spacedBy(8.dp),
+                            verticalAlignment = Alignment.CenterVertically
                         ) {
                             FilterChip(
                                 selected = !stationHistoryOnly,
@@ -457,6 +476,19 @@ internal fun FullPlayerScreen(
                                 onClick = { stationHistoryOnly = true },
                                 enabled = !state.currentStationUuid.isNullOrEmpty(),
                                 label = { Text("This station") }
+                            )
+                            Spacer(modifier = Modifier.weight(1f))
+                            AssistChip(
+                                onClick = { exportLauncher.launch("RadioDroid3_Track_History.csv") },
+                                enabled = displayedHistory.isNotEmpty(),
+                                label = { Text("Export CSV") },
+                                leadingIcon = {
+                                    Icon(
+                                        painter = painterResource(R.drawable.ic_save_black_24dp),
+                                        contentDescription = null,
+                                        modifier = Modifier.size(16.dp)
+                                    )
+                                }
                             )
                         }
 
