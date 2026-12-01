@@ -33,7 +33,9 @@ import androidx.compose.foundation.pager.rememberPagerState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.AssistChip
+import androidx.compose.material3.Checkbox
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.ElevatedCard
@@ -50,6 +52,7 @@ import androidx.compose.material3.SuggestionChip
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Tab
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -120,6 +123,7 @@ internal fun FullPlayerScreen(
     val topPagerState = rememberPagerState(pageCount = { 2 })
     val bottomPagerState = rememberPagerState(initialPage = requestedBottomTab, pageCount = { 2 })
     var showEqualizer by remember { mutableStateOf(false) }
+    var searchPickerQuery by remember { mutableStateOf<String?>(null) }
 
     Surface(
         modifier = Modifier.fillMaxSize(),
@@ -405,7 +409,16 @@ internal fun FullPlayerScreen(
                         label = { Text("Copy track") }
                     )
                     AssistChip(
-                        onClick = { openMusicSearch(context, state.title) },
+                        onClick = {
+                            val pref = PreferenceManager
+                                .getDefaultSharedPreferences(context)
+                                .getString("music_search_provider", "ask")
+                            if (pref == null || pref == "ask") {
+                                searchPickerQuery = state.title
+                            } else {
+                                openMusicSearch(context, state.title, pref)
+                            }
+                        },
                         label = { Text("Search track") }
                     )
                 }
@@ -413,6 +426,23 @@ internal fun FullPlayerScreen(
 
             if (showEqualizer) {
                 EqualizerBottomSheet(onDismiss = { showEqualizer = false })
+            }
+
+            searchPickerQuery?.let { query ->
+                MusicSearchPickerDialog(
+                    query = query,
+                    onDismiss = { searchPickerQuery = null },
+                    onSelect = { provider, setAsDefault ->
+                        if (setAsDefault) {
+                            PreferenceManager.getDefaultSharedPreferences(context)
+                                .edit()
+                                .putString("music_search_provider", provider.id)
+                                .apply()
+                        }
+                        searchPickerQuery = null
+                        openMusicSearch(context, query, provider.id)
+                    }
+                )
             }
 
             PrimaryTabRow(selectedTabIndex = bottomPagerState.currentPage) {
@@ -577,6 +607,20 @@ internal fun FullPlayerScreen(
                                             }
                                         )
                                         DropdownMenuItem(
+                                            text = { Text("Open in Apple Music") },
+                                            onClick = {
+                                                menuExpanded = false
+                                                openMusicSearch(context, trackText, "applemusic")
+                                            }
+                                        )
+                                        DropdownMenuItem(
+                                            text = { Text("Open in SoundCloud") },
+                                            onClick = {
+                                                menuExpanded = false
+                                                openMusicSearch(context, trackText, "soundcloud")
+                                            }
+                                        )
+                                        DropdownMenuItem(
                                             text = { Text("Web Search") },
                                             onClick = {
                                                 menuExpanded = false
@@ -650,6 +694,106 @@ private fun copyToClipboard(context: Context, text: String) {
     Toast.makeText(context, "Copied: $text", Toast.LENGTH_SHORT).show()
 }
 
+private data class MusicSearchProvider(
+    val id: String,
+    val label: String,
+    val packageName: String?
+)
+
+private val MUSIC_SEARCH_PROVIDERS = listOf(
+    MusicSearchProvider("ytmusic", "YouTube Music", "com.google.android.apps.youtube.music"),
+    MusicSearchProvider("spotify", "Spotify", "com.spotify.music"),
+    MusicSearchProvider("applemusic", "Apple Music", "com.apple.android.music"),
+    MusicSearchProvider("soundcloud", "SoundCloud", "com.soundcloud.android"),
+    MusicSearchProvider("web", "Web Search", null)
+)
+
+@Composable
+private fun MusicSearchPickerDialog(
+    query: String,
+    onDismiss: () -> Unit,
+    onSelect: (MusicSearchProvider, Boolean) -> Unit
+) {
+    val context = LocalContext.current
+    var setAsDefault by remember { mutableStateOf(false) }
+
+    val sortedProviders = remember(context) {
+        val pm = context.packageManager
+        MUSIC_SEARCH_PROVIDERS.map { provider ->
+            val installed = provider.packageName != null &&
+                pm.getLaunchIntentForPackage(provider.packageName) != null
+            provider to installed
+        }.sortedByDescending { it.second }
+    }
+
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        title = { Text("Search track with…") },
+        text = {
+            Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                Text(
+                    text = query,
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    maxLines = 2,
+                    overflow = TextOverflow.Ellipsis,
+                    modifier = Modifier.padding(bottom = 8.dp)
+                )
+                sortedProviders.forEach { (provider, installed) ->
+                    Surface(
+                        onClick = { onSelect(provider, setAsDefault) },
+                        shape = RoundedCornerShape(10.dp),
+                        color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.45f),
+                        modifier = Modifier.fillMaxWidth()
+                    ) {
+                        Row(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .padding(horizontal = 14.dp, vertical = 12.dp),
+                            horizontalArrangement = Arrangement.SpaceBetween,
+                            verticalAlignment = Alignment.CenterVertically
+                        ) {
+                            Text(
+                                text = provider.label,
+                                style = MaterialTheme.typography.bodyLarge
+                            )
+                            if (installed) {
+                                Text(
+                                    text = "Installed",
+                                    style = MaterialTheme.typography.labelSmall,
+                                    color = MaterialTheme.colorScheme.primary
+                                )
+                            }
+                        }
+                    }
+                }
+                Row(
+                    verticalAlignment = Alignment.CenterVertically,
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(top = 8.dp)
+                        .clickable { setAsDefault = !setAsDefault }
+                ) {
+                    Checkbox(
+                        checked = setAsDefault,
+                        onCheckedChange = { setAsDefault = it }
+                    )
+                    Text(
+                        text = "Always use as default",
+                        style = MaterialTheme.typography.bodyMedium
+                    )
+                }
+            }
+        },
+        confirmButton = {},
+        dismissButton = {
+            TextButton(onClick = onDismiss) {
+                Text(stringResource(android.R.string.cancel))
+            }
+        }
+    )
+}
+
 private fun openMusicSearch(
     context: Context,
     queryText: String,
@@ -661,6 +805,8 @@ private fun openMusicSearch(
     val encoded = Uri.encode(queryText)
     val url = when (provider) {
         "spotify" -> "https://open.spotify.com/search/$encoded"
+        "applemusic" -> "https://music.apple.com/search?term=$encoded"
+        "soundcloud" -> "https://soundcloud.com/search?q=$encoded"
         "web" -> "https://www.google.com/search?q=$encoded"
         else -> "https://music.youtube.com/search?q=$encoded"
     }

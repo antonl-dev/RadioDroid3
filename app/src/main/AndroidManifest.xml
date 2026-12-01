@@ -31,6 +31,10 @@
 
     <queries>
         <package android:name="com.geecko.QuickLyric" />
+        <package android:name="com.google.android.apps.youtube.music" />
+        <package android:name="com.spotify.music" />
+        <package android:name="com.apple.android.music" />
+        <package android:name="com.soundcloud.android" />
     </queries>
 
     <application

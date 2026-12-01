@@ -139,7 +139,7 @@
 
         <ListPreference
             android:key="music_search_provider"
-            android:defaultValue="ytmusic"
+            android:defaultValue="ask"
             android:entries="@array/music_search_provider_entries"
             android:entryValues="@array/music_search_provider_values"
             android:summary="%s"

@@ -385,13 +385,19 @@
     </string-array>
 
     <string-array name="music_search_provider_entries">
+        <item>Ask every time</item>
         <item>YouTube Music</item>
         <item>Spotify</item>
+        <item>Apple Music</item>
+        <item>SoundCloud</item>
         <item>Web Search</item>
     </string-array>
     <string-array name="music_search_provider_values">
+        <item>ask</item>
         <item>ytmusic</item>
         <item>spotify</item>
+        <item>applemusic</item>
+        <item>soundcloud</item>
         <item>web</item>
     </string-array>
 
