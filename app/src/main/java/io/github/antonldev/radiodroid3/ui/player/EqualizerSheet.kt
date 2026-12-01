@@ -1,6 +1,7 @@
 package io.github.antonldev.radiodroid3.ui.player
 
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
@@ -8,6 +9,8 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.requiredWidth
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.rememberScrollState
@@ -23,9 +26,11 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import io.github.antonldev.radiodroid3.R
@@ -92,36 +97,60 @@ internal fun EqualizerBottomSheet(
                 }
             }
 
-            eqState.bands.forEach { band ->
-                val freqLabel = if (band.centerFreqHz >= 1000) {
-                    "${band.centerFreqHz / 1000} kHz"
-                } else {
-                    "${band.centerFreqHz} Hz"
-                }
-                val dbValue = band.levelMb / 100f
-                Column(modifier = Modifier.fillMaxWidth()) {
-                    Row(
-                        modifier = Modifier.fillMaxWidth(),
-                        horizontalArrangement = Arrangement.SpaceBetween
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(vertical = 8.dp),
+                horizontalArrangement = Arrangement.spacedBy(4.dp),
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                eqState.bands.forEach { band ->
+                    val freqLabel = if (band.centerFreqHz >= 1000) {
+                        val khz = band.centerFreqHz / 1000f
+                        if (khz == khz.toInt().toFloat()) "${khz.toInt()}k" else String.format("%.1fk", khz)
+                    } else {
+                        "${band.centerFreqHz}"
+                    }
+                    val dbValue = band.levelMb / 100f
+                    Column(
+                        modifier = Modifier.weight(1f),
+                        horizontalAlignment = Alignment.CenterHorizontally,
+                        verticalArrangement = Arrangement.spacedBy(4.dp)
                     ) {
                         Text(
-                            text = freqLabel,
-                            style = MaterialTheme.typography.labelLarge
+                            text = String.format("%+.0fdB", dbValue),
+                            style = MaterialTheme.typography.labelSmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            textAlign = TextAlign.Center,
+                            maxLines = 1
                         )
+                        Box(
+                            modifier = Modifier
+                                .width(44.dp)
+                                .height(180.dp),
+                            contentAlignment = Alignment.Center
+                        ) {
+                            Slider(
+                                value = band.levelMb.toFloat(),
+                                onValueChange = {
+                                    EqualizerManager.setBandLevel(context, band.index, it.roundToInt().toShort())
+                                },
+                                valueRange = band.minLevelMb.toFloat()..band.maxLevelMb.toFloat(),
+                                enabled = eqState.enabled,
+                                modifier = Modifier
+                                    .requiredWidth(180.dp)
+                                    .height(44.dp)
+                                    .graphicsLayer { rotationZ = 270f }
+                            )
+                        }
                         Text(
-                            text = String.format("%+.1f dB", dbValue),
-                            style = MaterialTheme.typography.labelMedium,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant
+                            text = freqLabel,
+                            style = MaterialTheme.typography.labelSmall,
+                            fontWeight = FontWeight.Medium,
+                            textAlign = TextAlign.Center,
+                            maxLines = 1
                         )
                     }
-                    Slider(
-                        value = band.levelMb.toFloat(),
-                        onValueChange = {
-                            EqualizerManager.setBandLevel(context, band.index, it.roundToInt().toShort())
-                        },
-                        valueRange = band.minLevelMb.toFloat()..band.maxLevelMb.toFloat(),
-                        enabled = eqState.enabled
-                    )
                 }
             }
 
