@@ -1,0 +1,11 @@
+RadioDroid3 is an ad-free, open-source Android internet radio player powered by the community-driven Radio Browser directory (30,000+ live stations worldwide).
+
+Modernized with 100% Kotlin, Jetpack Compose, Material 3 (Material You), and AndroidX Media3 (ExoPlayer):
+
+• Material 3 & Material You: Dynamic wallpaper-based color theming on Android 12+, clean light/dark themes, and an adaptive + themed monochrome app icon.
+• Smart Discovery & Filtering: Browse Local, Top Clicks, Top Votes, Recently Changed, Currently Listening, Tags, Countries, and Languages. Filter by bitrate (128+ kbps), codec (MP3, AAC, FLAC, OGG), and group duplicate streams.
+• Playback, 15s Rewind & Equalizer: Built-in multi-band Equalizer with presets and Bass Boost, 15-second live stream rewind, stream recording, and one-tap track copy/search.
+• Data Saver & Metered Protection: Automatically switches to lower-bitrate streams or warns before playing high-bitrate streams on metered networks.
+• Favorites, History & Backup: Swipe-to-remove with Undo, list or grid favorites view, .m3u playlist import/export, Room-backed track history, and one-tap JSON backup & restore.
+• Sleep Timer, Radio Alarms, Home Screen Widget & Android Auto support.
+• Zero Ads, Zero Tracking: 100% FOSS (`free` flavor has no Google Play Services).

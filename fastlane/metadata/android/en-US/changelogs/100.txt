@@ -1,0 +1,5 @@
+RadioDroid3 v1.0.0:
+- Modernized 100% Kotlin, Jetpack Compose, and Material 3 (Material You) UI
+- New package ID (io.github.antonldev.radiodroid3) for side-by-side install
+- New Material You adaptive and monochrome themed app icon
+- AndroidX Media3 playback with 15s rewind, built-in Equalizer, Data Saver, and Material You widget

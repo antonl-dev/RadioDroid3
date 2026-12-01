@@ -10,12 +10,23 @@
   </p>
 
   <p>
-    <a href="https://github.com/antonl-dev/RadioDroid3/releases"><strong>Download Latest APK (GitHub Releases)</strong></a>
+    <a href="https://github.com/antonl-dev/RadioDroid3/releases/latest">
+      <img src="https://img.shields.io/github/v/release/antonl-dev/RadioDroid3?style=flat-square&color=6750A4" alt="Latest Release" />
+    </a>
+    <a href="https://github.com/antonl-dev/RadioDroid3/releases">
+      <img src="https://img.shields.io/github/downloads/antonl-dev/RadioDroid3/total?style=flat-square&color=6750A4" alt="Total Downloads" />
+    </a>
+    <img src="https://img.shields.io/badge/Android-6.0%2B%20(API%2023%2B)-3DDC84?style=flat-square&logo=android&logoColor=white" alt="Android 6.0+" />
+    <a href="https://www.gnu.org/licenses/gpl-3.0.html">
+      <img src="https://img.shields.io/badge/License-GPLv3-blue?style=flat-square" alt="GPLv3 License" />
+    </a>
   </p>
 
-  <a href="https://www.gnu.org/licenses/gpl-3.0.html" target="_blank">
-    <img src="https://www.gnu.org/graphics/gplv3-with-text-84x42.png" alt="GPLv3 License" />
-  </a>
+  <p>
+    <a href="https://github.com/antonl-dev/RadioDroid3/releases"><strong>Download Latest APK (GitHub Releases)</strong></a>
+    &nbsp;·&nbsp;
+    <a href="https://apps.obtainium.imranr.dev/redirect?r=obtainium://add/https://github.com/antonl-dev/RadioDroid3"><strong>Install with Obtainium</strong></a>
+  </p>
 </div>
 
 ---
