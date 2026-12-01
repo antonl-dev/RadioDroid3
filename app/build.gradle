@@ -84,7 +84,7 @@ android {
         // Define your application name here.
         // It must neither be present in /res/values/strings.xml
         // nor in /res/values/string_no_translate.xml
-        resValue 'string', 'app_name_untranslated', 'RadioDroid'
+        resValue 'string', 'app_name_untranslated', 'RadioDroid2'
 
         // Build metadata shown on the About screen (FragmentAbout). These do not
         // vary per variant, so they are injected here rather than via the (removed

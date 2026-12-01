@@ -1,7 +1,7 @@
 <div align="center">
   <img src="https://user-images.githubusercontent.com/38007519/39290477-e1bac174-4959-11e8-9229-836355a74a7c.png" alt="RadioDroid Logo" />
 
-  <h1>RadioDroid — Modern Material 3 Internet Radio Player for Android</h1>
+  <h1>RadioDroid2 — Modern Material 3 Internet Radio Player for Android</h1>
 
   <p>
     An ad-free, open-source Android radio streaming app powered by
@@ -51,8 +51,8 @@
 
 Grab the latest APK from [GitHub Releases](https://github.com/antonl-dev/RadioDroid/releases):
 
-- **`RadioDroid-free-*.apk`** — Recommended for most users (FOSS, no Google Play Services).
-- **`RadioDroid-play-*.apk`** — Includes Google Cast support.
+- **`RadioDroid2-free-*.apk`** — Recommended for most users (FOSS, no Google Play Services).
+- **`RadioDroid2-play-*.apk`** — Includes Google Cast support.
 
 > **Note:** If you are switching from another fork or F-Droid build signed with a different key, uninstall the previous version first before installing.
 
