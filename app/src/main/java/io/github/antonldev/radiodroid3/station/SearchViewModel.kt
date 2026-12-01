@@ -7,6 +7,7 @@ import androidx.lifecycle.ViewModel
  * survive tab switches and top-level navigation during the same app session.
  */
 class SearchViewModel : ViewModel() {
+    var selectedTabIndex: Int = -1
     var query: String = ""
         private set
     var searchStyle: StationsFilter.SearchStyle = StationsFilter.SearchStyle.ByName

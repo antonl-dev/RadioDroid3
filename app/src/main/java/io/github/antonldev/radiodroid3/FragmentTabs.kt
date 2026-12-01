@@ -10,12 +10,14 @@ import android.view.ViewGroup
 import androidx.fragment.app.Fragment
 import androidx.fragment.app.FragmentManager
 import androidx.fragment.app.FragmentPagerAdapter
+import androidx.lifecycle.ViewModelProvider
 import androidx.preference.PreferenceManager
 import androidx.viewpager.widget.ViewPager
 import com.google.android.material.tabs.TabLayout
 import io.github.antonldev.radiodroid3.interfaces.IFragmentRefreshable
 import io.github.antonldev.radiodroid3.interfaces.IFragmentSearchable
 import io.github.antonldev.radiodroid3.station.FragmentStations
+import io.github.antonldev.radiodroid3.station.SearchViewModel
 import io.github.antonldev.radiodroid3.station.StationsFilter
 import io.github.antonldev.radiodroid3.utils.LocalCountryHelper
 
@@ -58,12 +60,19 @@ class FragmentTabs : Fragment(), IFragmentRefreshable, IFragmentSearchable {
 
         setupViewPager(pager)
 
+        val searchViewModel = ViewModelProvider(requireActivity())[SearchViewModel::class.java]
         val queuedQuery = queuedSearchQuery
         if (queuedQuery != null) {
             Log.d("TABS", "do queued search by name:$queuedQuery")
             Search(queuedSearchStyle, queuedQuery)
             queuedSearchQuery = null
             queuedSearchStyle = StationsFilter.SearchStyle.ByName
+        } else {
+            val savedTab = searchViewModel.selectedTabIndex
+            val count = pager.adapter?.count ?: 0
+            if (savedTab in 0 until count) {
+                pager.setCurrentItem(savedTab, false)
+            }
         }
 
         /*
@@ -74,6 +83,12 @@ class FragmentTabs : Fragment(), IFragmentRefreshable, IFragmentSearchable {
         tabLayout.post {
             if (context != null) {
                 tabLayout.setupWithViewPager(pager)
+                val targetTab = searchViewModel.selectedTabIndex
+                val count = pager.adapter?.count ?: 0
+                if (queuedQuery == null && targetTab in 0 until count) {
+                    pager.setCurrentItem(targetTab, false)
+                    tabLayout.getTabAt(targetTab)?.select()
+                }
             }
         }
 
@@ -173,6 +188,9 @@ class FragmentTabs : Fragment(), IFragmentRefreshable, IFragmentSearchable {
         pager.adapter = adapter
         pager.addOnPageChangeListener(object : androidx.viewpager.widget.ViewPager.SimpleOnPageChangeListener() {
             override fun onPageSelected(position: Int) {
+                if (isAdded) {
+                    ViewModelProvider(requireActivity())[SearchViewModel::class.java].selectedTabIndex = position
+                }
                 if (position != IDX_SEARCH) {
                     previousTabBeforeSearch = -1
                 }
