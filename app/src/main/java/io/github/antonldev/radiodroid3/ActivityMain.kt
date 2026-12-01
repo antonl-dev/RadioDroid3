@@ -673,79 +673,11 @@ class ActivityMain : AppCompatActivity(),
     override fun onActivityResult(requestCode: Int, resultCode: Int, resultData: Intent?) {
         @Suppress("DEPRECATION")
         super.onActivityResult(requestCode, resultCode, resultData)
-
-        if (requestCode == ACTION_SAVE_FILE && resultCode == RESULT_OK) {
-            val uri = resultData?.data
-            if (uri != null) {
-                Log.d(TAG, "Choosen save path: $uri")
-                val radioDroidApp = application as RadioDroidApp
-                val favouriteManager = radioDroidApp.favouriteManager
-                val historyManager = radioDroidApp.historyManager
-                try {
-                    contentResolver.openOutputStream(uri)?.let { os ->
-                        val writer = OutputStreamWriter(os)
-                        if (selectedMenuItem == R.id.nav_item_starred) {
-                            favouriteManager.SaveM3UWriter(writer)
-                        } else if (selectedMenuItem == R.id.nav_item_history) {
-                            historyManager.SaveM3UWriter(writer)
-                        }
-                    }
-                } catch (e: Exception) {
-                    Log.e(TAG, "Unable to write to file $e")
-                }
-            }
-        }
-        if (requestCode == ACTION_LOAD_FILE && resultCode == RESULT_OK) {
-            val uri = resultData?.data
-            if (uri != null) {
-                Log.d(TAG, "Choosen load path: $uri")
-                val radioDroidApp = application as RadioDroidApp
-                val favouriteManager = radioDroidApp.favouriteManager
-                try {
-                    contentResolver.openInputStream(uri)?.let { isStream ->
-                        val reader = InputStreamReader(isStream)
-                        var displayName = ""
-                        try {
-                            contentResolver.query(uri, null, null, null, null)?.use { cursor ->
-                                if (cursor.moveToFirst()) {
-                                    val nameIndex = cursor.getColumnIndex(OpenableColumns.DISPLAY_NAME)
-                                    if (nameIndex >= 0) {
-                                        displayName = cursor.getString(nameIndex) ?: ""
-                                    }
-                                }
-                            }
-                        } catch (e: Exception) {
-                            Log.e(TAG, "Unable to get display name from SAF Uri", e)
-                        }
-                        favouriteManager.LoadM3USimple(reader, displayName)
-                    }
-                } catch (e: Exception) {
-                    Log.e(TAG, "Unable to load to file $e")
-                }
-            }
-        }
+        MainActivityDialogs.handleBackupActivityResult(this, requestCode, resultCode, resultData, selectedMenuItem)
     }
 
     override fun onFileSelected(dialog: FileDialog, file: File) {
-        try {
-            Log.i("MAIN", "save to ${file.parent}/${file.name}")
-            val radioDroidApp = application as RadioDroidApp
-            val favouriteManager = radioDroidApp.favouriteManager
-            val historyManager = radioDroidApp.historyManager
-
-            val parentPath = file.parent ?: ""
-            if (dialog is SaveFileDialog) {
-                if (selectedMenuItem == R.id.nav_item_starred) {
-                    favouriteManager.SaveM3U(parentPath, file.name)
-                } else if (selectedMenuItem == R.id.nav_item_history) {
-                    historyManager.SaveM3U(parentPath, file.name)
-                }
-            } else if (dialog is OpenFileDialog) {
-                favouriteManager.LoadM3U(parentPath, file.name)
-            }
-        } catch (e: Exception) {
-            Log.e("MAIN", e.toString())
-        }
+        MainActivityDialogs.handleFileSelected(this, dialog, file, selectedMenuItem)
     }
 
     fun SaveFavourites() {
@@ -833,38 +765,10 @@ class ActivityMain : AppCompatActivity(),
             }
             R.id.action_delete -> {
                 if (selectedMenuItem == R.id.nav_item_history) {
-                    AlertDialog.Builder(this)
-                        .setMessage(getString(R.string.alert_delete_history))
-                        .setCancelable(true)
-                        .setPositiveButton(getString(R.string.yes)) { _, _ ->
-                            val radioDroidApp = application as RadioDroidApp
-                            radioDroidApp.historyManager.clear()
-                            Toast.makeText(
-                                applicationContext,
-                                getString(R.string.notify_deleted_history),
-                                Toast.LENGTH_SHORT
-                            ).show()
-                            recreate()
-                        }
-                        .setNegativeButton(getString(R.string.no), null)
-                        .show()
+                    MainActivityDialogs.confirmDeleteHistory(this)
                 }
                 if (selectedMenuItem == R.id.nav_item_starred) {
-                    AlertDialog.Builder(this)
-                        .setMessage(getString(R.string.alert_delete_favorites))
-                        .setCancelable(true)
-                        .setPositiveButton(getString(R.string.yes)) { _, _ ->
-                            val radioDroidApp = application as RadioDroidApp
-                            radioDroidApp.favouriteManager.clear()
-                            Toast.makeText(
-                                applicationContext,
-                                getString(R.string.notify_deleted_favorites),
-                                Toast.LENGTH_SHORT
-                            ).show()
-                            recreate()
-                        }
-                        .setNegativeButton(getString(R.string.no), null)
-                        .show()
+                    MainActivityDialogs.confirmDeleteFavorites(this)
                 }
                 return true
             }
@@ -1077,25 +981,7 @@ class ActivityMain : AppCompatActivity(),
     }
 
     private fun changeTimer() {
-        val currenTimerSeconds = PlayerServiceUtil.getTimerSeconds()
-        val currentTimerMinutes = when {
-            currenTimerSeconds <= 0 -> sharedPref.getInt("sleep_timer_default_minutes", 10)
-            currenTimerSeconds < 60 -> 1
-            else -> (currenTimerSeconds / 60).toInt()
-        }
-
-        showMaterialSleepTimerDialog(
-            context = this,
-            initialMinutes = currentTimerMinutes,
-            onApply = { minutes ->
-                PlayerServiceUtil.clearTimer()
-                PlayerServiceUtil.addTimer(minutes * 60)
-                sharedPref.edit().putInt("sleep_timer_default_minutes", minutes).apply()
-            },
-            onClear = {
-                PlayerServiceUtil.clearTimer()
-            }
-        )
+        MainActivityDialogs.showSleepTimerDialog(this, sharedPref)
     }
 
     private fun selectMPDServer() {
@@ -1171,7 +1057,7 @@ class ActivityMain : AppCompatActivity(),
         const val PERM_REQ_STORAGE_FAV_SAVE = 1
         const val PERM_REQ_STORAGE_FAV_LOAD = 2
         private const val TAG = "RadioDroid"
-        private const val ACTION_SAVE_FILE = 1
-        private const val ACTION_LOAD_FILE = 2
+        internal const val ACTION_SAVE_FILE = 1
+        internal const val ACTION_LOAD_FILE = 2
     }
 }
