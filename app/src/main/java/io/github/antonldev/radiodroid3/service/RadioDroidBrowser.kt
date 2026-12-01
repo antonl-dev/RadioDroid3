@@ -99,7 +99,7 @@ class RadioDroidBrowser(private val radioDroidApp: RadioDroidApp) {
             for (station in stations) {
                 var stationIcon = stationIdToIcon[station.StationUuid]
                 if (stationIcon == null) {
-                    stationIcon = BitmapFactory.decodeResource(Resources.getSystem(), R.drawable.ic_launcher)
+                    stationIcon = BitmapFactory.decodeResource(resources, R.drawable.ic_launcher)
                 }
 
                 val extras = Bundle().apply {
@@ -110,7 +110,7 @@ class RadioDroidBrowser(private val radioDroidApp: RadioDroidApp) {
                 val mediaItem = MediaDescriptionCompat.Builder()
                     .setMediaId("$MEDIA_ID_MUSICS_HISTORY$LEAF_SEPARATOR${station.StationUuid}")
                     .setTitle(station.Name)
-                    .setDescription("${station.Country} ${station.Country} ${station.TagsAll}")
+                    .setDescription("${station.Country} ${station.TagsAll}".trim())
                     .setExtras(extras)
 
                 if (!station.IconUrl.isNullOrEmpty()) {

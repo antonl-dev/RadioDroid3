@@ -47,7 +47,6 @@ class RadioDroidBrowserService : MediaBrowserServiceCompat() {
         val anIntent = Intent(this, PlayerService::class.java).apply {
             putExtra(PlayerService.PLAYER_SERVICE_NO_NOTIFICATION_EXTRA, true)
         }
-        startService(anIntent)
 
         val connection = object : ServiceConnection {
             override fun onServiceConnected(componentName: ComponentName, iBinder: IBinder) {

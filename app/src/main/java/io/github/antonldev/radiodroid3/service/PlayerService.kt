@@ -1000,15 +1000,21 @@ class PlayerService : JobIntentService(), RadioPlayer.PlayerListener {
                         val builder = MediaMetadataCompat.Builder()
                             .putLong(MediaMetadataCompat.METADATA_KEY_DURATION, -1)
                             .putString(MediaMetadataCompat.METADATA_KEY_ALBUM, station.Name)
+                            .putString(MediaMetadataCompat.METADATA_KEY_DISPLAY_DESCRIPTION, station.Name)
                             .putBitmap(MediaMetadataCompat.METADATA_KEY_DISPLAY_ICON, radioIcon?.bitmap)
                             .putBitmap(MediaMetadataCompat.METADATA_KEY_ALBUM_ART, radioIcon?.bitmap)
 
                         if (liveInfo.hasArtistAndTrack()) {
                             builder.putString(MediaMetadataCompat.METADATA_KEY_ARTIST, liveInfo.artist)
                             builder.putString(MediaMetadataCompat.METADATA_KEY_TITLE, liveInfo.track)
+                            builder.putString(MediaMetadataCompat.METADATA_KEY_DISPLAY_TITLE, liveInfo.track)
+                            builder.putString(MediaMetadataCompat.METADATA_KEY_DISPLAY_SUBTITLE, liveInfo.artist)
                         } else {
-                            builder.putString(MediaMetadataCompat.METADATA_KEY_TITLE, liveInfo.title)
+                            val titleText = liveInfo.title.takeIf { it.isNotBlank() } ?: station.Name
+                            builder.putString(MediaMetadataCompat.METADATA_KEY_TITLE, titleText)
                             builder.putString(MediaMetadataCompat.METADATA_KEY_ARTIST, station.Name)
+                            builder.putString(MediaMetadataCompat.METADATA_KEY_DISPLAY_TITLE, titleText)
+                            builder.putString(MediaMetadataCompat.METADATA_KEY_DISPLAY_SUBTITLE, station.Name)
                         }
                         session.setMetadata(builder.build())
                     }
