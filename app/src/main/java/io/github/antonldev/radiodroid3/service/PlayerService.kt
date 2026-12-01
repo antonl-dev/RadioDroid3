@@ -3,6 +3,7 @@ package io.github.antonldev.radiodroid3.service
 import android.animation.Animator
 import android.animation.AnimatorListenerAdapter
 import android.animation.ValueAnimator
+import android.app.AlarmManager
 import android.app.NotificationChannel
 import android.app.NotificationManager
 import android.app.PendingIntent
@@ -24,12 +25,13 @@ import android.media.ToneGenerator
 import android.media.audiofx.AudioEffect
 import android.net.wifi.WifiManager
 import android.os.Build
-import android.os.CountDownTimer
 import android.os.Handler
 import android.os.IBinder
+import android.os.Looper
 import android.os.Parcelable
 import android.os.PowerManager
 import android.os.RemoteException
+import android.os.SystemClock
 import android.support.v4.media.MediaMetadataCompat
 import android.support.v4.media.session.MediaSessionCompat
 import android.support.v4.media.session.PlaybackStateCompat
@@ -101,8 +103,26 @@ class PlayerService : JobIntentService(), RadioPlayer.PlayerListener {
     private var toneGenerator: ToneGenerator? = null
     private var toneGeneratorStopRunnable: Runnable? = null
 
-    private var timer: CountDownTimer? = null
-    private var seconds: Long = 0
+    @Volatile
+    private var timerEndElapsedRealtimeMs: Long = 0L
+    @Volatile
+    private var seconds: Long = 0L
+
+    private val sleepTimerTickRunnable = object : Runnable {
+        override fun run() {
+            val endMs = timerEndElapsedRealtimeMs
+            if (endMs <= 0L) return
+            val remaining = SleepTimerMath.computeRemainingSeconds(endMs, SystemClock.elapsedRealtime())
+            seconds = remaining
+            if (BuildConfig.DEBUG) Log.d(TAG, "$seconds")
+            sendBroadCast(PLAYER_SERVICE_TIMER_UPDATE)
+            if (remaining <= 0L) {
+                stop()
+            } else {
+                handler.postDelayed(this, 1000L)
+            }
+        }
+    }
 
     private var liveInfo = StreamLiveInfo(null)
     private var streamInfo: ShoutcastInfo? = null
@@ -316,35 +336,66 @@ class PlayerService : JobIntentService(), RadioPlayer.PlayerListener {
             }
         }
 
-    private fun getTimerSeconds(): Long = seconds
-
-    private fun clearTimer() {
-        timer?.let {
-            it.cancel()
-            timer = null
-            seconds = 0
-            sendBroadCast(PLAYER_SERVICE_TIMER_UPDATE)
+    private fun getTimerSeconds(): Long {
+        val endMs = timerEndElapsedRealtimeMs
+        return if (endMs > 0L) {
+            SleepTimerMath.computeRemainingSeconds(endMs, SystemClock.elapsedRealtime())
+        } else {
+            0L
         }
     }
 
+    private fun sleepTimerPendingIntent(): PendingIntent {
+        val intent = Intent(this, PlayerService::class.java).apply {
+            action = ACTION_SLEEP_TIMER_EXPIRED
+        }
+        val flags = PendingIntent.FLAG_UPDATE_CURRENT or pendingIntentFlag
+        return PendingIntent.getService(this, REQUEST_CODE_SLEEP_TIMER, intent, flags)
+    }
+
+    private fun cancelSleepTimerAlarm() {
+        val alarmManager = getSystemService(Context.ALARM_SERVICE) as? AlarmManager ?: return
+        alarmManager.cancel(sleepTimerPendingIntent())
+    }
+
+    private fun scheduleSleepTimerAlarm(endElapsedMs: Long) {
+        val alarmManager = getSystemService(Context.ALARM_SERVICE) as? AlarmManager ?: return
+        val pi = sleepTimerPendingIntent()
+        alarmManager.cancel(pi)
+        // setAndAllowWhileIdle wakes the foreground service in Doze without requiring exact-alarm permission.
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.M) {
+            alarmManager.setAndAllowWhileIdle(AlarmManager.ELAPSED_REALTIME_WAKEUP, endElapsedMs, pi)
+        } else {
+            alarmManager.set(AlarmManager.ELAPSED_REALTIME_WAKEUP, endElapsedMs, pi)
+        }
+    }
+
+    private fun clearTimer() {
+        if (Looper.myLooper() != mainLooper) {
+            handler.post { clearTimer() }
+            return
+        }
+        handler.removeCallbacks(sleepTimerTickRunnable)
+        cancelSleepTimerAlarm()
+        timerEndElapsedRealtimeMs = 0L
+        seconds = 0L
+        sendBroadCast(PLAYER_SERVICE_TIMER_UPDATE)
+    }
+
     private fun addTimer(secondsAdd: Int) {
-        timer?.cancel()
-        timer = null
-
-        seconds += secondsAdd
-
-        timer = object : CountDownTimer(seconds * 1000, 1000) {
-            override fun onTick(millisUntilFinished: Long) {
-                seconds = millisUntilFinished / 1000
-                if (BuildConfig.DEBUG) Log.d(TAG, "$seconds")
-                sendBroadCast(PLAYER_SERVICE_TIMER_UPDATE)
-            }
-
-            override fun onFinish() {
-                stop()
-                timer = null
-            }
-        }.start()
+        if (secondsAdd <= 0) return
+        if (Looper.myLooper() != mainLooper) {
+            handler.post { addTimer(secondsAdd) }
+            return
+        }
+        handler.removeCallbacks(sleepTimerTickRunnable)
+        val nowMs = SystemClock.elapsedRealtime()
+        val newEndMs = SleepTimerMath.computeNewEndElapsedMs(timerEndElapsedRealtimeMs, nowMs, secondsAdd)
+        timerEndElapsedRealtimeMs = newEndMs
+        seconds = SleepTimerMath.computeRemainingSeconds(newEndMs, nowMs)
+        scheduleSleepTimerAlarm(newEndMs)
+        sendBroadCast(PLAYER_SERVICE_TIMER_UPDATE)
+        handler.postDelayed(sleepTimerTickRunnable, 1000L)
     }
 
     override fun onBind(arg0: Intent): IBinder = itsBinder
@@ -355,7 +406,7 @@ class PlayerService : JobIntentService(), RadioPlayer.PlayerListener {
         sharedPref = PreferenceManager.getDefaultSharedPreferences(this)
         handler = Handler(mainLooper)
         itsContext = this
-        timer = null
+        timerEndElapsedRealtimeMs = 0L
         powerManager = itsContext.getSystemService(Context.POWER_SERVICE) as PowerManager
         audioManager = itsContext.getSystemService(Context.AUDIO_SERVICE) as AudioManager
         radioIcon = ResourcesCompat.getDrawable(resources, R.drawable.ic_launcher, null) as? BitmapDrawable
@@ -434,6 +485,14 @@ class PlayerService : JobIntentService(), RadioPlayer.PlayerListener {
                 ACTION_SKIP_TO_NEXT -> next()
                 ACTION_STOP -> {
                     stop()
+                    return START_NOT_STICKY
+                }
+                ACTION_SLEEP_TIMER_EXPIRED -> {
+                    if (timerEndElapsedRealtimeMs > 0L &&
+                        SystemClock.elapsedRealtime() >= timerEndElapsedRealtimeMs - 1000L
+                    ) {
+                        stop()
+                    }
                     return START_NOT_STICKY
                 }
                 ACTION_PAUSE -> pause(PauseReason.USER)
@@ -1238,6 +1297,8 @@ class PlayerService : JobIntentService(), RadioPlayer.PlayerListener {
         const val CUSTOM_ACTION_REWIND = "io.github.antonldev.radiodroid3.CUSTOM_REWIND"
         const val CUSTOM_ACTION_GO_LIVE = "io.github.antonldev.radiodroid3.CUSTOM_GO_LIVE"
         internal const val ACTION_STOP = "stop"
+        internal const val ACTION_SLEEP_TIMER_EXPIRED = "sleep_timer_expired"
+        private const val REQUEST_CODE_SLEEP_TIMER = 1002
 
         private const val FULL_VOLUME = 100f
         private const val DUCK_VOLUME = 40f
