@@ -32,8 +32,7 @@
                     android:id="@+id/my_awesome_toolbar"
                     android:layout_width="match_parent"
                     android:layout_height="?attr/actionBarSize"
-                    android:background="?attr/colorSurface"
-                    app:layout_scrollFlags="scroll|enterAlways">
+                    android:background="?attr/colorSurface">
 
                     <ProgressBar
                         android:id="@+id/progressBarLoading"
