@@ -12,7 +12,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.itemsIndexed
+import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
@@ -34,6 +34,7 @@ import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
 import androidx.preference.EditTextPreference
 import androidx.preference.ListPreference
+import io.github.antonldev.radiodroid3.R
 import io.github.antonldev.radiodroid3.ui.theme.RadioDroidTheme
 import io.github.antonldev.radiodroid3.views.IntEditTextPreference
 
@@ -48,45 +49,77 @@ fun showMaterialListPreferenceDialog(context: Context, preference: ListPreferenc
         setContent {
             RadioDroidTheme {
                 val currentValue = preference.value
+                val isSearchable = entries.size > 12
+                var searchQuery by remember { mutableStateOf("") }
+                val options = remember(entries, entryValues) {
+                    entries.indices.mapNotNull { idx ->
+                        val valStr = entryValues.getOrNull(idx)?.toString() ?: return@mapNotNull null
+                        entries[idx].toString() to valStr
+                    }
+                }
+                val filteredOptions = remember(options, searchQuery) {
+                    val q = searchQuery.trim()
+                    if (q.isEmpty()) {
+                        options
+                    } else {
+                        options.filter { (label, value) ->
+                            label.contains(q, ignoreCase = true) || value.contains(q, ignoreCase = true)
+                        }
+                    }
+                }
+
                 AlertDialog(
                     onDismissRequest = { dialog.dismiss() },
                     title = { Text(preference.dialogTitle?.toString() ?: preference.title?.toString().orEmpty()) },
                     text = {
-                        LazyColumn(
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .heightIn(max = 360.dp)
+                        Column(
+                            modifier = Modifier.fillMaxWidth(),
+                            verticalArrangement = Arrangement.spacedBy(8.dp)
                         ) {
-                            itemsIndexed(entries.toList()) { index, entry ->
-                                val value = entryValues.getOrNull(index)?.toString() ?: return@itemsIndexed
-                                val selected = value == currentValue
-                                Row(
-                                    modifier = Modifier
-                                        .fillMaxWidth()
-                                        .clickable {
-                                            if (preference.callChangeListener(value)) {
-                                                preference.value = value
+                            if (isSearchable) {
+                                OutlinedTextField(
+                                    value = searchQuery,
+                                    onValueChange = { searchQuery = it },
+                                    singleLine = true,
+                                    placeholder = { Text(stringResource(R.string.action_search)) },
+                                    modifier = Modifier.fillMaxWidth()
+                                )
+                            }
+                            LazyColumn(
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .heightIn(max = 320.dp)
+                            ) {
+                                items(filteredOptions, key = { it.second }) { (entry, value) ->
+                                    val selected = value == currentValue
+                                    Row(
+                                        modifier = Modifier
+                                            .fillMaxWidth()
+                                            .clickable {
+                                                if (preference.callChangeListener(value)) {
+                                                    preference.value = value
+                                                }
+                                                dialog.dismiss()
                                             }
-                                            dialog.dismiss()
-                                        }
-                                        .padding(vertical = 8.dp),
-                                    verticalAlignment = Alignment.CenterVertically,
-                                    horizontalArrangement = Arrangement.spacedBy(12.dp)
-                                ) {
-                                    RadioButton(
-                                        selected = selected,
-                                        onClick = {
-                                            if (preference.callChangeListener(value)) {
-                                                preference.value = value
+                                            .padding(vertical = 8.dp),
+                                        verticalAlignment = Alignment.CenterVertically,
+                                        horizontalArrangement = Arrangement.spacedBy(12.dp)
+                                    ) {
+                                        RadioButton(
+                                            selected = selected,
+                                            onClick = {
+                                                if (preference.callChangeListener(value)) {
+                                                    preference.value = value
+                                                }
+                                                dialog.dismiss()
                                             }
-                                            dialog.dismiss()
-                                        }
-                                    )
-                                    Text(
-                                        text = entry.toString(),
-                                        style = MaterialTheme.typography.bodyLarge,
-                                        color = MaterialTheme.colorScheme.onSurface
-                                    )
+                                        )
+                                        Text(
+                                            text = entry,
+                                            style = MaterialTheme.typography.bodyLarge,
+                                            color = MaterialTheme.colorScheme.onSurface
+                                        )
+                                    }
                                 }
                             }
                         }
