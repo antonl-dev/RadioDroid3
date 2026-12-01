@@ -60,7 +60,7 @@
     <string name="about_text">This app uses the free radio station directory
         at\nhttps://www.radio-browser.info\nEveryone can add stations to it. It works like a wiki
         for online (streaming) radio
-        stations.\n\nBugtracker:\nhttps://github.com/antonl-dev/RadioDroid/issues\n(originally:
+        stations.\n\nBugtracker:\nhttps://github.com/antonl-dev/RadioDroid3/issues\n(originally:
         https://github.com/segler-alex/RadioDroid/issues)\n\nThis app is free software licensed under the
         GPLv3.\nhttps://www.gnu.org/licenses/gpl-3.0.html</string>
     <string name="about_version">Version: %1$s</string>
