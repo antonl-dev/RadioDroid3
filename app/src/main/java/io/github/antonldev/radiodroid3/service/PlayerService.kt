@@ -749,67 +749,15 @@ class PlayerService : JobIntentService(), RadioPlayer.PlayerListener {
 
     private fun setMediaPlaybackState(state: Int) {
         val session = mediaSession ?: return
-
-        var actions = PlaybackStateCompat.ACTION_SKIP_TO_NEXT or
-            PlaybackStateCompat.ACTION_SKIP_TO_PREVIOUS or
-            PlaybackStateCompat.ACTION_STOP or
-            PlaybackStateCompat.ACTION_PLAY_FROM_MEDIA_ID or
-            PlaybackStateCompat.ACTION_PLAY_FROM_SEARCH or
-            PlaybackStateCompat.ACTION_PLAY_PAUSE
-
-        actions = if (state == PlaybackStateCompat.STATE_BUFFERING ||
-            state == PlaybackStateCompat.STATE_PLAYING
-        ) {
-            actions or PlaybackStateCompat.ACTION_PAUSE
-        } else {
-            actions or PlaybackStateCompat.ACTION_PLAY
-        }
-
-        val playbackStateBuilder = PlaybackStateCompat.Builder().setActions(actions)
-
-        val player = radioPlayer
-        val rewindAvailable = player != null && (player.canSeekBackward() || player.isBehindLive())
-        if (rewindAvailable &&
-            (state == PlaybackStateCompat.STATE_PLAYING || state == PlaybackStateCompat.STATE_BUFFERING)
-        ) {
-            if (player.isBehindLive()) {
-                playbackStateBuilder.addCustomAction(
-                    PlaybackStateCompat.CustomAction.Builder(
-                        CUSTOM_ACTION_GO_LIVE,
-                        getString(R.string.description_btn_go_live),
-                        R.drawable.ic_skip_to_live_white_24dp
-                    ).build()
-                )
-            } else {
-                playbackStateBuilder.addCustomAction(
-                    PlaybackStateCompat.CustomAction.Builder(
-                        CUSTOM_ACTION_REWIND,
-                        getString(R.string.description_btn_rewind),
-                        R.drawable.ic_replay_15_white_24dp
-                    ).build()
-                )
-            }
-        }
-
-        if (state == PlaybackStateCompat.STATE_ERROR) {
-            var error = ""
-            val currentPlayerState = player?.getPlayState()
-            if ((currentPlayerState == PlayState.Paused || currentPlayerState == PlayState.Idle) &&
-                pauseReason == PauseReason.METERED_CONNECTION
-            ) {
-                error = itsContext.resources.getString(R.string.notify_metered_connection)
-            } else {
-                try {
-                    error = itsContext.resources.getString(lastErrorFromPlayer)
-                } catch (ex: Resources.NotFoundException) {
-                    Log.e(TAG, String.format("Unknown play error: %d", lastErrorFromPlayer), ex)
-                }
-            }
-            playbackStateBuilder.setErrorMessage(PlaybackStateCompat.ERROR_CODE_ACTION_ABORTED, error)
-        }
-
-        playbackStateBuilder.setState(state, PlaybackStateCompat.PLAYBACK_POSITION_UNKNOWN, 1.0f)
-        session.setPlaybackState(playbackStateBuilder.build())
+        session.setPlaybackState(
+            PlayerMediaSessionHelper.buildPlaybackState(
+                context = itsContext,
+                state = state,
+                player = radioPlayer,
+                pauseReason = pauseReason,
+                lastErrorFromPlayer = lastErrorFromPlayer
+            )
+        )
     }
 
     private fun enableMediaSession() {
@@ -1005,26 +953,13 @@ class PlayerService : JobIntentService(), RadioPlayer.PlayerListener {
                     }
 
                     mediaSession?.let { session ->
-                        val builder = MediaMetadataCompat.Builder()
-                            .putLong(MediaMetadataCompat.METADATA_KEY_DURATION, -1)
-                            .putString(MediaMetadataCompat.METADATA_KEY_ALBUM, station.Name)
-                            .putString(MediaMetadataCompat.METADATA_KEY_DISPLAY_DESCRIPTION, station.Name)
-                            .putBitmap(MediaMetadataCompat.METADATA_KEY_DISPLAY_ICON, radioIcon?.bitmap)
-                            .putBitmap(MediaMetadataCompat.METADATA_KEY_ALBUM_ART, radioIcon?.bitmap)
-
-                        if (liveInfo.hasArtistAndTrack()) {
-                            builder.putString(MediaMetadataCompat.METADATA_KEY_ARTIST, liveInfo.artist)
-                            builder.putString(MediaMetadataCompat.METADATA_KEY_TITLE, liveInfo.track)
-                            builder.putString(MediaMetadataCompat.METADATA_KEY_DISPLAY_TITLE, liveInfo.track)
-                            builder.putString(MediaMetadataCompat.METADATA_KEY_DISPLAY_SUBTITLE, liveInfo.artist)
-                        } else {
-                            val titleText = liveInfo.title.takeIf { it.isNotBlank() } ?: station.Name
-                            builder.putString(MediaMetadataCompat.METADATA_KEY_TITLE, titleText)
-                            builder.putString(MediaMetadataCompat.METADATA_KEY_ARTIST, station.Name)
-                            builder.putString(MediaMetadataCompat.METADATA_KEY_DISPLAY_TITLE, titleText)
-                            builder.putString(MediaMetadataCompat.METADATA_KEY_DISPLAY_SUBTITLE, station.Name)
-                        }
-                        session.setMetadata(builder.build())
+                        session.setMetadata(
+                            PlayerMediaSessionHelper.buildMediaMetadata(
+                                station = station,
+                                liveInfo = liveInfo,
+                                iconBitmap = radioIcon?.bitmap
+                            )
+                        )
                     }
                 }
                 setMediaPlaybackState(PlaybackStateCompat.STATE_PLAYING)
