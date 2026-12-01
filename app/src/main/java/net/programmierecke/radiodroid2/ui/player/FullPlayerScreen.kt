@@ -70,6 +70,7 @@ import net.programmierecke.radiodroid2.CountryFlagsLoader
 import net.programmierecke.radiodroid2.R
 import net.programmierecke.radiodroid2.history.TrackHistoryEntry
 import net.programmierecke.radiodroid2.recording.DataRecording
+import net.programmierecke.radiodroid2.ui.components.EmptyStateView
 import net.programmierecke.radiodroid2.utils.ImageLoader
 
 internal data class FullPlayerUiState(
@@ -459,13 +460,21 @@ internal fun FullPlayerScreen(
                             )
                         }
 
-                        LazyColumn(
-                            modifier = Modifier
-                                .weight(1f)
-                                .fillMaxWidth(),
-                            contentPadding = PaddingValues(vertical = 6.dp),
-                            verticalArrangement = Arrangement.spacedBy(8.dp)
-                        ) {
+                        if (displayedHistory.isEmpty()) {
+                            EmptyStateView(
+                                iconRes = R.drawable.ic_restore_black_24dp,
+                                title = "No track history yet",
+                                subtitle = "Tracks played on live stations will appear here",
+                                modifier = Modifier.weight(1f).fillMaxWidth()
+                            )
+                        } else {
+                            LazyColumn(
+                                modifier = Modifier
+                                    .weight(1f)
+                                    .fillMaxWidth(),
+                                contentPadding = PaddingValues(vertical = 6.dp),
+                                verticalArrangement = Arrangement.spacedBy(8.dp)
+                            ) {
                             itemsIndexed(
                                 items = displayedHistory,
                                 key = { index, item -> "${item.uid}_$index" }
@@ -546,7 +555,14 @@ internal fun FullPlayerScreen(
                                 }
                             }
                         }
+                        }
                     }
+                } else if (state.recordings.isEmpty()) {
+                    EmptyStateView(
+                        iconRes = R.drawable.ic_start_recording,
+                        title = "No recordings yet",
+                        subtitle = "Tap Record while listening to save a stream"
+                    )
                 } else {
                     LazyColumn(
                         modifier = Modifier.fillMaxSize(),

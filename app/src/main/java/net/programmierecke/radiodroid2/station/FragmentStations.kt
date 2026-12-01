@@ -62,6 +62,7 @@ import net.programmierecke.radiodroid2.StationSaveManager
 import net.programmierecke.radiodroid2.Utils
 import net.programmierecke.radiodroid2.interfaces.IFragmentSearchable
 import net.programmierecke.radiodroid2.service.ConnectivityChecker
+import net.programmierecke.radiodroid2.ui.components.EmptyStateView
 import net.programmierecke.radiodroid2.ui.components.StationRowCard
 import net.programmierecke.radiodroid2.ui.theme.RadioDroidTheme
 import net.programmierecke.radiodroid2.utils.CustomFilter
@@ -563,6 +564,12 @@ private fun StationsScreen(
                             Text("Clear filters")
                         }
                     }
+                } else if (displayGroups.isEmpty() && !isRefreshing) {
+                    EmptyStateView(
+                        iconRes = R.drawable.ic_list_24dp,
+                        title = "No stations found",
+                        subtitle = "Pull down to refresh or try another category"
+                    )
                 } else {
                     LazyColumn(
                         modifier = Modifier.fillMaxSize(),

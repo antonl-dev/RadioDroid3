@@ -414,6 +414,13 @@ private fun MiniPlayerBar(
                         )
                     }
                 } else {
+                    IconButton(onClick = onToggleExpand) {
+                        Icon(
+                            painter = painterResource(R.drawable.ic_expand_more_black_24dp),
+                            contentDescription = "Collapse",
+                            tint = MaterialTheme.colorScheme.onSurfaceVariant
+                        )
+                    }
                     Box {
                         IconButton(onClick = {
                             if (Utils.getCurrentOrLastStation(context) != null) {

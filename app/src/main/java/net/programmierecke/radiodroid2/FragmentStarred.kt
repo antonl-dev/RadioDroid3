@@ -58,6 +58,7 @@ import kotlinx.coroutines.withContext
 import net.programmierecke.radiodroid2.interfaces.IAdapterRefreshable
 import net.programmierecke.radiodroid2.station.DataRadioStation
 import net.programmierecke.radiodroid2.station.StationActions
+import net.programmierecke.radiodroid2.ui.components.EmptyStateView
 import net.programmierecke.radiodroid2.ui.components.SwipeableStationRowCard
 import net.programmierecke.radiodroid2.ui.theme.RadioDroidTheme
 import net.programmierecke.radiodroid2.utils.ImageLoader
@@ -235,19 +236,11 @@ private fun StarredScreen(
             modifier = Modifier.fillMaxSize()
         ) {
             if (stations.isEmpty()) {
-                Column(
-                    modifier = Modifier
-                        .fillMaxSize()
-                        .padding(24.dp),
-                    horizontalAlignment = Alignment.CenterHorizontally,
-                    verticalArrangement = Arrangement.Center
-                ) {
-                    Text(
-                        text = stringResource(R.string.nav_item_starred),
-                        style = MaterialTheme.typography.titleLarge,
-                        color = MaterialTheme.colorScheme.onSurface
-                    )
-                }
+                EmptyStateView(
+                    iconRes = R.drawable.ic_star_border_24dp,
+                    title = stringResource(R.string.nav_item_starred),
+                    subtitle = "Tap the star on any station to save it here"
+                )
             } else if (iconsOnly) {
                 LazyVerticalGrid(
                     columns = GridCells.Adaptive(minSize = 104.dp),
