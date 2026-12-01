@@ -295,6 +295,11 @@
             android:summaryOn="@string/settings_check_radio_browser_server_desc_on"
             android:summaryOff="@string/settings_check_radio_browser_server_desc_off" />
         <SwitchPreferenceCompat
+            android:key="disable_click_count"
+            android:defaultValue="false"
+            android:title="Disable click-count reporting"
+            android:summary="Play cached stream URLs directly instead of pinging Radio Browser on every play" />
+        <SwitchPreferenceCompat
             android:key="data_saver_auto_bitrate"
             android:defaultValue="true"
             android:title="Save data on mobile / Data Saver"

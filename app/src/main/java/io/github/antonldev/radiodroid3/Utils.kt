@@ -248,6 +248,11 @@ object Utils {
         if (station.isCustomStation()) {
             return station.StreamUrl.takeIf { it.isNotBlank() }
         }
+        val disableClickCount = PreferenceManager.getDefaultSharedPreferences(ctx)
+            .getBoolean("disable_click_count", false)
+        if (disableClickCount && station.StreamUrl.isNotBlank()) {
+            return station.StreamUrl
+        }
         return getRealStationLink(httpClient, ctx, station.StationUuid)
     }
 
