@@ -164,7 +164,7 @@ internal fun FullPlayerScreen(
                 state = topPagerState,
                 modifier = Modifier
                     .fillMaxWidth()
-                    .height(220.dp)
+                    .height(180.dp)
             ) { page ->
                 if (page == 0) {
                     ElevatedCard(
@@ -177,7 +177,7 @@ internal fun FullPlayerScreen(
                         ) {
                             AndroidView(
                                 modifier = Modifier
-                                    .size(168.dp)
+                                    .size(148.dp)
                                     .clip(RoundedCornerShape(16.dp)),
                                 factory = { ctx ->
                                     ImageView(ctx).apply {
