@@ -145,4 +145,118 @@
     <style name="SnackBarButtonDark" parent="@style/Widget.Material3.Button.TextButton.Snackbar">
         <item name="android:textColor">@color/snackBarButtonColor</item>
     </style>
+
+    <style name="ThemeOverlay.RadioDroid.Accent.Blue" parent="">
+        <item name="colorPrimary">#125688</item>
+        <item name="colorOnPrimary">#FFFFFF</item>
+        <item name="colorPrimaryContainer">#D0E4FF</item>
+        <item name="colorOnPrimaryContainer">#001D36</item>
+        <item name="colorSecondaryContainer">#D7E3F7</item>
+        <item name="colorOnSecondaryContainer">#101C2B</item>
+        <item name="colorAccent">#125688</item>
+    </style>
+    <style name="ThemeOverlay.RadioDroid.Accent.Blue.Dark" parent="">
+        <item name="colorPrimary">#9ECAFF</item>
+        <item name="colorOnPrimary">#003258</item>
+        <item name="colorPrimaryContainer">#00497D</item>
+        <item name="colorOnPrimaryContainer">#D0E4FF</item>
+        <item name="colorSecondaryContainer">#3B4858</item>
+        <item name="colorOnSecondaryContainer">#D7E3F7</item>
+        <item name="colorAccent">#9ECAFF</item>
+    </style>
+
+    <style name="ThemeOverlay.RadioDroid.Accent.Green" parent="">
+        <item name="colorPrimary">#2E7D32</item>
+        <item name="colorOnPrimary">#FFFFFF</item>
+        <item name="colorPrimaryContainer">#C8E6C9</item>
+        <item name="colorOnPrimaryContainer">#002106</item>
+        <item name="colorSecondaryContainer">#D5E8D0</item>
+        <item name="colorOnSecondaryContainer">#102010</item>
+        <item name="colorAccent">#2E7D32</item>
+    </style>
+    <style name="ThemeOverlay.RadioDroid.Accent.Green.Dark" parent="">
+        <item name="colorPrimary">#81C784</item>
+        <item name="colorOnPrimary">#00390A</item>
+        <item name="colorPrimaryContainer">#1B5E20</item>
+        <item name="colorOnPrimaryContainer">#C8E6C9</item>
+        <item name="colorSecondaryContainer">#384B36</item>
+        <item name="colorOnSecondaryContainer">#D5E8D0</item>
+        <item name="colorAccent">#81C784</item>
+    </style>
+
+    <style name="ThemeOverlay.RadioDroid.Accent.Yellow" parent="">
+        <item name="colorPrimary">#8D6E00</item>
+        <item name="colorOnPrimary">#FFFFFF</item>
+        <item name="colorPrimaryContainer">#FFE082</item>
+        <item name="colorOnPrimaryContainer">#261A00</item>
+        <item name="colorSecondaryContainer">#F2E1B5</item>
+        <item name="colorOnSecondaryContainer">#221B04</item>
+        <item name="colorAccent">#8D6E00</item>
+    </style>
+    <style name="ThemeOverlay.RadioDroid.Accent.Yellow.Dark" parent="">
+        <item name="colorPrimary">#FBC02D</item>
+        <item name="colorOnPrimary">#3F2E00</item>
+        <item name="colorPrimaryContainer">#5B4300</item>
+        <item name="colorOnPrimaryContainer">#FFE082</item>
+        <item name="colorSecondaryContainer">#4F462A</item>
+        <item name="colorOnSecondaryContainer">#F2E1B5</item>
+        <item name="colorAccent">#FBC02D</item>
+    </style>
+
+    <style name="ThemeOverlay.RadioDroid.Accent.Purple" parent="">
+        <item name="colorPrimary">#6750A4</item>
+        <item name="colorOnPrimary">#FFFFFF</item>
+        <item name="colorPrimaryContainer">#EADDFF</item>
+        <item name="colorOnPrimaryContainer">#21005D</item>
+        <item name="colorSecondaryContainer">#E8DEF8</item>
+        <item name="colorOnSecondaryContainer">#1D192B</item>
+        <item name="colorAccent">#6750A4</item>
+    </style>
+    <style name="ThemeOverlay.RadioDroid.Accent.Purple.Dark" parent="">
+        <item name="colorPrimary">#D0BCFF</item>
+        <item name="colorOnPrimary">#381E72</item>
+        <item name="colorPrimaryContainer">#4F378B</item>
+        <item name="colorOnPrimaryContainer">#EADDFF</item>
+        <item name="colorSecondaryContainer">#4A4458</item>
+        <item name="colorOnSecondaryContainer">#E8DEF8</item>
+        <item name="colorAccent">#D0BCFF</item>
+    </style>
+
+    <style name="ThemeOverlay.RadioDroid.Accent.Teal" parent="">
+        <item name="colorPrimary">#006A6A</item>
+        <item name="colorOnPrimary">#FFFFFF</item>
+        <item name="colorPrimaryContainer">#9CF1F1</item>
+        <item name="colorOnPrimaryContainer">#002020</item>
+        <item name="colorSecondaryContainer">#CCE8E7</item>
+        <item name="colorOnSecondaryContainer">#051F1F</item>
+        <item name="colorAccent">#006A6A</item>
+    </style>
+    <style name="ThemeOverlay.RadioDroid.Accent.Teal.Dark" parent="">
+        <item name="colorPrimary">#4FD8EB</item>
+        <item name="colorOnPrimary">#003737</item>
+        <item name="colorPrimaryContainer">#004F4F</item>
+        <item name="colorOnPrimaryContainer">#9CF1F1</item>
+        <item name="colorSecondaryContainer">#324B4B</item>
+        <item name="colorOnSecondaryContainer">#CCE8E7</item>
+        <item name="colorAccent">#4FD8EB</item>
+    </style>
+
+    <style name="ThemeOverlay.RadioDroid.Accent.Red" parent="">
+        <item name="colorPrimary">#B3261E</item>
+        <item name="colorOnPrimary">#FFFFFF</item>
+        <item name="colorPrimaryContainer">#F9DEDC</item>
+        <item name="colorOnPrimaryContainer">#410E0B</item>
+        <item name="colorSecondaryContainer">#F4DCD8</item>
+        <item name="colorOnSecondaryContainer">#2C1513</item>
+        <item name="colorAccent">#B3261E</item>
+    </style>
+    <style name="ThemeOverlay.RadioDroid.Accent.Red.Dark" parent="">
+        <item name="colorPrimary">#F2B8B5</item>
+        <item name="colorOnPrimary">#601410</item>
+        <item name="colorPrimaryContainer">#8C1D18</item>
+        <item name="colorOnPrimaryContainer">#F9DEDC</item>
+        <item name="colorSecondaryContainer">#533F3D</item>
+        <item name="colorOnSecondaryContainer">#F4DCD8</item>
+        <item name="colorAccent">#F2B8B5</item>
+    </style>
 </resources>

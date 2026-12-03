@@ -49,6 +49,7 @@ import com.google.android.material.appbar.AppBarLayout
 import com.google.android.material.bottomnavigation.BottomNavigationView
 import com.google.android.material.bottomsheet.BottomSheetBehavior
 import com.google.android.material.color.DynamicColors
+import io.github.antonldev.radiodroid3.ui.theme.AccentColorConfig
 import com.google.android.material.navigation.NavigationBarView
 import com.google.android.material.navigation.NavigationView
 import com.google.android.material.tabs.TabLayout
@@ -124,7 +125,15 @@ class ActivityMain : AppCompatActivity(),
         PreferenceManager.setDefaultValues(this, R.xml.preferences, false)
         sharedPref = PreferenceManager.getDefaultSharedPreferences(this)
         setTheme(Utils.getThemeResId(this))
-        DynamicColors.applyToActivityIfAvailable(this)
+        val selectedAccent = AccentColorConfig.getSelected(this)
+        if (selectedAccent == io.github.antonldev.radiodroid3.ui.theme.AccentColor.SYSTEM) {
+            DynamicColors.applyToActivityIfAvailable(this)
+        } else {
+            val overlayResId = AccentColorConfig.getThemeOverlayResId(selectedAccent, Utils.isDarkTheme(this))
+            if (overlayResId != 0) {
+                theme.applyStyle(overlayResId, true)
+            }
+        }
         setContentView(R.layout.layout_main)
 
         Log.d(TAG, "FilesDir: ${filesDir.absolutePath}")

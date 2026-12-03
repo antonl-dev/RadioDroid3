@@ -10,6 +10,8 @@ import com.bumptech.glide.Glide
 import com.bumptech.glide.integration.okhttp3.OkHttpUrlLoader
 import com.bumptech.glide.load.model.GlideUrl
 import com.google.android.material.color.DynamicColors
+import com.google.android.material.color.DynamicColorsOptions
+import io.github.antonldev.radiodroid3.ui.theme.AccentColorConfig
 import io.github.antonldev.radiodroid3.alarm.RadioAlarmManager
 import io.github.antonldev.radiodroid3.history.TrackHistoryRepository
 import io.github.antonldev.radiodroid3.players.mpd.MPDClient
@@ -70,7 +72,12 @@ class RadioDroidApp : Application() {
 
     override fun onCreate() {
         super.onCreate()
-        DynamicColors.applyToActivitiesIfAvailable(this)
+        DynamicColors.applyToActivitiesIfAvailable(
+            this,
+            DynamicColorsOptions.Builder()
+                .setPrecondition { activity, _ -> AccentColorConfig.isSystemDynamic(activity) }
+                .build()
+        )
 
         GoogleProviderHelper.use(baseContext)
 

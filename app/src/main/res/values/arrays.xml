@@ -49,6 +49,25 @@
         <item>@string/theme_dark</item>
     </string-array>
 
+    <string-array name="accent_color_entries">
+        <item>@string/accent_system</item>
+        <item>@string/accent_blue</item>
+        <item>@string/accent_green</item>
+        <item>@string/accent_yellow</item>
+        <item>@string/accent_purple</item>
+        <item>@string/accent_teal</item>
+        <item>@string/accent_red</item>
+    </string-array>
+    <string-array name="accent_color_values">
+        <item>system</item>
+        <item>blue</item>
+        <item>green</item>
+        <item>yellow</item>
+        <item>purple</item>
+        <item>teal</item>
+        <item>red</item>
+    </string-array>
+
     <string-array name="settings_record_name_formatting_list">
         <item>@string/settings_record_name_formatting_default</item>
         <item>@string/settings_record_name_formatting_1</item>
