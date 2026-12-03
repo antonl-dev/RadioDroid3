@@ -75,8 +75,8 @@ private fun shouldUseDarkTheme(): Boolean {
     val context = LocalContext.current
     val selected = Utils.getTheme(context)
     return when (selected) {
-        context.getString(io.github.antonldev.radiodroid3.R.string.theme_dark) -> true
-        context.getString(io.github.antonldev.radiodroid3.R.string.theme_light) -> false
+        androidx.compose.ui.res.stringResource(io.github.antonldev.radiodroid3.R.string.theme_dark) -> true
+        androidx.compose.ui.res.stringResource(io.github.antonldev.radiodroid3.R.string.theme_light) -> false
         else -> isSystemInDarkTheme()
     }
 }

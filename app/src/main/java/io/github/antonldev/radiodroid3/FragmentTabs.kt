@@ -119,7 +119,7 @@ class FragmentTabs : Fragment(), IFragmentRefreshable, IFragmentSearchable {
                 return countryCode
             }
         }
-        val localeCountry = ctx.resources.configuration.locales[0].country
+        val localeCountry = androidx.core.os.ConfigurationCompat.getLocales(ctx.resources.configuration)[0]?.country.orEmpty()
         Log.d("MAIN", "Locale: '$localeCountry'")
         return if (localeCountry.length == 2) localeCountry else null
     }

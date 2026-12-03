@@ -276,7 +276,7 @@ private fun SleepTimerQuickCard(
                 )
                 Text(
                     text = if (timerSeconds > 0L) {
-                        String.format(Locale.getDefault(), "%02d:%02d remaining", mins, secs)
+                        String.format(Locale.US, "%02d:%02d remaining", mins, secs)
                     } else {
                         "Tap to stop playback automatically"
                     },
@@ -306,7 +306,7 @@ private fun AlarmCard(
     onToggleWeekday: (Int) -> Unit,
     onDelete: () -> Unit
 ) {
-    val timeText = String.format(Locale.getDefault(), "%02d:%02d", alarm.hour, alarm.minute)
+    val timeText = String.format(Locale.US, "%02d:%02d", alarm.hour, alarm.minute)
     val weekdays = stringArrayResource(R.array.weekdays)
 
     ElevatedCard(

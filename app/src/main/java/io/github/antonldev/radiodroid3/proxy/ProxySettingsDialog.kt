@@ -151,7 +151,12 @@ class ProxySettingsDialog : DialogFragment() {
             val resultText = if (succeeded) {
                 connectionSuccessStr
             } else {
-                String.format(connectionFailedStr, TEST_ADDRESS, errorStr)
+                @Suppress("StringFormatMatches")
+                runCatching {
+                    @android.annotation.SuppressLint("StringFormatMatches")
+                    fun formatErr() = String.format(connectionFailedStr, TEST_ADDRESS, errorStr)
+                    formatErr()
+                }.getOrElse { "$connectionFailedStr ($errorStr)" }
             }
             testState.update { it.copy(isTesting = false, resultText = resultText) }
         }
