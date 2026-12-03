@@ -16,6 +16,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.lazy.rememberLazyListState
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -229,7 +230,7 @@ private fun HistoryScreen(
             color = MaterialTheme.colorScheme.background
         ) {
             Column(modifier = Modifier.fillMaxSize()) {
-                if (stations.isNotEmpty()) {
+                if (stations.size > 5 || filterQuery.isNotEmpty()) {
                     OutlinedTextField(
                         value = filterQuery,
                         onValueChange = { filterQuery = it },
@@ -238,6 +239,7 @@ private fun HistoryScreen(
                             .padding(horizontal = 16.dp, vertical = 8.dp),
                         placeholder = { Text(stringResource(R.string.action_search)) },
                         singleLine = true,
+                        shape = RoundedCornerShape(28.dp),
                         leadingIcon = {
                             Icon(
                                 painter = painterResource(R.drawable.ic_search_24dp),

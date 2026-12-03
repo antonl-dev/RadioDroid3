@@ -269,7 +269,7 @@ private fun StarredScreen(
     ) {
         Box(modifier = Modifier.fillMaxSize()) {
             Column(modifier = Modifier.fillMaxSize()) {
-                if (stations.isNotEmpty()) {
+                if (stations.size > 5 || filterQuery.isNotEmpty()) {
                     OutlinedTextField(
                         value = filterQuery,
                         onValueChange = { filterQuery = it },
@@ -278,6 +278,7 @@ private fun StarredScreen(
                             .padding(horizontal = 16.dp, vertical = 8.dp),
                         placeholder = { Text(stringResource(R.string.action_search)) },
                         singleLine = true,
+                        shape = RoundedCornerShape(28.dp),
                         leadingIcon = {
                             Icon(
                                 painter = painterResource(R.drawable.ic_search_24dp),

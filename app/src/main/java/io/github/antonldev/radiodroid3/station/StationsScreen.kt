@@ -15,6 +15,7 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.itemsIndexed
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.AssistChip
 import androidx.compose.material3.Button
@@ -202,6 +203,7 @@ internal fun StationsScreen(
                         .focusRequester(focusRequester),
                     placeholder = { Text(stringResource(R.string.action_search)) },
                     singleLine = true,
+                    shape = RoundedCornerShape(28.dp),
                     leadingIcon = {
                         Icon(
                             painter = painterResource(R.drawable.ic_search_24dp),
