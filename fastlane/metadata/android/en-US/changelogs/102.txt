@@ -1,7 +1,5 @@
-RadioDroid3 v1.0.2:
-- Added custom station URL dialog and M3U import without RadioBrowser UUID
-- Added Track History CSV export and RadioDroid3_Favorites.m3u default filename
-- Added Sleep Timer quick card in Alarms tab and 15s increasing alarm volume
-- Added privacy opt-out for Radio Browser click-count reporting and lock-screen skip toggle
-- Added searchable Local stations country selector (with hide option) and System default theme
-- Fixed Compose dialog lifecycle crash and updated toolbar icons to Material 3 rounded vectors
+- Custom station URLs and M3U import without RadioBrowser UUID
+- Track History CSV export and RadioDroid3_Favorites.m3u default name
+- Sleep Timer quick card in Alarms and 15s increasing alarm volume
+- Privacy opt-out for click-count reporting and lock-screen skip toggle
+- Searchable Local country picker, System default theme, and Material 3 toolbar icons

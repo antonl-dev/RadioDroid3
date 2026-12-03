@@ -1,5 +1,5 @@
-- Offline Station Directory: syncs Radio Browser stations locally into Room (Daily / 3 days / Weekly / Off, Wi-Fi only, live progress, automatic staleness fallback).
-- Track Search Picker: added Apple Music & SoundCloud, dynamic installed app icons, and "Always use as default" option.
-- Equalizer: switched band faders to classic vertical sliders.
-- Search & Navigation: preserved search query, results, and active Stations tab across tab and navigation switches.
-- Fixes: high-bitrate "Don't ask again" + Settings toggle, Favorites grid remove menu, Undo crash fix, and pinned toolbar below status bar.
+- Offline Station Directory: syncs Radio Browser stations locally (Daily/Weekly/Off, Wi-Fi only)
+- Track Search Picker: added Apple Music, SoundCloud, app icons, and default option
+- Equalizer: switched band faders to vertical sliders
+- Search & Tabs: preserved search query, results, and active tab across switches
+- Fixes: high-bitrate "Don't ask again", grid favorites remove menu, and Undo crash fix
