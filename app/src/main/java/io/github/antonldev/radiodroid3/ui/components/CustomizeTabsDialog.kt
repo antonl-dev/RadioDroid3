@@ -66,7 +66,7 @@ fun showCustomizeTabsDialog(
 }
 
 @Composable
-private fun CustomizeTabsDialogContent(
+internal fun CustomizeTabsDialogContent(
     initialItems: List<TabItemState>,
     onDismiss: () -> Unit,
     onReset: () -> Unit,
