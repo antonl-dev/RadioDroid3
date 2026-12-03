@@ -401,4 +401,17 @@
         <item>web</item>
     </string-array>
 
+    <string-array name="directory_sync_frequency_entries">
+        <item>Daily</item>
+        <item>Every 3 days</item>
+        <item>Weekly</item>
+        <item>Off (Live API only)</item>
+    </string-array>
+    <string-array name="directory_sync_frequency_values">
+        <item>daily</item>
+        <item>3days</item>
+        <item>weekly</item>
+        <item>off</item>
+    </string-array>
+
 </resources>

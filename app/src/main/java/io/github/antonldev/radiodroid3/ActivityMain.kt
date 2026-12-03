@@ -319,6 +319,7 @@ class ActivityMain : AppCompatActivity(),
 
         setupBackPressedCallback()
         setupStartUpFragment()
+        io.github.antonldev.radiodroid3.database.StationDirectorySyncManager.syncIfNeededAsync(applicationContext)
     }
 
     override fun onNavigationItemSelected(menuItem: MenuItem): Boolean {

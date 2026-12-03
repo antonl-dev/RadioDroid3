@@ -339,6 +339,22 @@
         <Preference
             android:key="settings_proxy"
             android:title="@string/settings_proxy" />
+        <ListPreference
+            android:key="directory_sync_frequency"
+            android:defaultValue="daily"
+            android:entries="@array/directory_sync_frequency_entries"
+            android:entryValues="@array/directory_sync_frequency_values"
+            android:summary="%s"
+            android:title="Offline station directory" />
+        <SwitchPreferenceCompat
+            android:key="directory_sync_wifi_only"
+            android:defaultValue="true"
+            android:title="Sync directory on Wi-Fi only"
+            android:summary="Download the full station list (~5 MB) only on unmetered Wi-Fi" />
+        <Preference
+            android:key="directory_sync_now"
+            android:title="Sync station directory now"
+            android:summary="Not synced yet" />
     </PreferenceScreen>
 
     <PreferenceScreen android:title="@string/settings_other"

@@ -1,0 +1,300 @@
+package io.github.antonldev.radiodroid3.database
+
+import android.content.Context
+import android.util.Log
+import androidx.preference.PreferenceManager
+import com.google.gson.stream.JsonReader
+import com.google.gson.stream.JsonToken
+import io.github.antonldev.radiodroid3.RadioBrowserServerManager
+import io.github.antonldev.radiodroid3.RadioDroidApp
+import io.github.antonldev.radiodroid3.service.ConnectivityChecker
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.launch
+import okhttp3.Request
+import java.io.Reader
+import java.util.concurrent.TimeUnit
+import java.util.concurrent.atomic.AtomicBoolean
+
+/**
+ * Downloads and stream-parses the Radio Browser directory (`/json/stations`) into Room
+ * so Search queries run instantaneously offline/locally, with configurable sync frequency.
+ */
+object StationDirectorySyncManager {
+    private const val TAG = "StationDirectorySync"
+    const val PREF_SYNC_FREQUENCY = "directory_sync_frequency"
+    const val PREF_SYNC_WIFI_ONLY = "directory_sync_wifi_only"
+    const val PREF_LAST_SYNC_MS = "directory_last_sync_ms"
+    const val PREF_STATION_COUNT = "directory_station_count"
+
+    private const val BATCH_SIZE = 500
+    private const val PAGE_LIMIT = 5_000
+    private const val MAX_OFFSET = 200_000
+    private val syncInProgress = AtomicBoolean(false)
+    private val scope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
+
+    private val _isSyncing = MutableStateFlow(false)
+    val isSyncing: StateFlow<Boolean> = _isSyncing.asStateFlow()
+
+    private val _syncProgressCount = MutableStateFlow(0)
+    val syncProgressCount: StateFlow<Int> = _syncProgressCount.asStateFlow()
+
+    fun isDirectoryEnabled(context: Context): Boolean {
+        val prefs = PreferenceManager.getDefaultSharedPreferences(context)
+        return prefs.getString(PREF_SYNC_FREQUENCY, "daily") != "off"
+    }
+
+    fun hasSyncedData(context: Context): Boolean {
+        val prefs = PreferenceManager.getDefaultSharedPreferences(context)
+        val count = prefs.getInt(PREF_STATION_COUNT, 0)
+        if (count <= 0) return false
+        val lastSyncMs = prefs.getLong(PREF_LAST_SYNC_MS, 0L)
+        val frequency = prefs.getString(PREF_SYNC_FREQUENCY, "daily")
+        return isDirectoryFresh(lastSyncMs, System.currentTimeMillis(), frequency)
+    }
+
+    internal fun isDirectoryFresh(
+        lastSyncMs: Long,
+        nowMs: Long,
+        frequency: String?
+    ): Boolean {
+        if (lastSyncMs <= 0L || frequency == "off") return false
+        val maxAgeMs = maxOf(syncIntervalMs(frequency) * 3, TimeUnit.DAYS.toMillis(7))
+        return (nowMs - lastSyncMs) <= maxAgeMs
+    }
+
+    fun syncIntervalMs(frequency: String?): Long {
+        return when (frequency) {
+            "3days" -> TimeUnit.DAYS.toMillis(3)
+            "weekly" -> TimeUnit.DAYS.toMillis(7)
+            "off" -> Long.MAX_VALUE
+            else -> TimeUnit.DAYS.toMillis(1)
+        }
+    }
+
+    fun shouldSyncNow(context: Context, force: Boolean = false): Boolean {
+        val prefs = PreferenceManager.getDefaultSharedPreferences(context)
+        val frequency = prefs.getString(PREF_SYNC_FREQUENCY, "daily")
+        if (!force && frequency == "off") return false
+
+        val wifiOnly = prefs.getBoolean(PREF_SYNC_WIFI_ONLY, true)
+        if (!force && wifiOnly &&
+            ConnectivityChecker.getCurrentConnectionType(context) == ConnectivityChecker.ConnectionType.METERED
+        ) {
+            return false
+        }
+
+        if (force) return true
+        val lastSyncMs = prefs.getLong(PREF_LAST_SYNC_MS, 0L)
+        if (lastSyncMs <= 0L) return true
+        val elapsed = System.currentTimeMillis() - lastSyncMs
+        return elapsed >= syncIntervalMs(frequency)
+    }
+
+    fun syncIfNeededAsync(
+        context: Context,
+        force: Boolean = false,
+        onComplete: ((Boolean, Int) -> Unit)? = null
+    ) {
+        val appContext = context.applicationContext
+        if (!shouldSyncNow(appContext, force)) {
+            onComplete?.invoke(false, PreferenceManager.getDefaultSharedPreferences(appContext).getInt(PREF_STATION_COUNT, 0))
+            return
+        }
+        if (!syncInProgress.compareAndSet(false, true)) {
+            return
+        }
+
+        _syncProgressCount.value = 0
+        _isSyncing.value = true
+        scope.launch {
+            var success = false
+            var count = 0
+            try {
+                count = performSync(appContext)
+                success = count > 0
+            } catch (e: Exception) {
+                Log.w(TAG, "Directory sync failed: ${e.message}", e)
+            } finally {
+                _isSyncing.value = false
+                syncInProgress.set(false)
+                onComplete?.invoke(success, count)
+            }
+        }
+    }
+
+    private fun performSync(context: Context): Int {
+        val app = context.applicationContext as RadioDroidApp
+        val syncClient = app.httpClient.newBuilder()
+            .connectTimeout(15, TimeUnit.SECONDS)
+            .readTimeout(30, TimeUnit.SECONDS)
+            .build()
+        val currentServer = RadioBrowserServerManager.getCurrentServer(syncClient, context) ?: return 0
+
+        val db = StationDirectoryDatabase.getDatabase(context)
+        val dao = db.stationDirectoryDao()
+        var totalInserted = 0
+
+        db.runInTransaction {
+            dao.clearAll()
+            var offset = 0
+            while (offset <= MAX_OFFSET) {
+                val url = RadioBrowserServerManager.constructEndpoint(
+                    currentServer,
+                    "json/stations?limit=$PAGE_LIMIT&offset=$offset"
+                )
+                val request = Request.Builder().url(url).build()
+                var pageCount = 0
+                syncClient.newCall(request).execute().use { response ->
+                    if (!response.isSuccessful) {
+                        throw IllegalStateException("Directory sync HTTP ${response.code} at offset=$offset")
+                    }
+                    response.body.charStream().use { stream ->
+                        var pageInserted = 0
+                        pageCount = streamStationsIntoBatches(stream) { batch ->
+                            dao.insertBatch(batch)
+                            pageInserted += batch.size
+                            _syncProgressCount.value = totalInserted + pageInserted
+                        }
+                    }
+                }
+                totalInserted += pageCount
+                if (pageCount < PAGE_LIMIT / 2) {
+                    break
+                }
+                offset += PAGE_LIMIT
+            }
+        }
+
+        if (totalInserted > 0) {
+            PreferenceManager.getDefaultSharedPreferences(context)
+                .edit()
+                .putLong(PREF_LAST_SYNC_MS, System.currentTimeMillis())
+                .putInt(PREF_STATION_COUNT, totalInserted)
+                .apply()
+        }
+        Log.i(TAG, "Directory synced: $totalInserted stations")
+        return totalInserted
+    }
+
+    internal fun streamStationsIntoBatches(
+        reader: Reader,
+        batchSize: Int = BATCH_SIZE,
+        onBatch: (List<DirectoryStationEntity>) -> Unit
+    ): Int {
+        val jsonReader = JsonReader(reader)
+        jsonReader.isLenient = true
+        if (jsonReader.peek() != JsonToken.BEGIN_ARRAY) {
+            return 0
+        }
+
+        var total = 0
+        val batch = ArrayList<DirectoryStationEntity>(batchSize)
+        jsonReader.beginArray()
+        while (jsonReader.hasNext()) {
+            val entity = readStationEntity(jsonReader)
+            if (entity != null && entity.stationUuid.isNotBlank() && entity.name.isNotBlank()) {
+                batch.add(entity)
+                if (batch.size >= batchSize) {
+                    onBatch(batch.toList())
+                    total += batch.size
+                    batch.clear()
+                }
+            }
+        }
+        jsonReader.endArray()
+
+        if (batch.isNotEmpty()) {
+            onBatch(batch.toList())
+            total += batch.size
+        }
+        return total
+    }
+
+    private fun readStationEntity(reader: JsonReader): DirectoryStationEntity? {
+        if (reader.peek() != JsonToken.BEGIN_OBJECT) {
+            reader.skipValue()
+            return null
+        }
+        var stationUuid = ""
+        var changeUuid = ""
+        var name = ""
+        var url = ""
+        var urlResolved = ""
+        var homepage = ""
+        var favicon = ""
+        var country = ""
+        var countryCode = ""
+        var state = ""
+        var tags = ""
+        var language = ""
+        var votes = 0
+        var clickCount = 0
+        var clickTrend = 0
+        var bitrate = 0
+        var codec = ""
+        var working = true
+        var sslError = false
+        var hls = false
+
+        reader.beginObject()
+        while (reader.hasNext()) {
+            val fieldName = reader.nextName()
+            if (reader.peek() == JsonToken.NULL) {
+                reader.nextNull()
+                continue
+            }
+            when (fieldName) {
+                "stationuuid" -> stationUuid = reader.nextString()
+                "changeuuid" -> changeUuid = reader.nextString()
+                "name" -> name = reader.nextString()
+                "url" -> url = reader.nextString()
+                "url_resolved" -> urlResolved = reader.nextString()
+                "homepage" -> homepage = reader.nextString()
+                "favicon" -> favicon = reader.nextString()
+                "country" -> country = reader.nextString()
+                "countrycode" -> countryCode = reader.nextString()
+                "state" -> state = reader.nextString()
+                "tags" -> tags = reader.nextString()
+                "language" -> language = reader.nextString()
+                "votes" -> votes = runCatching { reader.nextInt() }.getOrDefault(0)
+                "clickcount" -> clickCount = runCatching { reader.nextInt() }.getOrDefault(0)
+                "clicktrend" -> clickTrend = runCatching { reader.nextInt() }.getOrDefault(0)
+                "bitrate" -> bitrate = runCatching { reader.nextInt() }.getOrDefault(0)
+                "codec" -> codec = reader.nextString()
+                "lastcheckok" -> working = runCatching { reader.nextInt() != 0 }.getOrDefault(true)
+                "ssl_error" -> sslError = runCatching { reader.nextInt() != 0 }.getOrDefault(false)
+                "hls" -> hls = runCatching { reader.nextInt() != 0 }.getOrDefault(false)
+                else -> reader.skipValue()
+            }
+        }
+        reader.endObject()
+
+        return DirectoryStationEntity(
+            stationUuid = stationUuid,
+            changeUuid = changeUuid,
+            name = name.trim(),
+            streamUrl = url,
+            streamUrlResolved = urlResolved,
+            homePageUrl = homepage,
+            iconUrl = favicon,
+            country = country,
+            countryCode = countryCode,
+            state = state,
+            tagsAll = tags,
+            language = language,
+            votes = votes,
+            clickCount = clickCount,
+            clickTrend = clickTrend,
+            bitrate = bitrate,
+            codec = codec,
+            working = working,
+            sslError = sslError,
+            hls = hls
+        )
+    }
+}

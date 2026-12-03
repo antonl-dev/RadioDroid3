@@ -15,11 +15,14 @@ import android.widget.Toast
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.annotation.RequiresApi
 import androidx.appcompat.app.AppCompatActivity
+import androidx.lifecycle.lifecycleScope
+import androidx.lifecycle.repeatOnLifecycle
 import androidx.preference.EditTextPreference
 import androidx.preference.ListPreference
 import androidx.preference.Preference
 import androidx.preference.PreferenceFragmentCompat
 import androidx.preference.PreferenceScreen
+import kotlinx.coroutines.launch
 import com.bytehamster.lib.preferencesearch.SearchPreference
 import com.mikepenz.iconics.typeface.library.community.material.CommunityMaterial
 import com.mikepenz.iconics.typeface.library.googlematerial.GoogleMaterial
@@ -174,6 +177,69 @@ class FragmentSettings : PreferenceFragmentCompat(),
                 // Hide Radio Browser server check preference on API <= 24
                 if (Build.VERSION.SDK_INT <= Build.VERSION_CODES.N) {
                     findPreference<Preference>("settings_check_radio_browser_server")?.isVisible = false
+                }
+
+                val syncNowPref = findPreference<Preference>("directory_sync_now")
+                val updateSyncSummary: (Boolean, Int) -> Unit = { syncing, progress ->
+                    val prefs = preferenceManager.sharedPreferences
+                    val count = prefs?.getInt(
+                        io.github.antonldev.radiodroid3.database.StationDirectorySyncManager.PREF_STATION_COUNT,
+                        0
+                    ) ?: 0
+                    val lastMs = prefs?.getLong(
+                        io.github.antonldev.radiodroid3.database.StationDirectorySyncManager.PREF_LAST_SYNC_MS,
+                        0L
+                    ) ?: 0L
+                    syncNowPref?.summary = if (syncing) {
+                        if (count > 0 && progress > 0) {
+                            val pct = ((progress * 100L) / count).coerceIn(0, 99)
+                            "Syncing… $progress / $count ($pct%)"
+                        } else if (progress > 0) {
+                            "Syncing… $progress stations"
+                        } else {
+                            "Syncing…"
+                        }
+                    } else if (count > 0 && lastMs > 0L) {
+                        val rel = android.text.format.DateUtils.getRelativeTimeSpanString(
+                            lastMs,
+                            System.currentTimeMillis(),
+                            android.text.format.DateUtils.MINUTE_IN_MILLIS
+                        )
+                        "$count stations • Updated $rel"
+                    } else {
+                        "Not synced yet (using live API)"
+                    }
+                }
+                updateSyncSummary(
+                    io.github.antonldev.radiodroid3.database.StationDirectorySyncManager.isSyncing.value,
+                    io.github.antonldev.radiodroid3.database.StationDirectorySyncManager.syncProgressCount.value
+                )
+                lifecycleScope.launch {
+                    repeatOnLifecycle(androidx.lifecycle.Lifecycle.State.STARTED) {
+                        kotlinx.coroutines.flow.combine(
+                            io.github.antonldev.radiodroid3.database.StationDirectorySyncManager.isSyncing,
+                            io.github.antonldev.radiodroid3.database.StationDirectorySyncManager.syncProgressCount
+                        ) { syncing, progress -> syncing to progress }
+                            .collect { (syncing, progress) ->
+                                updateSyncSummary(syncing, progress)
+                            }
+                    }
+                }
+                syncNowPref?.setOnPreferenceClickListener {
+                    val ctx = context ?: return@setOnPreferenceClickListener true
+                    io.github.antonldev.radiodroid3.database.StationDirectorySyncManager.syncIfNeededAsync(
+                        context = ctx,
+                        force = true
+                    ) { success, count ->
+                        activity?.runOnUiThread {
+                            if (isAdded) {
+                                updateSyncSummary(false, count)
+                                val msg = if (success) "Synced $count stations" else "Directory sync failed"
+                                android.widget.Toast.makeText(ctx, msg, android.widget.Toast.LENGTH_SHORT).show()
+                            }
+                        }
+                    }
+                    true
                 }
             }
             "pref_category_mpd" -> {

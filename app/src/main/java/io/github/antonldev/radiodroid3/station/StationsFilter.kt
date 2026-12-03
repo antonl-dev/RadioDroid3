@@ -7,6 +7,8 @@ import androidx.preference.PreferenceManager
 import me.xdrop.fuzzywuzzy.FuzzySearch
 import io.github.antonldev.radiodroid3.RadioDroidApp
 import io.github.antonldev.radiodroid3.Utils
+import io.github.antonldev.radiodroid3.database.StationDirectoryDatabase
+import io.github.antonldev.radiodroid3.database.StationDirectorySyncManager
 import io.github.antonldev.radiodroid3.utils.CustomFilter
 import java.io.UnsupportedEncodingException
 import java.net.URLEncoder
@@ -68,6 +70,23 @@ class StationsFilter(
     fun setSearchStyle(searchStyle: SearchStyle) {
         Log.d("FILTER", "Changed search style:$searchStyle")
         this.searchStyle = searchStyle
+    }
+
+    private fun searchLocalDirectory(
+        style: SearchStyle,
+        query: String,
+        localFilter: String
+    ): List<DataRadioStation> {
+        val showBroken = PreferenceManager.getDefaultSharedPreferences(context)
+            .getBoolean("show_broken", false)
+        val dao = StationDirectoryDatabase.getDatabase(context).stationDirectoryDao()
+        val entities = when (style) {
+            SearchStyle.ByName -> dao.searchByName(query, showBroken, StationFilterHelpers.SEARCH_RESULT_LIMIT)
+            SearchStyle.ByTagExact -> dao.searchByTag(query, localFilter, showBroken, StationFilterHelpers.SEARCH_RESULT_LIMIT)
+            SearchStyle.ByCountryCodeExact -> dao.searchByCountry(query, localFilter, showBroken, StationFilterHelpers.SEARCH_RESULT_LIMIT)
+            SearchStyle.ByLanguageExact -> dao.searchByLanguage(query, localFilter, showBroken, StationFilterHelpers.SEARCH_RESULT_LIMIT)
+        }
+        return entities.map { it.toDataRadioStation() }
     }
 
     private fun searchGlobal(query: String): List<DataRadioStation> {
@@ -198,14 +217,25 @@ class StationsFilter(
                     }
 
                     FilterType.GLOBAL -> {
-                        stationsToFilter = searchGlobal(query)
-                        lastRemoteQuery = query
-                        lastRemoteSearchStyle = effectiveStyle
-                        lastRemoteResultCount = stationsToFilter.size
-                        unfilteredRemoteStations = stationsToFilter
-                        if (localFilter.isNotEmpty()) {
-                            filterQuery = localFilter
-                            needsFiltering = true
+                        if (StationDirectorySyncManager.isDirectoryEnabled(context) &&
+                            StationDirectorySyncManager.hasSyncedData(context)
+                        ) {
+                            stationsToFilter = searchLocalDirectory(effectiveStyle, query, localFilter)
+                            lastRemoteQuery = query
+                            lastRemoteSearchStyle = effectiveStyle
+                            lastRemoteResultCount = stationsToFilter.size
+                            unfilteredRemoteStations = stationsToFilter
+                            lastRemoteSearchStatus = SearchStatus.SUCCESS
+                        } else {
+                            stationsToFilter = searchGlobal(query)
+                            lastRemoteQuery = query
+                            lastRemoteSearchStyle = effectiveStyle
+                            lastRemoteResultCount = stationsToFilter.size
+                            unfilteredRemoteStations = stationsToFilter
+                            if (localFilter.isNotEmpty()) {
+                                filterQuery = localFilter
+                                needsFiltering = true
+                            }
                         }
                     }
                 }
