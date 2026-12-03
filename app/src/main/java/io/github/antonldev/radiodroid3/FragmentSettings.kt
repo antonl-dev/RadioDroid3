@@ -4,6 +4,7 @@ import android.app.UiModeManager
 import android.content.Context
 import android.content.Intent
 import android.content.SharedPreferences
+import android.net.Uri
 import android.content.res.Configuration
 import android.media.audiofx.AudioEffect
 import android.os.Build
@@ -33,6 +34,7 @@ import io.github.antonldev.radiodroid3.ui.components.showMaterialEditTextPrefere
 import io.github.antonldev.radiodroid3.ui.components.showMaterialListPreferenceDialog
 import io.github.antonldev.radiodroid3.utils.BackupManager
 import io.github.antonldev.radiodroid3.utils.LocalCountryHelper
+import io.github.antonldev.radiodroid3.utils.UpdateChecker
 
 class FragmentSettings : PreferenceFragmentCompat(),
     SharedPreferences.OnSharedPreferenceChangeListener,
@@ -260,6 +262,14 @@ class FragmentSettings : PreferenceFragmentCompat(),
                     false
                 }
 
+                findPreference<Preference>("check_for_updates")?.apply {
+                    isVisible = BuildConfig.FLAVOR != "play"
+                    setOnPreferenceClickListener {
+                        checkForAppUpdates()
+                        true
+                    }
+                }
+
                 findPreference<Preference>("show_about")?.setOnPreferenceClickListener {
                     (requireActivity() as ActivityMain).toolbar?.setTitle(R.string.settings_about)
                     val f = FragmentAbout()
@@ -389,6 +399,45 @@ class FragmentSettings : PreferenceFragmentCompat(),
         }
 
         findPreference<Preference>("shareapp_package")?.summary = packageName
+    }
+
+    private fun checkForAppUpdates() {
+        val ctx = context ?: return
+        val app = requireActivity().application as? RadioDroidApp ?: return
+        Toast.makeText(ctx, "Checking for updates…", Toast.LENGTH_SHORT).show()
+        viewLifecycleOwner.lifecycleScope.launch {
+            val release = try {
+                UpdateChecker.fetchLatestRelease(app.httpClient)
+            } catch (_: Exception) {
+                null
+            }
+            val currentCtx = context ?: return@launch
+            if (release == null) {
+                Toast.makeText(currentCtx, "Unable to check for updates", Toast.LENGTH_SHORT).show()
+                return@launch
+            }
+            if (!UpdateChecker.isNewerVersion(release.tagName, BuildConfig.VERSION_NAME)) {
+                Toast.makeText(
+                    currentCtx,
+                    "You are on the latest version (${BuildConfig.VERSION_NAME})",
+                    Toast.LENGTH_SHORT
+                ).show()
+                return@launch
+            }
+            val message = if (release.notes.isNotEmpty()) {
+                "New version ${release.tagName} is available.\n\n${release.notes}"
+            } else {
+                "New version ${release.tagName} is available."
+            }
+            com.google.android.material.dialog.MaterialAlertDialogBuilder(currentCtx)
+                .setTitle("Update available")
+                .setMessage(message)
+                .setPositiveButton("Open release") { _, _ ->
+                    startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(release.htmlUrl)))
+                }
+                .setNegativeButton(R.string.action_cancel, null)
+                .show()
+        }
     }
 
     companion object {

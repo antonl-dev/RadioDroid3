@@ -338,6 +338,8 @@
     <string name="key_ignore_battery_optimization">ignore_battery_optimization</string>
     <string name="settings_other">Other</string>
     <string name="settings_statistics">Statistics</string>
+    <string name="settings_check_for_updates">Check for updates</string>
+    <string name="settings_check_for_updates_summary">Check GitHub Releases for newer versions</string>
     <string name="settings_about">About RadioDroid</string>
 
     <string name="description_btn_skip_to_next">Skip to next</string>
