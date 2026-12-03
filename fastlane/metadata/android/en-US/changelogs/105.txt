@@ -1,0 +1,3 @@
+- Stations Toolbar: added "+" button to quickly add custom stream URLs from Stations
+- Settings: added "Check for updates" under Other to check GitHub Releases
+- Testing: added Compose UI tests for CustomizeTabsDialog, StationsScreen, and FullPlayerScreen
