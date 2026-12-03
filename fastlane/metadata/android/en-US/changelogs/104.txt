@@ -1,0 +1,4 @@
+- Appearance: added selectable theme accent colors (Blue, Green, Yellow, Purple, Teal, Red, or System dynamic)
+- Stations Tabs: customize tab order and visibility in Appearance settings
+- Search & Lists: tag:/country:/lang: search, pill overflow search bars, StreamUrl deduplication, and 2x card highlighting
+- Playback & UI: frequent buffering warning, truncated launcher shortcuts, and tighter Full Player album art
