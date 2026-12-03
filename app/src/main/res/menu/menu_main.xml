@@ -73,4 +73,11 @@
         android:title="@string/nav_item_alarm"
         android:icon="@drawable/ic_access_alarms_black_24dp"
         app:showAsAction="never" />
+
+    <item
+        android:id="@+id/action_add_custom_station"
+        android:title="@string/action_add_custom_station"
+        android:icon="@drawable/ic_add_24dp"
+        app:iconTint="?attr/colorControlNormal"
+        app:showAsAction="ifRoom" />
 </menu>

@@ -72,7 +72,9 @@ import io.github.antonldev.radiodroid3.service.MediaSessionCallback.Companion.EX
 import io.github.antonldev.radiodroid3.service.PlayerService
 import io.github.antonldev.radiodroid3.service.PlayerServiceUtil
 import io.github.antonldev.radiodroid3.station.FragmentStations
+import io.github.antonldev.radiodroid3.station.StationActions
 import io.github.antonldev.radiodroid3.station.StationsFilter
+import io.github.antonldev.radiodroid3.ui.components.showAddCustomStationDialog
 import io.github.antonldev.radiodroid3.ui.components.showMaterialSleepTimerDialog
 import io.github.antonldev.radiodroid3.utils.TvNavigationHelper
 import java.io.File
@@ -102,6 +104,7 @@ class ActivityMain : AppCompatActivity(),
     private var menuItemIconsView: MenuItem? = null
     private var menuItemListView: MenuItem? = null
     private var menuItemAddAlarm: MenuItem? = null
+    private var menuItemAddCustomStation: MenuItem? = null
     private var menuItemMpd: MenuItem? = null
 
     private var backPressedCallback: OnBackPressedCallback? = null
@@ -599,6 +602,7 @@ class ActivityMain : AppCompatActivity(),
         menuItemListView = menu.findItem(R.id.action_list_view)
         menuItemIconsView = menu.findItem(R.id.action_icons_view)
         menuItemAddAlarm = menu.findItem(R.id.action_add_alarm)
+        menuItemAddCustomStation = menu.findItem(R.id.action_add_custom_station)
         menuItemMpd = menu.findItem(R.id.action_mpd)
 
         menuItemSleepTimer?.isVisible = false
@@ -609,6 +613,7 @@ class ActivityMain : AppCompatActivity(),
         menuItemListView?.isVisible = false
         menuItemIconsView?.isVisible = false
         menuItemAddAlarm?.isVisible = false
+        menuItemAddCustomStation?.isVisible = false
 
         var mpdIsVisible = false
         val radioDroidApp = application as? RadioDroidApp
@@ -623,6 +628,7 @@ class ActivityMain : AppCompatActivity(),
             R.id.nav_item_stations -> {
                 menuItemSleepTimer?.isVisible = true
                 menuItemSearch?.isVisible = true
+                menuItemAddCustomStation?.isVisible = true
                 menuItemSearch?.actionView?.isActivated = true
                 menuItemSearch?.actionView?.isFocusable = true
                 (menuItemSearch?.actionView as? SearchView)?.setIconifiedByDefault(false)
@@ -796,6 +802,12 @@ class ActivityMain : AppCompatActivity(),
                 val newFragment = TimePickerFragment()
                 newFragment.setCallback(this)
                 newFragment.show(supportFragmentManager, "timePicker")
+                return true
+            }
+            R.id.action_add_custom_station -> {
+                showAddCustomStationDialog(this) { customStation ->
+                    StationActions.markAsFavourite(this, customStation)
+                }
                 return true
             }
         }

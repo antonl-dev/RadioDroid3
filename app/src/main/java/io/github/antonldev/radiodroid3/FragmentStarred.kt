@@ -76,6 +76,7 @@ import kotlinx.coroutines.withContext
 import io.github.antonldev.radiodroid3.interfaces.IAdapterRefreshable
 import io.github.antonldev.radiodroid3.station.DataRadioStation
 import io.github.antonldev.radiodroid3.station.StationActions
+import io.github.antonldev.radiodroid3.ui.components.AddCustomStationDialog
 import io.github.antonldev.radiodroid3.ui.components.EmptyStateView
 import io.github.antonldev.radiodroid3.ui.components.SwipeableStationRowCard
 import io.github.antonldev.radiodroid3.ui.theme.RadioDroidTheme
@@ -376,71 +377,6 @@ private fun StarredScreen(
             }
         )
     }
-}
-
-@Composable
-private fun AddCustomStationDialog(
-    onDismiss: () -> Unit,
-    onAdd: (name: String, streamUrl: String, tags: String) -> Unit
-) {
-    var name by remember { mutableStateOf("") }
-    var streamUrl by remember { mutableStateOf("") }
-    var tags by remember { mutableStateOf("") }
-    var urlError by remember { mutableStateOf<String?>(null) }
-
-    AlertDialog(
-        onDismissRequest = onDismiss,
-        title = { Text("Add custom station") },
-        text = {
-            Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                OutlinedTextField(
-                    value = name,
-                    onValueChange = { name = it },
-                    label = { Text("Station name") },
-                    singleLine = true,
-                    modifier = Modifier.fillMaxWidth()
-                )
-                OutlinedTextField(
-                    value = streamUrl,
-                    onValueChange = {
-                        streamUrl = it
-                        urlError = null
-                    },
-                    label = { Text("Stream URL (http:// or https://)") },
-                    isError = urlError != null,
-                    supportingText = urlError?.let { err -> { Text(err) } },
-                    singleLine = true,
-                    modifier = Modifier.fillMaxWidth()
-                )
-                OutlinedTextField(
-                    value = tags,
-                    onValueChange = { tags = it },
-                    label = { Text("Tags (optional)") },
-                    singleLine = true,
-                    modifier = Modifier.fillMaxWidth()
-                )
-            }
-        },
-        confirmButton = {
-            Button(onClick = {
-                val trimmedUrl = streamUrl.trim()
-                val validScheme = trimmedUrl.startsWith("http://", ignoreCase = true) ||
-                    trimmedUrl.startsWith("https://", ignoreCase = true)
-                if (!validScheme || trimmedUrl.length < 10) {
-                    urlError = "Enter a valid http:// or https:// stream URL"
-                } else {
-                    onAdd(name.trim().ifEmpty { trimmedUrl }, trimmedUrl, tags.trim())
-                }
-            }) {
-                Text("Add")
-            }
-        },
-        dismissButton = {
-            TextButton(onClick = onDismiss) {
-                Text(stringResource(R.string.action_cancel))
-            }
-        }
-    )
 }
 
 @OptIn(ExperimentalFoundationApi::class)
