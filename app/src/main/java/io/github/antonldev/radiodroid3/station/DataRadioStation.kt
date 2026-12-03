@@ -266,7 +266,7 @@ class DataRadioStation : Parcelable {
                 val playByUUIDintent = Intent(MediaSessionCallback.ACTION_PLAY_STATION_BY_UUID, null, ctx, ActivityMain::class.java)
                     .putExtra(MediaSessionCallback.EXTRA_STATION_UUID, station.StationUuid)
                 val shortcut = ShortcutInfo.Builder(ctx.applicationContext, ctx.packageName + "/" + station.StationUuid)
-                    .setShortLabel(station.Name)
+                    .setShortLabel(formatShortcutLabel(station.Name))
                     .setIcon(Icon.createWithBitmap(bitmap))
                     .setIntent(playByUUIDintent)
                     .build()
@@ -454,6 +454,13 @@ class DataRadioStation : Parcelable {
         }
 
         const val CUSTOM_UUID_PREFIX = "custom-"
+        const val MAX_SHORTCUT_LABEL_LENGTH = 22
+
+        fun formatShortcutLabel(name: String, maxLength: Int = MAX_SHORTCUT_LABEL_LENGTH): String {
+            val trimmed = name.trim().ifEmpty { "Radio" }
+            if (trimmed.length <= maxLength) return trimmed
+            return trimmed.take((maxLength - 1).coerceAtLeast(1)).trimEnd() + "…"
+        }
 
         fun createCustom(name: String, streamUrl: String, tags: String = ""): DataRadioStation {
             val cleanUrl = streamUrl.trim()
