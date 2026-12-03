@@ -12,7 +12,8 @@ class StationAggregatorTest {
         bitrate: Int,
         codec: String = "MP3",
         countryCode: String = "US",
-        working: Boolean = true
+        working: Boolean = true,
+        streamUrl: String = ""
     ) = DataRadioStation().apply {
         StationUuid = uuid
         Name = name
@@ -20,6 +21,7 @@ class StationAggregatorTest {
         Codec = codec
         CountryCode = countryCode
         Working = working
+        StreamUrl = streamUrl
     }
 
     @Test
@@ -47,5 +49,18 @@ class StationAggregatorTest {
 
         val none = StationAggregator.selectVariantForLimit(listOf(s320), 128)
         assertNull(none)
+    }
+
+    @Test
+    fun groupStationsDeduplicatesIdenticalStreamUrls() {
+        val dup1 = station("1", "Jazz Radio", 192, "MP3", streamUrl = "https://example.com/jazz.mp3")
+        val dup2 = station("2", "Jazz Radio 192k", 192, "MP3", streamUrl = "https://example.com/jazz.mp3")
+        val mirror = station("3", "Jazz Radio", 192, "MP3", streamUrl = "https://mirror.example.com/jazz.mp3")
+
+        val groups = StationAggregator.groupStations(listOf(dup1, dup2, mirror))
+
+        assertEquals(1, groups.size)
+        assertEquals(2, groups[0].variants.size)
+        assertEquals(listOf("1", "3"), groups[0].variants.map { it.StationUuid })
     }
 }

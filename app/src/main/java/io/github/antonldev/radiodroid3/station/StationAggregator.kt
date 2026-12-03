@@ -35,7 +35,12 @@ object StationAggregator {
                     .thenByDescending { it.Bitrate }
                     .thenByDescending { it.ClickCount }
             )
-            StationGroup(primary = sorted.first(), variants = sorted)
+            val seenUrls = HashSet<String>()
+            val uniqueVariants = sorted.filter { station ->
+                val url = station.StreamUrl.trim()
+                url.isEmpty() || seenUrls.add(url)
+            }
+            StationGroup(primary = uniqueVariants.first(), variants = uniqueVariants)
         }
     }
 
