@@ -1,5 +1,9 @@
 package io.github.antonldev.radiodroid3.ui.components
 
+import android.content.BroadcastReceiver
+import android.content.Context
+import android.content.Intent
+import android.content.IntentFilter
 import android.widget.ImageView
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -29,6 +33,7 @@ import androidx.compose.material3.SwipeToDismissBoxValue
 import androidx.compose.material3.Text
 import androidx.compose.material3.rememberSwipeToDismissBoxState
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -45,15 +50,27 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.viewinterop.AndroidView
 import androidx.fragment.app.FragmentActivity
+import androidx.localbroadcastmanager.content.LocalBroadcastManager
 import androidx.preference.PreferenceManager
 import io.github.antonldev.radiodroid3.R
 import io.github.antonldev.radiodroid3.RadioDroidApp
 import io.github.antonldev.radiodroid3.Utils
 import io.github.antonldev.radiodroid3.players.PlayStationTask
+import io.github.antonldev.radiodroid3.service.PlayerService
 import io.github.antonldev.radiodroid3.service.PlayerServiceUtil
 import io.github.antonldev.radiodroid3.station.DataRadioStation
 import io.github.antonldev.radiodroid3.station.StationActions
 import io.github.antonldev.radiodroid3.utils.ImageLoader
+
+internal fun isStationOrVariantCurrent(
+    currentStationUuid: String?,
+    primary: DataRadioStation,
+    variants: List<DataRadioStation>
+): Boolean {
+    if (currentStationUuid == null) return false
+    return currentStationUuid == primary.StationUuid ||
+        variants.any { it.StationUuid == currentStationUuid }
+}
 
 @Composable
 fun StationRowCard(
@@ -73,8 +90,24 @@ fun StationRowCard(
     val useCircularIcons = remember(prefs) { prefs.getBoolean("circular_icons", false) }
     val shouldLoadIcons = remember(context) { Utils.shouldLoadIcons(context) }
 
-    val currentStation = PlayerServiceUtil.getCurrentStation()
-    val isCurrent = currentStation != null && currentStation.StationUuid == station.StationUuid
+    var currentStationUuid by remember {
+        mutableStateOf(PlayerServiceUtil.getCurrentStation()?.StationUuid)
+    }
+    DisposableEffect(context) {
+        val lbm = LocalBroadcastManager.getInstance(context)
+        val receiver = object : BroadcastReceiver() {
+            override fun onReceive(ctx: Context?, intent: Intent?) {
+                currentStationUuid = PlayerServiceUtil.getCurrentStation()?.StationUuid
+            }
+        }
+        val filter = IntentFilter().apply {
+            addAction(PlayerService.PLAYER_SERVICE_META_UPDATE)
+            addAction(PlayerService.PLAYER_SERVICE_STATE_CHANGE)
+        }
+        lbm.registerReceiver(receiver, filter)
+        onDispose { lbm.unregisterReceiver(receiver) }
+    }
+    val isCurrent = isStationOrVariantCurrent(currentStationUuid, station, variants)
 
     var menuExpanded by remember { mutableStateOf(false) }
     var variantsExpanded by remember { mutableStateOf(false) }
