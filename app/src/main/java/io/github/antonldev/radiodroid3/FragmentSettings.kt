@@ -282,6 +282,14 @@ class FragmentSettings : PreferenceFragmentCompat(),
                         countryPref.value = LocalCountryHelper.VALUE_AUTO
                     }
                 }
+                findPreference<Preference>("customize_stations_tabs")?.setOnPreferenceClickListener {
+                    val ctx = context ?: return@setOnPreferenceClickListener true
+                    val prefs = preferenceManager.sharedPreferences ?: return@setOnPreferenceClickListener true
+                    io.github.antonldev.radiodroid3.ui.components.showCustomizeTabsDialog(ctx, prefs) {
+                        androidx.lifecycle.ViewModelProvider(requireActivity())[io.github.antonldev.radiodroid3.station.SearchViewModel::class.java].selectedTabIndex = -1
+                    }
+                    true
+                }
             }
         }
 

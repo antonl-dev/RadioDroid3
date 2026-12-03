@@ -19,6 +19,8 @@ import io.github.antonldev.radiodroid3.interfaces.IFragmentSearchable
 import io.github.antonldev.radiodroid3.station.FragmentStations
 import io.github.antonldev.radiodroid3.station.SearchViewModel
 import io.github.antonldev.radiodroid3.station.StationsFilter
+import io.github.antonldev.radiodroid3.station.StationsTab
+import io.github.antonldev.radiodroid3.station.StationsTabConfig
 import io.github.antonldev.radiodroid3.utils.LocalCountryHelper
 
 class FragmentTabs : Fragment(), IFragmentRefreshable, IFragmentSearchable {
@@ -36,6 +38,8 @@ class FragmentTabs : Fragment(), IFragmentRefreshable, IFragmentSearchable {
     private var previousTabBeforeSearch: Int = -1
 
     private val fragments = arrayOfNulls<Fragment>(9)
+    private var activeFragments: List<Fragment> = emptyList()
+    private var searchAdapterIndex: Int = -1
     private val addresses = arrayOf(
         itsAdressWWWLocal,
         itsAdressWWWTopClick,
@@ -173,25 +177,38 @@ class FragmentTabs : Fragment(), IFragmentRefreshable, IFragmentSearchable {
         (fragments[IDX_LANGUAGES] as FragmentCategories)
             .SetBaseSearchLink(StationsFilter.SearchStyle.ByLanguageExact)
 
+        val prefs = PreferenceManager.getDefaultSharedPreferences(requireContext())
+        val enabledTabs = StationsTabConfig.activeTabs(prefs, countryCode != null)
+        val tabToSlot = mapOf(
+            StationsTab.LOCAL to IDX_LOCAL,
+            StationsTab.TOP_CLICK to IDX_TOP_CLICK,
+            StationsTab.TOP_VOTE to IDX_TOP_VOTE,
+            StationsTab.CHANGED_LATELY to IDX_CHANGED_LATELY,
+            StationsTab.CURRENTLY_HEARD to IDX_CURRENTLY_HEARD,
+            StationsTab.TAGS to IDX_TAGS,
+            StationsTab.COUNTRIES to IDX_COUNTRIES,
+            StationsTab.LANGUAGES to IDX_LANGUAGES,
+            StationsTab.SEARCH to IDX_SEARCH
+        )
+
         val adapter = ViewPagerAdapter(childFragmentManager)
-        if (countryCode != null) {
-            adapter.addFragment(fragments[IDX_LOCAL]!!, R.string.action_local)
+        val orderedFragments = ArrayList<Fragment>(enabledTabs.size)
+        for (tab in enabledTabs) {
+            val slot = tabToSlot[tab] ?: continue
+            val fragment = fragments[slot] ?: continue
+            adapter.addFragment(fragment, tab.titleRes)
+            orderedFragments.add(fragment)
         }
-        adapter.addFragment(fragments[IDX_TOP_CLICK]!!, R.string.action_top_click)
-        adapter.addFragment(fragments[IDX_TOP_VOTE]!!, R.string.action_top_vote)
-        adapter.addFragment(fragments[IDX_CHANGED_LATELY]!!, R.string.action_changed_lately)
-        adapter.addFragment(fragments[IDX_CURRENTLY_HEARD]!!, R.string.action_currently_playing)
-        adapter.addFragment(fragments[IDX_TAGS]!!, R.string.action_tags)
-        adapter.addFragment(fragments[IDX_COUNTRIES]!!, R.string.action_countries)
-        adapter.addFragment(fragments[IDX_LANGUAGES]!!, R.string.action_languages)
-        adapter.addFragment(fragments[IDX_SEARCH]!!, R.string.action_search)
+        activeFragments = orderedFragments
+        searchAdapterIndex = enabledTabs.indexOf(StationsTab.SEARCH)
+
         pager.adapter = adapter
         pager.addOnPageChangeListener(object : androidx.viewpager.widget.ViewPager.SimpleOnPageChangeListener() {
             override fun onPageSelected(position: Int) {
                 if (isAdded) {
                     ViewModelProvider(requireActivity())[SearchViewModel::class.java].selectedTabIndex = position
                 }
-                if (position != IDX_SEARCH) {
+                if (position != searchAdapterIndex) {
                     previousTabBeforeSearch = -1
                 }
                 (activity as? ActivityMain)?.updateBackPressedCallbackState()
@@ -202,13 +219,13 @@ class FragmentTabs : Fragment(), IFragmentRefreshable, IFragmentSearchable {
     override fun Search(searchStyle: StationsFilter.SearchStyle, query: String?) {
         Log.d("TABS", "Search = $query searchStyle=$searchStyle")
         val pager = viewPager
-        if (pager != null) {
+        if (pager != null && searchAdapterIndex >= 0) {
             Log.d("TABS", "a Search = $query")
-            if (pager.currentItem != IDX_SEARCH) {
+            if (pager.currentItem != searchAdapterIndex) {
                 previousTabBeforeSearch = pager.currentItem
             }
-            pager.setCurrentItem(IDX_SEARCH, false)
-            (fragments[IDX_SEARCH] as? IFragmentSearchable)?.Search(searchStyle, query)
+            pager.setCurrentItem(searchAdapterIndex, false)
+            (activeFragments.getOrNull(searchAdapterIndex) as? IFragmentSearchable)?.Search(searchStyle, query)
             (activity as? ActivityMain)?.updateBackPressedCallbackState()
         } else {
             Log.d("TABS", "b Search = $query")
@@ -219,12 +236,17 @@ class FragmentTabs : Fragment(), IFragmentRefreshable, IFragmentSearchable {
 
     fun canNavigateBackFromSearch(): Boolean {
         val pager = viewPager ?: return false
-        return pager.currentItem == IDX_SEARCH && previousTabBeforeSearch in 0 until fragments.size
+        return searchAdapterIndex >= 0 &&
+            pager.currentItem == searchAdapterIndex &&
+            previousTabBeforeSearch in activeFragments.indices
     }
 
     fun navigateBackFromSearch(): Boolean {
         val pager = viewPager ?: return false
-        if (pager.currentItem == IDX_SEARCH && previousTabBeforeSearch in 0 until fragments.size) {
+        if (searchAdapterIndex >= 0 &&
+            pager.currentItem == searchAdapterIndex &&
+            previousTabBeforeSearch in activeFragments.indices
+        ) {
             val target = previousTabBeforeSearch
             previousTabBeforeSearch = -1
             pager.setCurrentItem(target, true)
@@ -235,7 +257,7 @@ class FragmentTabs : Fragment(), IFragmentRefreshable, IFragmentSearchable {
 
     override fun Refresh() {
         val pager = viewPager ?: return
-        val fragment = fragments.getOrNull(pager.currentItem)
+        val fragment = activeFragments.getOrNull(pager.currentItem)
         if (fragment is FragmentBase) {
             fragment.DownloadUrl(true)
         }
@@ -246,7 +268,7 @@ class FragmentTabs : Fragment(), IFragmentRefreshable, IFragmentSearchable {
      */
     fun getCurrentFragment(): Fragment? {
         val pager = viewPager ?: return null
-        return fragments.getOrNull(pager.currentItem)
+        return activeFragments.getOrNull(pager.currentItem)
     }
 
     inner class ViewPagerAdapter(manager: FragmentManager) :

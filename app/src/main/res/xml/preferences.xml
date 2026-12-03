@@ -41,6 +41,10 @@
             android:key="local_country_code"
             android:summary="%s"
             android:title="Local stations country" />
+        <Preference
+            android:key="customize_stations_tabs"
+            android:title="Customize Stations tabs"
+            android:summary="Reorder or hide tabs on the Stations screen" />
 
     </PreferenceScreen>
 
