@@ -9,6 +9,7 @@ import android.net.ConnectivityManager
 import android.net.Uri
 import android.os.Handler
 import android.os.Looper
+import android.os.SystemClock
 import android.util.Log
 import androidx.media3.common.AudioAttributes
 import androidx.media3.common.C
@@ -67,6 +68,7 @@ class ExoPlayerWrapper :
     private var radioDataSourceFactory: RadioDataSourceFactory? = null
     private var rewindEnabled = false
     private var fullStopTask: Runnable? = null
+    private val bufferingMonitor = BufferingMonitor()
 
     private val networkChangedReceiver = object : BroadcastReceiver() {
         override fun onReceive(context: Context, intent: Intent) {
@@ -96,6 +98,7 @@ class ExoPlayerWrapper :
         this.streamUrl = streamUrl
 
         cancelStopTask()
+        bufferingMonitor.reset()
         stateListener?.onStateChanged(PlayState.PrePlaying)
 
         rewindEnabled = PreferenceManager.getDefaultSharedPreferences(context.applicationContext)
@@ -183,6 +186,7 @@ class ExoPlayerWrapper :
     override fun pause() {
         Log.i(TAG, "Pause. Stopping exoplayer.")
         cancelStopTask()
+        bufferingMonitor.reset()
 
         player?.let { currentPlayer ->
             context?.unregisterReceiver(networkChangedReceiver)
@@ -196,6 +200,7 @@ class ExoPlayerWrapper :
     override fun stop() {
         Log.i(TAG, "Stopping exoplayer.")
         cancelStopTask()
+        bufferingMonitor.reset()
 
         player?.let { currentPlayer ->
             context?.unregisterReceiver(networkChangedReceiver)
@@ -421,18 +426,39 @@ class ExoPlayerWrapper :
     }
 
     private inner class AnalyticEventListener : AnalyticsListener {
+        private fun reportStallIfFrequent() {
+            val ctx = context ?: return
+            if (player?.playWhenReady == true &&
+                bufferingMonitor.onStall(SystemClock.elapsedRealtime()) &&
+                Utils.hasAnyConnection(ctx)
+            ) {
+                stateListener?.onPlayerWarning(R.string.warning_frequent_buffering)
+            }
+        }
+
         override fun onPlaybackStateChanged(eventTime: AnalyticsListener.EventTime, state: Int) {
             isPlayingFlag = state == Player.STATE_READY || state == Player.STATE_BUFFERING
 
             when (state) {
                 Player.STATE_READY -> {
                     cancelStopTask()
+                    bufferingMonitor.onPlaybackReady()
                     stateListener?.onStateChanged(PlayState.Playing)
                 }
                 Player.STATE_BUFFERING -> {
                     stateListener?.onStateChanged(PlayState.PrePlaying)
+                    reportStallIfFrequent()
                 }
             }
+        }
+
+        override fun onAudioUnderrun(
+            eventTime: AnalyticsListener.EventTime,
+            bufferSize: Int,
+            bufferSizeMs: Long,
+            elapsedSinceLastFeedMs: Long
+        ) {
+            reportStallIfFrequent()
         }
     }
 

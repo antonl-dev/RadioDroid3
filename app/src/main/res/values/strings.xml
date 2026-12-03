@@ -263,6 +263,7 @@
     <string name="error_play_stream">Unable to play stream</string>
     <string name="error_stream_reconnect_timeout">Unable to reconnect to the stream: timeout</string>
     <string name="warning_no_network_trying_resume">No network connection. Trying to resume when connection is back.</string>
+    <string name="warning_frequent_buffering">This stream keeps buffering. Try another station or lower bitrate.</string>
     <string name="giving_up_resume">Giving up attempt to resume playback</string>
 
     <string name="error_record_needs_write">Need write permission for recording</string>
