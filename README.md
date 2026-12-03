@@ -34,11 +34,13 @@
 ## Screenshots
 
 <p align="center">
-  <img src="docs/screenshots/stations.png" width="18%" alt="Stations with Group Duplicates and Bitrate/Codec Filters" />
-  <img src="docs/screenshots/player.png" width="18%" alt="Full Player with Equalizer and Track Lookup" />
-  <img src="docs/screenshots/favorites.png" width="18%" alt="Favorites Grid View" />
-  <img src="docs/screenshots/history.png" width="18%" alt="Station History" />
-  <img src="docs/screenshots/settings.png" width="18%" alt="Material 3 Settings" />
+  <img src="docs/screenshots/stations.png" width="28%" alt="Stations with Group Duplicates and Bitrate/Codec Filters" />
+  <img src="docs/screenshots/player.png" width="28%" alt="Full Player with Equalizer and Track Lookup" />
+  <img src="docs/screenshots/favorites.png" width="28%" alt="Favorites Grid View" />
+</p>
+<p align="center">
+  <img src="docs/screenshots/history.png" width="28%" alt="Station History" />
+  <img src="docs/screenshots/settings.png" width="28%" alt="Material 3 Settings" />
 </p>
 
 ---
