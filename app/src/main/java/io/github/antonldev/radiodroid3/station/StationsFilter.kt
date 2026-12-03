@@ -212,8 +212,16 @@ class StationsFilter(
                 Log.d("FILTER", "performFiltering() 3b $query")
                 when (filterType) {
                     FilterType.LOCAL -> {
-                        stationsToFilter = dataProvider.originalStationList
-                        needsFiltering = true
+                        if (parsed.mode == SearchQueryParser.SearchMode.BY_NAME) {
+                            stationsToFilter = dataProvider.originalStationList
+                            needsFiltering = true
+                        } else {
+                            stationsToFilter = StationFilterHelpers.filterLocalStations(
+                                dataProvider.originalStationList,
+                                rawQuery
+                            )
+                            needsFiltering = false
+                        }
                     }
 
                     FilterType.GLOBAL -> {

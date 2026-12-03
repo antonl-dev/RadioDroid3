@@ -44,4 +44,30 @@ class StationFilterHelpersTest {
         assertFalse(genres.contains("fm"))
         assertFalse(genres.contains("#charts"))
     }
+
+    @Test
+    fun filterLocalStationsSupportsTagCountryLangAndName() {
+        val houseDe = DataRadioStation().apply {
+            Name = "1.FM Deep House"
+            TagsAll = "house, deep house"
+            CountryCode = "DE"
+            Country = "Germany"
+            Language = "english, german"
+        }
+        val jazzIn = DataRadioStation().apply {
+            Name = "Mumbai Jazz"
+            TagsAll = "jazz, smooth jazz"
+            CountryCode = "IN"
+            Country = "India"
+            Language = "hindi, english"
+        }
+        val list = listOf(houseDe, jazzIn)
+
+        assertEquals(listOf(houseDe), StationFilterHelpers.filterLocalStations(list, "tag:house"))
+        assertEquals(listOf(houseDe), StationFilterHelpers.filterLocalStations(list, "tag:house 1.fm"))
+        assertEquals(listOf(jazzIn), StationFilterHelpers.filterLocalStations(list, "country:IN"))
+        assertEquals(listOf(jazzIn), StationFilterHelpers.filterLocalStations(list, "lang:hindi"))
+        assertEquals(listOf(houseDe, jazzIn), StationFilterHelpers.filterLocalStations(list, "lang:english"))
+        assertEquals(listOf(jazzIn), StationFilterHelpers.filterLocalStations(list, "mumbai"))
+    }
 }

@@ -37,6 +37,7 @@ import androidx.compose.material3.ElevatedCard
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.FloatingActionButton
 import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Surface
@@ -257,58 +258,95 @@ private fun StarredScreen(
     onAddCustomStation: (name: String, streamUrl: String, tags: String) -> Unit
 ) {
     var showAddDialog by remember { mutableStateOf(false) }
+    var filterQuery by remember { mutableStateOf("") }
+    val filteredStations = remember(stations, filterQuery) {
+        io.github.antonldev.radiodroid3.station.StationFilterHelpers.filterLocalStations(stations, filterQuery)
+    }
 
     Surface(
         modifier = Modifier.fillMaxSize(),
         color = MaterialTheme.colorScheme.background
     ) {
         Box(modifier = Modifier.fillMaxSize()) {
-            PullToRefreshBox(
-                isRefreshing = isRefreshing,
-                onRefresh = onRefresh,
-                modifier = Modifier.fillMaxSize()
-            ) {
-                if (stations.isEmpty()) {
-                    EmptyStateView(
-                        iconRes = R.drawable.ic_star_border_24dp,
-                        title = stringResource(R.string.nav_item_starred),
-                        subtitle = "Tap the star on any station or + to add a custom stream"
-                    )
-                } else if (iconsOnly) {
-                    LazyVerticalGrid(
-                        columns = GridCells.Adaptive(minSize = 104.dp),
-                        modifier = Modifier.fillMaxSize(),
-                        contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 16.dp, bottom = 88.dp),
-                        horizontalArrangement = Arrangement.spacedBy(12.dp),
-                        verticalArrangement = Arrangement.spacedBy(12.dp)
-                    ) {
-                        itemsIndexed(
-                            items = stations,
-                            key = { index, item -> "${item.StationUuid}_$index" }
-                        ) { _, station ->
-                            StarredIconTile(
-                                station = station,
-                                onClick = { onStationClick(station) },
-                                onRemove = { onRemoveFavourite(station) }
+            Column(modifier = Modifier.fillMaxSize()) {
+                if (stations.isNotEmpty()) {
+                    OutlinedTextField(
+                        value = filterQuery,
+                        onValueChange = { filterQuery = it },
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(horizontal = 16.dp, vertical = 8.dp),
+                        placeholder = { Text(stringResource(R.string.action_search)) },
+                        singleLine = true,
+                        leadingIcon = {
+                            Icon(
+                                painter = painterResource(R.drawable.ic_search_24dp),
+                                contentDescription = null
                             )
+                        },
+                        trailingIcon = {
+                            if (filterQuery.isNotEmpty()) {
+                                IconButton(onClick = { filterQuery = "" }) {
+                                    Text("×", style = MaterialTheme.typography.titleMedium)
+                                }
+                            }
                         }
-                    }
-                } else {
-                    LazyColumn(
-                        modifier = Modifier.fillMaxSize(),
-                        contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 12.dp, bottom = 88.dp),
-                        verticalArrangement = Arrangement.spacedBy(10.dp)
-                    ) {
-                        itemsIndexed(
-                            items = stations,
-                            key = { index, item -> "${item.StationUuid}_$index" }
-                        ) { _, station ->
-                            SwipeableStationRowCard(
-                                station = station,
-                                onClick = { onStationClick(station) },
-                                onDismiss = { onRemoveFavourite(station) },
-                                isFavourite = true
-                            )
+                    )
+                }
+
+                PullToRefreshBox(
+                    isRefreshing = isRefreshing,
+                    onRefresh = onRefresh,
+                    modifier = Modifier.weight(1f).fillMaxWidth()
+                ) {
+                    if (stations.isEmpty()) {
+                        EmptyStateView(
+                            iconRes = R.drawable.ic_star_border_24dp,
+                            title = stringResource(R.string.nav_item_starred),
+                            subtitle = "Tap the star on any station or + to add a custom stream"
+                        )
+                    } else if (filteredStations.isEmpty()) {
+                        EmptyStateView(
+                            iconRes = R.drawable.ic_search_24dp,
+                            title = "No stations found",
+                            subtitle = "Try another name, tag:, country:, or lang: filter"
+                        )
+                    } else if (iconsOnly) {
+                        LazyVerticalGrid(
+                            columns = GridCells.Adaptive(minSize = 104.dp),
+                            modifier = Modifier.fillMaxSize(),
+                            contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 8.dp, bottom = 88.dp),
+                            horizontalArrangement = Arrangement.spacedBy(12.dp),
+                            verticalArrangement = Arrangement.spacedBy(12.dp)
+                        ) {
+                            itemsIndexed(
+                                items = filteredStations,
+                                key = { index, item -> "${item.StationUuid}_$index" }
+                            ) { _, station ->
+                                StarredIconTile(
+                                    station = station,
+                                    onClick = { onStationClick(station) },
+                                    onRemove = { onRemoveFavourite(station) }
+                                )
+                            }
+                        }
+                    } else {
+                        LazyColumn(
+                            modifier = Modifier.fillMaxSize(),
+                            contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 8.dp, bottom = 88.dp),
+                            verticalArrangement = Arrangement.spacedBy(10.dp)
+                        ) {
+                            itemsIndexed(
+                                items = filteredStations,
+                                key = { index, item -> "${item.StationUuid}_$index" }
+                            ) { _, station ->
+                                SwipeableStationRowCard(
+                                    station = station,
+                                    onClick = { onStationClick(station) },
+                                    onDismiss = { onRemoveFavourite(station) },
+                                    isFavourite = true
+                                )
+                            }
                         }
                     }
                 }

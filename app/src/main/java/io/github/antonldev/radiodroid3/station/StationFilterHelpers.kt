@@ -64,4 +64,47 @@ object StationFilterHelpers {
             sameSearchStyle &&
             lastResultCount < resultLimit
     }
+
+    /**
+     * Filters a local station list using plain name substring matching or
+     * Google-style `tag:`, `country:`, and `lang:` prefixes via [SearchQueryParser].
+     */
+    fun matchesStructuredQuery(station: DataRadioStation, rawQuery: String): Boolean {
+        val parsed = SearchQueryParser.parse(rawQuery)
+        val remote = parsed.remoteQuery.trim()
+        if (remote.isEmpty()) return true
+
+        val local = parsed.localNameFilter.trim()
+        val nameMatches = { filter: String ->
+            filter.isEmpty() || station.Name.contains(filter, ignoreCase = true)
+        }
+
+        return when (parsed.mode) {
+            SearchQueryParser.SearchMode.BY_NAME -> nameMatches(remote)
+            SearchQueryParser.SearchMode.BY_TAG -> {
+                val hasTag = station.TagsAll.split(',')
+                    .any { it.trim().equals(remote, ignoreCase = true) }
+                hasTag && nameMatches(local)
+            }
+            SearchQueryParser.SearchMode.BY_COUNTRY -> {
+                val hasCountry = station.CountryCode.equals(remote, ignoreCase = true) ||
+                    station.Country.contains(remote, ignoreCase = true)
+                hasCountry && nameMatches(local)
+            }
+            SearchQueryParser.SearchMode.BY_LANGUAGE -> {
+                val hasLang = station.Language.split(',')
+                    .any { it.trim().equals(remote, ignoreCase = true) } ||
+                    station.Language.contains(remote, ignoreCase = true)
+                hasLang && nameMatches(local)
+            }
+        }
+    }
+
+    fun filterLocalStations(
+        stations: List<DataRadioStation>,
+        rawQuery: String
+    ): List<DataRadioStation> {
+        if (rawQuery.isBlank()) return stations
+        return stations.filter { matchesStructuredQuery(it, rawQuery) }
+    }
 }
