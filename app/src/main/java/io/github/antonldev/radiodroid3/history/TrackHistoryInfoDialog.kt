@@ -83,14 +83,14 @@ class TrackHistoryInfoDialog(private val historyEntry: TrackHistoryEntry) : Bott
                                 Uri.parse("market://details?id=com.geecko.QuickLyric")
                             )
                             ctx.startActivity(browserIntent)
-                        } catch (ex: ActivityNotFoundException) {
+                        } catch (_: ActivityNotFoundException) {
                             try {
                                 val browserIntent = Intent(
                                     Intent.ACTION_VIEW,
                                     Uri.parse("https://play.google.com/store/apps/details?id=com.geecko.QuickLyric")
                                 )
                                 ctx.startActivity(browserIntent)
-                            } catch (ex2: ActivityNotFoundException) {
+                            } catch (_: ActivityNotFoundException) {
                                 Toast.makeText(ctx, R.string.notify_open_link_failure, Toast.LENGTH_LONG).show()
                             }
                         }

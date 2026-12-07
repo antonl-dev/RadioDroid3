@@ -71,7 +71,7 @@ class TvChannelManager(val app: RadioDroidApp) : Observer {
         cursor?.asSequence {
             PreviewProgram.fromCursor(it)
         } ?: emptySequence()
-    } catch (e: IllegalArgumentException) {
+    } catch (_: IllegalArgumentException) {
         emptySequence()
     }
 

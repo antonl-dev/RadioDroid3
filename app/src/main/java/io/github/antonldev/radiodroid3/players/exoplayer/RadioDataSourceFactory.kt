@@ -10,8 +10,6 @@ class RadioDataSourceFactory(
     private val httpClient: OkHttpClient,
     private val transferListener: TransferListener,
     private val dataSourceListener: IcyDataSource.IcyDataSourceListener,
-    private val retryTimeout: Long,
-    private val retryDelay: Long,
     private val rewindBufferBytes: Int
 ) : DataSource.Factory {
 

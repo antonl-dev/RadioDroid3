@@ -168,10 +168,6 @@ public class CastHandler {
         castState.setActivity(activity)
     }
 
-    private inline fun <T, reified S : T> sealedIf(sealedInstance: T, block: (S) -> Unit): Any? {
-        return (sealedInstance as? S)?.also(block)
-    }
-
     fun onPause() {
         castState.onPause()
     }

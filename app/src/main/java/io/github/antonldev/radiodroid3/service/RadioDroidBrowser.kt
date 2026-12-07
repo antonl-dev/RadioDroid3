@@ -221,7 +221,6 @@ class RadioDroidBrowser(private val radioDroidApp: RadioDroidApp) {
         private const val MEDIA_ID_MUSICS_FAVORITE = "__FAVORITE__"
         private const val MEDIA_ID_MUSICS_HISTORY = "__HISTORY__"
         private const val MEDIA_ID_MUSICS_TOP = "__TOP__"
-        private const val MEDIA_ID_MUSICS_TOP_TAGS = "__TOP_TAGS__"
         private const val LEAF_SEPARATOR = '|'
         private const val IMAGE_LOAD_TIMEOUT_MS = 2000
 

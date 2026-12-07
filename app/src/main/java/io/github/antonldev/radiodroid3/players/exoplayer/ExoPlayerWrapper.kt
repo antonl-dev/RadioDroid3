@@ -133,17 +133,11 @@ class ExoPlayerWrapper :
 
         isHls = Utils.urlIndicatesHlsStream(streamUrl)
 
-        val prefs = PreferenceManager.getDefaultSharedPreferences(context.applicationContext)
-        val retryTimeout = prefs.getInt("settings_retry_timeout", 10)
-        val retryDelay = prefs.getInt("settings_retry_delay", 100)
-
         val rewindBufferBytes = if (rewindEnabled && !isHls) REWIND_RING_BUFFER_BYTES else 0
         val factory = RadioDataSourceFactory(
             httpClient,
             DefaultBandwidthMeter.Builder(context).build(),
             this,
-            retryTimeout.toLong(),
-            retryDelay.toLong(),
             rewindBufferBytes
         )
         radioDataSourceFactory = factory

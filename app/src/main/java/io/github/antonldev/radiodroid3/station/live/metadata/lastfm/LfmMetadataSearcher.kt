@@ -120,7 +120,7 @@ class LfmMetadataSearcher(private val httpClient: OkHttpClient) {
 
                 trackMetadata.track = trackData.name
                 trackMetadataCallback.onSuccess(trackMetadata)
-            } catch (ex: Exception) {
+            } catch (_: Exception) {
                 trackMetadataCallback.onFailure(TrackMetadataCallback.FailureType.UNRECOVERABLE)
             }
         }

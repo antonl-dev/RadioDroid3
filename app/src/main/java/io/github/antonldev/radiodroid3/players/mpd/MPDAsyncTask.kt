@@ -72,7 +72,7 @@ open class MPDAsyncTask : Runnable {
             reader.close()
             writer.close()
             s.close()
-        } catch (ex: IOException) {
+        } catch (_: IOException) {
             fail()
         }
     }

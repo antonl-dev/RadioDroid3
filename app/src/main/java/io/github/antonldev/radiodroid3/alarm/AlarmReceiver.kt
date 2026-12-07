@@ -185,10 +185,10 @@ class AlarmReceiver : BroadcastReceiver() {
                         null
                     }
                     if (link == null && !isCustom) {
-                        for (i in 0 until 20) {
+                        repeat(20) {
                             link = Utils.getRealStationLink(httpClient, context, stationId)
                             if (link != null) {
-                                break
+                                return@repeat
                             }
                             delay(500)
                         }
@@ -203,11 +203,7 @@ class AlarmReceiver : BroadcastReceiver() {
                     val playExternal = sharedPref.getBoolean("alarm_external", false)
                     val packageName = sharedPref.getString("shareapp_package", null)
                     val activityName = sharedPref.getString("shareapp_activity", null)
-                    timeout = try {
-                        sharedPref.getString("alarm_timeout", "10")?.toInt() ?: 10
-                    } catch (e: Exception) {
-                        10
-                    }
+                    timeout = sharedPref.getString("alarm_timeout", "10")?.toIntOrNull() ?: 10
 
                     try {
                         if (playExternal && packageName != null && activityName != null) {

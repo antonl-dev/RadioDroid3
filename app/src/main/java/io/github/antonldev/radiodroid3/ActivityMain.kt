@@ -80,7 +80,6 @@ import io.github.antonldev.radiodroid3.utils.TvNavigationHelper
 import java.io.File
 import java.io.InputStreamReader
 import java.io.OutputStreamWriter
-import java.util.Date
 
 class ActivityMain : AppCompatActivity(),
     NavigationView.OnNavigationItemSelectedListener,
@@ -117,7 +116,6 @@ class ActivityMain : AppCompatActivity(),
 
     private var selectedMenuItem = 0
     private var instanceStateWasSaved = false
-    private var lastExitTry: Date? = null
     private var meteredConnectionAlertDialog: AlertDialog? = null
 
     override fun onCreate(savedInstanceState: Bundle?) {
