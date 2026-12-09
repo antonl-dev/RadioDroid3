@@ -1,0 +1,3 @@
+- Performance: bundled ART Baseline Profile and profileinstaller for faster cold startup and smoother scrolling
+- Playback: fixed stream-open IOException handling in IcyDataSource so playback retries work properly
+- Code Quality: removed dead code and cleaned up exception handling via detekt static analysis
