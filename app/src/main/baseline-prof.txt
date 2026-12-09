@@ -45,6 +45,15 @@ Lio/github/antonldev/radiodroid3/FragmentPlayerSmall;
 HSPLio/github/antonldev/radiodroid3/FragmentPlayerSmallKt;->**(**)**
 HSPLio/github/antonldev/radiodroid3/FragmentPlayerSmallKt$**;->**(**)**
 Lio/github/antonldev/radiodroid3/FragmentPlayerSmallKt;
+HSPLio/github/antonldev/radiodroid3/FragmentSettings;->**(**)**
+HSPLio/github/antonldev/radiodroid3/FragmentSettings$**;->**(**)**
+Lio/github/antonldev/radiodroid3/FragmentSettings;
+HSPLio/github/antonldev/radiodroid3/FragmentStarred;->**(**)**
+HSPLio/github/antonldev/radiodroid3/FragmentStarred$**;->**(**)**
+Lio/github/antonldev/radiodroid3/FragmentStarred;
+HSPLio/github/antonldev/radiodroid3/FragmentStarredKt;->**(**)**
+HSPLio/github/antonldev/radiodroid3/FragmentStarredKt$**;->**(**)**
+Lio/github/antonldev/radiodroid3/FragmentStarredKt;
 HSPLio/github/antonldev/radiodroid3/FragmentTabs;->**(**)**
 HSPLio/github/antonldev/radiodroid3/FragmentTabs$**;->**(**)**
 Lio/github/antonldev/radiodroid3/FragmentTabs;
@@ -264,6 +273,9 @@ Lio/github/antonldev/radiodroid3/ui/player/FullPlayerScreenKt;
 HSPLio/github/antonldev/radiodroid3/ui/player/FullPlayerUiState;->**(**)**
 HSPLio/github/antonldev/radiodroid3/ui/player/FullPlayerUiState$**;->**(**)**
 Lio/github/antonldev/radiodroid3/ui/player/FullPlayerUiState;
+HSPLio/github/antonldev/radiodroid3/ui/player/PlayerHistoryAndRecordingsKt;->**(**)**
+HSPLio/github/antonldev/radiodroid3/ui/player/PlayerHistoryAndRecordingsKt$**;->**(**)**
+Lio/github/antonldev/radiodroid3/ui/player/PlayerHistoryAndRecordingsKt;
 HSPLio/github/antonldev/radiodroid3/ui/theme/AccentColor;->**(**)**
 HSPLio/github/antonldev/radiodroid3/ui/theme/AccentColor$**;->**(**)**
 Lio/github/antonldev/radiodroid3/ui/theme/AccentColor;
