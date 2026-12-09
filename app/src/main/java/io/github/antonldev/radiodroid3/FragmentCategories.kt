@@ -1,6 +1,7 @@
 package io.github.antonldev.radiodroid3
 
 import android.content.SharedPreferences
+import android.content.res.Configuration
 import android.os.Bundle
 import android.util.Log
 import android.view.LayoutInflater
@@ -18,6 +19,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.itemsIndexed
+import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.ElevatedCard
 import androidx.compose.material3.ExperimentalMaterial3Api
@@ -33,6 +35,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.ComposeView
+import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.ViewCompositionStrategy
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
@@ -46,6 +49,8 @@ import kotlinx.coroutines.flow.update
 import io.github.antonldev.radiodroid3.data.DataCategory
 import io.github.antonldev.radiodroid3.station.StationFilterHelpers
 import io.github.antonldev.radiodroid3.station.StationsFilter
+import io.github.antonldev.radiodroid3.ui.components.CollapsibleHeader
+import io.github.antonldev.radiodroid3.ui.components.rememberScrollHeaderVisibility
 import io.github.antonldev.radiodroid3.ui.theme.RadioDroidTheme
 
 private enum class CategorySortOrder(val label: String) {
@@ -242,43 +247,73 @@ private fun CategoriesScreen(
     onRefresh: () -> Unit,
     onCategoryClick: (DataCategory) -> Unit
 ) {
+    val listState = rememberLazyListState()
+    val headerVisible = rememberScrollHeaderVisibility(listState)
+    val isLandscape = LocalConfiguration.current.orientation == Configuration.ORIENTATION_LANDSCAPE
+
     Surface(
         modifier = Modifier.fillMaxSize(),
         color = MaterialTheme.colorScheme.background
     ) {
         Column(modifier = Modifier.fillMaxSize()) {
-            OutlinedTextField(
-                value = filterQuery,
-                onValueChange = onFilterQueryChange,
-                placeholder = { Text(stringResource(R.string.action_search)) },
-                singleLine = true,
-                shape = RoundedCornerShape(28.dp),
-                trailingIcon = if (filterQuery.isNotEmpty()) {
-                    {
-                        IconButton(onClick = { onFilterQueryChange("") }) {
-                            Text("✕")
-                        }
+            CollapsibleHeader(
+                visible = headerVisible || filterQuery.isNotEmpty()
+            ) {
+                val searchField: @Composable (Modifier) -> Unit = { fieldModifier ->
+                    OutlinedTextField(
+                        value = filterQuery,
+                        onValueChange = onFilterQueryChange,
+                        placeholder = { Text(stringResource(R.string.action_search)) },
+                        singleLine = true,
+                        shape = RoundedCornerShape(28.dp),
+                        trailingIcon = if (filterQuery.isNotEmpty()) {
+                            {
+                                IconButton(onClick = { onFilterQueryChange("") }) {
+                                    Text("✕")
+                                }
+                            }
+                        } else {
+                            null
+                        },
+                        modifier = fieldModifier
+                    )
+                }
+                val sortChips: @Composable () -> Unit = {
+                    CategorySortOrder.entries.forEach { order ->
+                        FilterChip(
+                            selected = sortOrder == order,
+                            onClick = { onSortOrderChange(order) },
+                            label = { Text(order.label) }
+                        )
+                    }
+                }
+                if (isLandscape) {
+                    Row(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(horizontal = 16.dp, vertical = 4.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(8.dp)
+                    ) {
+                        searchField(Modifier.weight(1f))
+                        sortChips()
                     }
                 } else {
-                    null
-                },
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .padding(horizontal = 16.dp, vertical = 6.dp)
-            )
-
-            Row(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .padding(horizontal = 16.dp, vertical = 2.dp),
-                horizontalArrangement = Arrangement.spacedBy(8.dp)
-            ) {
-                CategorySortOrder.entries.forEach { order ->
-                    FilterChip(
-                        selected = sortOrder == order,
-                        onClick = { onSortOrderChange(order) },
-                        label = { Text(order.label) }
-                    )
+                    Column(modifier = Modifier.fillMaxWidth()) {
+                        searchField(
+                            Modifier
+                                .fillMaxWidth()
+                                .padding(horizontal = 16.dp, vertical = 6.dp)
+                        )
+                        Row(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .padding(horizontal = 16.dp, vertical = 2.dp),
+                            horizontalArrangement = Arrangement.spacedBy(8.dp)
+                        ) {
+                            sortChips()
+                        }
+                    }
                 }
             }
 
@@ -288,6 +323,7 @@ private fun CategoriesScreen(
                 modifier = Modifier.weight(1f)
             ) {
                 LazyColumn(
+                    state = listState,
                     modifier = Modifier.fillMaxSize(),
                     contentPadding = PaddingValues(horizontal = 16.dp, vertical = 8.dp),
                     verticalArrangement = Arrangement.spacedBy(8.dp)

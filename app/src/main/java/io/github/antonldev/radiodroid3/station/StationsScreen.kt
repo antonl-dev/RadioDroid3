@@ -15,6 +15,7 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.itemsIndexed
+import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.AssistChip
@@ -40,6 +41,8 @@ import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
+import io.github.antonldev.radiodroid3.ui.components.CollapsibleHeader
+import io.github.antonldev.radiodroid3.ui.components.rememberScrollHeaderVisibility
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.FocusRequester
@@ -128,6 +131,9 @@ internal fun StationsScreen(
 
     val hasActiveFilters = minBitrate128 || musicOnly || hideExclusively ||
         selectedCodec != null || selectedGenre != null || sortOrder != StationSortOrder.DEFAULT
+
+    val listState = rememberLazyListState()
+    val filterBarVisible = rememberScrollHeaderVisibility(listState)
 
     if (highBitratePrompt != null) {
         var dontAskAgain by remember(highBitratePrompt) { mutableStateOf(false) }
@@ -222,7 +228,9 @@ internal fun StationsScreen(
                     }
                 )
             }
-            if (stations.isNotEmpty() || hasActiveFilters) {
+            CollapsibleHeader(
+                visible = (stations.isNotEmpty() || hasActiveFilters) && filterBarVisible
+            ) {
                 LazyRow(
                     modifier = Modifier.fillMaxWidth(),
                     contentPadding = PaddingValues(horizontal = 16.dp, vertical = 6.dp),
@@ -397,6 +405,7 @@ internal fun StationsScreen(
                     }
                 } else {
                     LazyColumn(
+                        state = listState,
                         modifier = Modifier.fillMaxSize(),
                         contentPadding = PaddingValues(horizontal = 16.dp, vertical = 8.dp),
                         verticalArrangement = Arrangement.spacedBy(10.dp)
