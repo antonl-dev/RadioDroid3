@@ -7,11 +7,13 @@ import android.widget.Toast
 import androidx.appcompat.app.AppCompatDelegate
 import androidx.preference.PreferenceManager
 import com.bumptech.glide.Glide
+import com.bumptech.glide.MemoryCategory
 import com.bumptech.glide.integration.okhttp3.OkHttpUrlLoader
 import com.bumptech.glide.load.model.GlideUrl
 import com.google.android.material.color.DynamicColors
 import com.google.android.material.color.DynamicColorsOptions
 import io.github.antonldev.radiodroid3.ui.theme.AccentColorConfig
+import io.github.antonldev.radiodroid3.utils.DevicePerformance
 import io.github.antonldev.radiodroid3.alarm.RadioAlarmManager
 import io.github.antonldev.radiodroid3.history.TrackHistoryRepository
 import io.github.antonldev.radiodroid3.players.mpd.MPDClient
@@ -91,6 +93,9 @@ class RadioDroidApp : Application() {
             InputStream::class.java,
             OkHttpUrlLoader.Factory(newHttpClientForGlide())
         )
+        if (DevicePerformance.isLowMemoryDevice(this)) {
+            Glide.get(this).setMemoryCategory(MemoryCategory.LOW)
+        }
 
         CountryCodeDictionary.instance.load(this)
         CountryFlagsLoader.instance
