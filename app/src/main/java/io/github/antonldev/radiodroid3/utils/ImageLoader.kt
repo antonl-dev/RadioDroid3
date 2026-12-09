@@ -47,6 +47,35 @@ object ImageLoader {
     }
 
     /**
+     * Load bounded-size station thumbnail into ImageView to minimize GPU texture memory
+     * and bitmap decode overhead in scrolling lists.
+     */
+    @JvmStatic
+    fun loadStationThumbnail(
+        context: Context,
+        url: String?,
+        imageView: ImageView,
+        sizePx: Int = 160
+    ) {
+        Glide.with(context)
+            .load(url)
+            .apply(
+                RequestOptions()
+                    .override(sizePx, sizePx)
+                    .dontAnimate()
+                    .error(R.drawable.ic_launcher)
+                    .transform(CenterCrop())
+            )
+            .into(imageView)
+    }
+
+    @JvmStatic
+    fun clear(context: Context, imageView: ImageView) {
+        Glide.with(context).clear(imageView)
+        imageView.setImageDrawable(null)
+    }
+
+    /**
      * Load image into ImageView bypassing cache (for forced refresh).
      */
     @JvmStatic

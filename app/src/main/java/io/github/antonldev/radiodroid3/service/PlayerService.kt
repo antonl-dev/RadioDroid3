@@ -136,6 +136,9 @@ class PlayerService : JobIntentService(), RadioPlayer.PlayerListener {
     private var mediaSessionCallback: MediaSessionCompat.Callback? = null
 
     internal fun sendBroadCast(action: String) {
+        if (action == PLAYER_SERVICE_META_UPDATE || action == PLAYER_SERVICE_STATE_CHANGE) {
+            PlayerServiceUtil.updateCurrentStationUuid(currentStation?.StationUuid)
+        }
         val local = Intent().apply { this.action = action }
         LocalBroadcastManager.getInstance(itsContext).sendBroadcast(local)
     }

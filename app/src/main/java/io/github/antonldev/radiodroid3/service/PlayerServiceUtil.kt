@@ -19,8 +19,18 @@ import io.github.antonldev.radiodroid3.station.DataRadioStation
 import io.github.antonldev.radiodroid3.station.live.ShoutcastInfo
 import io.github.antonldev.radiodroid3.station.live.StreamLiveInfo
 import io.github.antonldev.radiodroid3.utils.ImageLoader
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asStateFlow
 
 object PlayerServiceUtil {
+
+    private val _currentStationUuidFlow = MutableStateFlow<String?>(null)
+    val currentStationUuidFlow: StateFlow<String?> = _currentStationUuidFlow.asStateFlow()
+
+    internal fun updateCurrentStationUuid(uuid: String?) {
+        _currentStationUuidFlow.value = uuid
+    }
 
     private var mainContext: Context? = null
     private var mBound = false
@@ -111,6 +121,7 @@ object PlayerServiceUtil {
                     Log.d("PLAYER", "Service came online")
                 }
                 itsPlayerService = IPlayerService.Stub.asInterface(binder)
+                _currentStationUuidFlow.value = getStationId()
 
                 mainContext?.let { ctx ->
                     val local = Intent().apply {
