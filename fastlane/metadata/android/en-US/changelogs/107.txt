@@ -1,0 +1,4 @@
+- Landscape UI: compact NavigationRailView layout and single-row category search/sort bar
+- Scroll UX: filter pills and category search header smoothly retract on scroll down
+- Performance: bounded station thumbnails and low-RAM Glide/shadow optimizations
+- Stability: fixed rotation resize crashes and added fuzz tests
