@@ -110,7 +110,7 @@ class FragmentStations : FragmentBase(), IFragmentSearchable, StationsFilter.Dat
     private var parsedRawResult: String? = null
     private var parsedAllStations: List<DataRadioStation> = emptyList()
     private var parsedFilteredStations: List<DataRadioStation> = emptyList()
-    private lateinit var queue: StationSaveManager
+    private var queue: StationSaveManager? = null
 
     override val originalStationList: List<DataRadioStation>
         get() = unFilteredStations
@@ -235,8 +235,11 @@ class FragmentStations : FragmentBase(), IFragmentSearchable, StationsFilter.Dat
             filteredStationsList = filtered
         }
 
-        queue.clear()
-        queue.addAll(radioStations)
+        if (queue == null) {
+            context?.let { queue = StationSaveManager(it) }
+        }
+        queue?.clear()
+        queue?.addAll(radioStations)
 
         if (BuildConfig.DEBUG) Log.d(TAG, "station count:${radioStations.size}")
 
