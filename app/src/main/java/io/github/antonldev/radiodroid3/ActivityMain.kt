@@ -91,7 +91,7 @@ class ActivityMain : AppCompatActivity(),
 
     private lateinit var mDrawerLayout: DrawerLayout
     private lateinit var mNavigationView: NavigationView
-    private lateinit var mBottomNavigationView: BottomNavigationView
+    private lateinit var mBottomNavigationView: NavigationBarView
     private lateinit var mFragmentManager: FragmentManager
     private var broadcastReceiver: BroadcastReceiver? = null
 
