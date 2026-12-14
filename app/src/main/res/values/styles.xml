@@ -22,7 +22,6 @@
 
         <item name="menuTextColorSelected">@color/menuTextColorSelected</item>
         <item name="menuTextColorDefault">@color/menuTextColorDefault</item>
-        <item name="itemTextAppearance">@style/MenuTextAppearance</item>
 
         <item name="menuBottomTextColorSelected">@color/menuBottomTextColorSelected</item>
         <item name="menuBottomTextColorDefault">@color/menuBottomTextColorDefault</item>
@@ -33,7 +32,6 @@
 
         <item name="colorTabUnderline">@color/colorTabUnderline</item>
 
-        <item name="android:itemBackground">@color/windowBackground</item>
         <item name="iconsInItemBackgroundColor">@color/iconsInItemBackgroundColor</item>
 
         <item name="met_baseColor">?android:textColorPrimary</item>
@@ -44,8 +42,6 @@
 
         <!-- workaround for lower API -->
         <item name="colorAccentMy">@color/colorAccent</item>
-
-        <item name="viewInflaterClass">androidx.appcompat.app.AppCompatViewInflater</item>
     </style>
 
     <style name="MyMaterialTheme.Base.Dark" parent="Theme.Material3.Dark">
@@ -64,7 +60,6 @@
 
         <item name="menuTextColorSelected">@color/menuTextColorSelectedDark</item>
         <item name="menuTextColorDefault">@color/menuTextColorDefaultDark</item>
-        <item name="android:itemTextAppearance">@style/MenuTextAppearance</item>
 
         <item name="menuBottomTextColorSelected">@color/menuBottomTextColorSelectedDark</item>
         <item name="menuBottomTextColorDefault">@color/menuBottomTextColorDefaultDark</item>
@@ -75,7 +70,6 @@
 
         <item name="colorTabUnderline">@color/colorTabUnderlineDark</item>
 
-        <item name="android:itemBackground">@color/windowBackgroundDark</item>
         <item name="iconsInItemBackgroundColor">@color/iconsInItemBackgroundColorDark</item>
 
         <item name="met_baseColor">?android:textColorPrimary</item>
@@ -86,8 +80,6 @@
 
         <!-- workaround for lower API -->
         <item name="colorAccentMy">@color/colorAccentDark</item>
-
-        <item name="viewInflaterClass">androidx.appcompat.app.AppCompatViewInflater</item>
     </style>
 
     <style name="IconButton" parent="Widget.Material3.Button.TextButton">
@@ -97,21 +89,13 @@
         <item name="android:clickable">true</item>
     </style>
 
-    <style name="DialogTheme" parent="Theme.Material3.Light.Dialog">
-        <item name="android:windowBackground">@color/windowBackground</item>
-    </style>
+    <style name="DialogTheme" parent="Theme.Material3.Light.Dialog" />
 
-    <style name="DialogTheme.Dark" parent="Theme.Material3.Dark.Dialog">
-        <item name="android:windowBackground">@color/windowBackgroundDark</item>
-    </style>
+    <style name="DialogTheme.Dark" parent="Theme.Material3.Dark.Dialog" />
 
-    <style name="AlertTheme" parent="Theme.AppCompat.Light.Dialog.Alert">
-        <item name="android:windowBackground">@color/windowBackground</item>
-    </style>
+    <style name="AlertTheme" parent="Theme.Material3.Light.Dialog.Alert" />
 
-    <style name="AlertTheme.Dark" parent="Theme.AppCompat.Dialog.Alert">
-        <item name="android:windowBackground">@color/windowBackgroundDark</item>
-    </style>
+    <style name="AlertTheme.Dark" parent="Theme.Material3.Dark.Dialog.Alert" />
 
     <style name="BottomSheetDialogTheme" parent="Theme.Material3.Light.BottomSheetDialog">
         <item name="bottomSheetStyle">@style/BottomSheetTheme</item>
@@ -121,13 +105,9 @@
         <item name="bottomSheetStyle">@style/BottomSheetTheme.Dark</item>
     </style>
 
-    <style name="BottomSheetTheme" parent="Widget.Design.BottomSheet.Modal">
-        <item name="android:background">@color/windowBackground</item>
-    </style>
+    <style name="BottomSheetTheme" parent="Widget.Material3.BottomSheet.Modal" />
 
-    <style name="BottomSheetTheme.Dark" parent="Widget.Design.BottomSheet.Modal">
-        <item name="android:background">@color/windowBackgroundDark</item>
-    </style>
+    <style name="BottomSheetTheme.Dark" parent="Widget.Material3.BottomSheet.Modal" />
 
     <style name="ProgressBarCircle" parent="Widget.AppCompat.ProgressBar">
         <item name="colorAccent">@android:color/white</item>
