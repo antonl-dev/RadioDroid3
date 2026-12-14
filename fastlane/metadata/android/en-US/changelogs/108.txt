@@ -1,0 +1,5 @@
+- Material 3 UI: modernized overflow menus, dialogs, bottom sheets, and alarm time picker
+- Music Search: shows installed music search app icon (tap to search, long-press to change)
+- Thumbnails: compact 42dp list icons and 88dp player art with sharp scaling for tiny favicons
+- External Players: viable audio player picker with app icons in Settings
+- History: fixed extra top spacing above the search bar
