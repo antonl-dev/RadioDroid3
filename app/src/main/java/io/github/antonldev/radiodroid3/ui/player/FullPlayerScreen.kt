@@ -9,8 +9,10 @@ import android.widget.ImageView
 import android.widget.Toast
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.ScrollState
+import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.layout.Arrangement
@@ -164,7 +166,7 @@ internal fun FullPlayerScreen(
                 state = topPagerState,
                 modifier = Modifier
                     .fillMaxWidth()
-                    .height(180.dp)
+                    .height(128.dp)
             ) { page ->
                 if (page == 0) {
                     ElevatedCard(
@@ -177,8 +179,9 @@ internal fun FullPlayerScreen(
                         ) {
                             AndroidView(
                                 modifier = Modifier
-                                    .size(148.dp)
-                                    .clip(RoundedCornerShape(16.dp)),
+                                    .size(88.dp)
+                                    .clip(RoundedCornerShape(14.dp))
+                                    .background(MaterialTheme.colorScheme.surfaceContainerHigh),
                                 factory = { ctx ->
                                     ImageView(ctx).apply {
                                         scaleType = ImageView.ScaleType.FIT_CENTER
@@ -391,7 +394,8 @@ internal fun FullPlayerScreen(
             FlowRow(
                 modifier = Modifier.fillMaxWidth(),
                 horizontalArrangement = Arrangement.spacedBy(8.dp, Alignment.CenterHorizontally),
-                verticalArrangement = Arrangement.spacedBy(4.dp)
+                verticalArrangement = Arrangement.spacedBy(4.dp),
+                itemVerticalAlignment = Alignment.CenterVertically
             ) {
                 AssistChip(
                     onClick = { showEqualizer = true },
@@ -408,19 +412,77 @@ internal fun FullPlayerScreen(
                         },
                         label = { Text("Copy track") }
                     )
-                    AssistChip(
-                        onClick = {
-                            val pref = PreferenceManager
-                                .getDefaultSharedPreferences(context)
-                                .getString("music_search_provider", "ask")
-                            if (pref == null || pref == "ask") {
-                                searchPickerQuery = state.title
-                            } else {
-                                openMusicSearch(context, state.title, pref)
+                    val prefs = remember(context) {
+                        PreferenceManager.getDefaultSharedPreferences(context)
+                    }
+                    var selectedProviderId by remember(prefs) {
+                        mutableStateOf(prefs.getString("music_search_provider", "ask"))
+                    }
+                    androidx.compose.runtime.DisposableEffect(prefs) {
+                        val listener = android.content.SharedPreferences.OnSharedPreferenceChangeListener { _, key ->
+                            if (key == "music_search_provider") {
+                                selectedProviderId = prefs.getString("music_search_provider", "ask")
                             }
-                        },
-                        label = { Text("Search track") }
-                    )
+                        }
+                        prefs.registerOnSharedPreferenceChangeListener(listener)
+                        onDispose { prefs.unregisterOnSharedPreferenceChangeListener(listener) }
+                    }
+                    val resolvedProvider = remember(context, selectedProviderId) {
+                        resolveDefaultMusicProvider(context, selectedProviderId)
+                    }
+                    val cancelLabel = stringResource(android.R.string.cancel)
+                    Surface(
+                        shape = RoundedCornerShape(8.dp),
+                        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outline),
+                        color = MaterialTheme.colorScheme.surface,
+                        modifier = Modifier
+                            .height(32.dp)
+                            .combinedClickable(
+                                onClick = {
+                                    openMusicSearch(context, state.title, resolvedProvider.first.id)
+                                },
+                                onLongClick = {
+                                    io.github.antonldev.radiodroid3.ui.components.showMaterialConfirmDialog(
+                                        context = context,
+                                        title = "Change music search app?",
+                                        message = "Currently using ${resolvedProvider.first.label}. Choose another app?",
+                                        confirmText = "Change",
+                                        cancelText = cancelLabel
+                                    ) {
+                                        searchPickerQuery = state.title
+                                    }
+                                }
+                            )
+                    ) {
+                        Row(
+                            modifier = Modifier.padding(horizontal = 12.dp),
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(6.dp)
+                        ) {
+                            val iconDrawable = resolvedProvider.second
+                            if (iconDrawable != null) {
+                                AndroidView(
+                                    modifier = Modifier.size(18.dp),
+                                    factory = { ctx ->
+                                        ImageView(ctx).apply {
+                                            scaleType = ImageView.ScaleType.FIT_CENTER
+                                        }
+                                    },
+                                    update = { iv -> iv.setImageDrawable(iconDrawable) }
+                                )
+                            } else {
+                                Icon(
+                                    painter = painterResource(R.drawable.ic_search_24dp),
+                                    contentDescription = null,
+                                    modifier = Modifier.size(18.dp)
+                                )
+                            }
+                            Text(
+                                text = resolvedProvider.first.label,
+                                style = MaterialTheme.typography.labelLarge
+                            )
+                        }
+                    }
                 }
             }
 

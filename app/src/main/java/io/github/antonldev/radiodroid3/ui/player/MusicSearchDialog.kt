@@ -63,7 +63,7 @@ internal fun MusicSearchPickerDialog(
 
     val sortedProviders = remember(context) {
         val pm = context.packageManager
-        MUSIC_SEARCH_PROVIDERS.map { provider ->
+        val withIcons = MUSIC_SEARCH_PROVIDERS.map { provider ->
             val appIcon = provider.packageName?.let { pkg ->
                 if (pm.getLaunchIntentForPackage(pkg) != null) {
                     runCatching { pm.getApplicationIcon(pkg) }.getOrNull()
@@ -72,7 +72,9 @@ internal fun MusicSearchPickerDialog(
                 }
             }
             provider to appIcon
-        }.sortedByDescending { it.second != null }
+        }
+        val installedOnly = withIcons.filter { (p, icon) -> icon != null || p.id == "web" }
+        installedOnly.sortedByDescending { it.second != null }
     }
 
     AlertDialog(
@@ -177,6 +179,40 @@ internal fun copyToClipboard(context: Context, text: String) {
     val clipboard = context.getSystemService(Context.CLIPBOARD_SERVICE) as ClipboardManager
     clipboard.setPrimaryClip(ClipData.newPlainText("Track Info", text))
     Toast.makeText(context, "Copied: $text", Toast.LENGTH_SHORT).show()
+}
+
+internal fun resolveDefaultMusicProvider(
+    context: Context,
+    providerId: String?
+): Pair<MusicSearchProvider, android.graphics.drawable.Drawable?> {
+    val pm = context.packageManager
+    fun iconFor(provider: MusicSearchProvider): android.graphics.drawable.Drawable? =
+        provider.packageName?.let { pkg ->
+            if (pm.getLaunchIntentForPackage(pkg) != null) {
+                runCatching { pm.getApplicationIcon(pkg) }.getOrNull()
+            } else {
+                null
+            }
+        }
+
+    if (!providerId.isNullOrEmpty() && providerId != "ask") {
+        val chosen = MUSIC_SEARCH_PROVIDERS.firstOrNull { it.id == providerId }
+        if (chosen != null) {
+            if (chosen.packageName == null) return chosen to null
+            val icon = iconFor(chosen)
+            if (icon != null) return chosen to icon
+        }
+    }
+
+    for (provider in MUSIC_SEARCH_PROVIDERS) {
+        if (provider.packageName != null) {
+            val icon = iconFor(provider)
+            if (icon != null) return provider to icon
+        }
+    }
+
+    val web = MUSIC_SEARCH_PROVIDERS.last()
+    return web to null
 }
 
 internal fun openMusicSearch(

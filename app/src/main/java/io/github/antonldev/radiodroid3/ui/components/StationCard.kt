@@ -122,11 +122,12 @@ fun StationRowCard(
             horizontalArrangement = Arrangement.spacedBy(12.dp)
         ) {
             if (shouldLoadIcons) {
-                val iconShape = if (useCircularIcons) CircleShape else RoundedCornerShape(12.dp)
+                val iconShape = if (useCircularIcons) CircleShape else RoundedCornerShape(10.dp)
                 AndroidView(
                     modifier = Modifier
-                        .size(52.dp)
-                        .clip(iconShape),
+                        .size(42.dp)
+                        .clip(iconShape)
+                        .background(MaterialTheme.colorScheme.surfaceContainerHigh),
                     factory = { ctx ->
                         ImageView(ctx).apply {
                             scaleType = ImageView.ScaleType.CENTER_CROP

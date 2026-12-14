@@ -6,15 +6,22 @@ import android.graphics.drawable.Drawable
 import android.util.TypedValue
 import android.widget.ImageView
 import com.bumptech.glide.Glide
+import com.bumptech.glide.load.DataSource
 import com.bumptech.glide.load.engine.DiskCacheStrategy
+import com.bumptech.glide.load.engine.GlideException
 import com.bumptech.glide.load.resource.bitmap.CenterCrop
 import com.bumptech.glide.load.resource.bitmap.CircleCrop
+import com.bumptech.glide.load.resource.bitmap.DownsampleStrategy
 import com.bumptech.glide.load.resource.bitmap.RoundedCorners
+import com.bumptech.glide.request.RequestListener
 import com.bumptech.glide.request.RequestOptions
 import com.bumptech.glide.request.target.CustomTarget
+import com.bumptech.glide.request.target.Target
 import com.bumptech.glide.request.transition.Transition
 import io.github.antonldev.radiodroid3.R
 import io.github.antonldev.radiodroid3.Utils
+import kotlin.math.min
+import kotlin.math.roundToInt
 
 /**
  * Utility class for loading images using Glide.
@@ -31,8 +38,41 @@ object ImageLoader {
         fun onPrepareLoad(placeHolderDrawable: Drawable?)
     }
 
+    private fun adaptiveScaleListener(
+        imageView: ImageView,
+        minFullBleedPx: Int
+    ): RequestListener<Drawable> = object : RequestListener<Drawable> {
+        override fun onLoadFailed(
+            e: GlideException?,
+            model: Any?,
+            target: Target<Drawable>,
+            isFirstResource: Boolean
+        ): Boolean {
+            imageView.setPadding(0, 0, 0, 0)
+            imageView.scaleType = ImageView.ScaleType.CENTER_CROP
+            return false
+        }
+
+        override fun onResourceReady(
+            resource: Drawable,
+            model: Any,
+            target: Target<Drawable>,
+            dataSource: DataSource,
+            isFirstResource: Boolean
+        ): Boolean {
+            val minDim = min(resource.intrinsicWidth, resource.intrinsicHeight)
+            imageView.setPadding(0, 0, 0, 0)
+            imageView.scaleType = if (minDim in 1 until minFullBleedPx) {
+                ImageView.ScaleType.CENTER
+            } else {
+                ImageView.ScaleType.CENTER_CROP
+            }
+            return false
+        }
+    }
+
     /**
-     * Load image into ImageView with standard options.
+     * Load image into ImageView with quality-aware framing.
      */
     @JvmStatic
     fun loadImage(context: Context, url: String?, imageView: ImageView) {
@@ -40,38 +80,46 @@ object ImageLoader {
             .load(url)
             .apply(
                 RequestOptions()
+                    .downsample(DownsampleStrategy.CENTER_INSIDE)
                     .error(R.drawable.ic_launcher)
-                    .transform(CenterCrop())
             )
+            .listener(adaptiveScaleListener(imageView, minFullBleedPx = 128))
             .into(imageView)
     }
 
     /**
      * Load bounded-size station thumbnail into ImageView to minimize GPU texture memory
-     * and bitmap decode overhead in scrolling lists.
+     * while avoiding stretching tiny favicons full-bleed.
      */
     @JvmStatic
     fun loadStationThumbnail(
         context: Context,
         url: String?,
         imageView: ImageView,
-        sizePx: Int = 160
+        sizePx: Int = 0
     ) {
+        val targetPx = if (sizePx > 0) {
+            sizePx
+        } else {
+            (42f * context.resources.displayMetrics.density).roundToInt().coerceIn(96, 180)
+        }
         Glide.with(context)
             .load(url)
             .apply(
                 RequestOptions()
-                    .override(sizePx, sizePx)
+                    .override(targetPx, targetPx)
+                    .downsample(DownsampleStrategy.CENTER_INSIDE)
                     .dontAnimate()
                     .error(R.drawable.ic_launcher)
-                    .transform(CenterCrop())
             )
+            .listener(adaptiveScaleListener(imageView, minFullBleedPx = 96))
             .into(imageView)
     }
 
     @JvmStatic
     fun clear(context: Context, imageView: ImageView) {
         Glide.with(context).clear(imageView)
+        imageView.setPadding(0, 0, 0, 0)
         imageView.setImageDrawable(null)
     }
 
@@ -84,11 +132,12 @@ object ImageLoader {
             .load(url)
             .apply(
                 RequestOptions()
+                    .downsample(DownsampleStrategy.CENTER_INSIDE)
                     .error(R.drawable.ic_launcher)
-                    .transform(CenterCrop())
                     .diskCacheStrategy(DiskCacheStrategy.NONE)
                     .skipMemoryCache(true)
             )
+            .listener(adaptiveScaleListener(imageView, minFullBleedPx = 128))
             .into(imageView)
     }
 
