@@ -131,9 +131,7 @@ class PlayStationTask(
                 stationToPlay,
                 ctx,
                 { url ->
-                    val share = Intent(Intent.ACTION_VIEW)
-                    share.setDataAndType(Uri.parse(url), "audio/*")
-                    ctx.startActivity(share)
+                    ExternalPlayerHelper.launchStream(ctx, url)
                 },
                 null
             )

@@ -155,6 +155,38 @@ class FragmentSettings : PreferenceFragmentCompat(),
                 config?.index(R.xml.preferences)
             }
             "pref_category_player" -> {
+                val externalPref = findPreference<Preference>("external_player_package")
+                val refreshExternalPref: () -> Unit = {
+                    val ctx = context
+                    if (ctx != null && externalPref != null) {
+                        val selected = io.github.antonldev.radiodroid3.players.ExternalPlayerHelper
+                            .resolveOrPickDefaultPlayer(ctx)
+                        if (selected != null) {
+                            externalPref.summary = selected.label
+                            externalPref.icon = io.github.antonldev.radiodroid3.players.ExternalPlayerHelper
+                                .loadAppIcon(ctx, selected.packageName)
+                        } else {
+                            externalPref.summary = "No compatible external audio player found"
+                            externalPref.icon = null
+                        }
+                    }
+                }
+                refreshExternalPref()
+                externalPref?.setOnPreferenceClickListener {
+                    val picker = ApplicationSelectorDialog()
+                    picker.setCallback(object : IApplicationSelected {
+                        override fun onAppSelected(packageName: String, activityName: String) {
+                            context?.let { ctx ->
+                                io.github.antonldev.radiodroid3.players.ExternalPlayerHelper
+                                    .saveSelectedPlayer(ctx, packageName, activityName)
+                                refreshExternalPref()
+                            }
+                        }
+                    })
+                    picker.show(requireActivity().supportFragmentManager, "externalPlayerPicker")
+                    true
+                }
+
                 findPreference<Preference>("equalizer")?.setOnPreferenceClickListener {
                     val intent = Intent(AudioEffect.ACTION_DISPLAY_AUDIO_EFFECT_CONTROL_PANEL)
                     val ctx = requireContext()

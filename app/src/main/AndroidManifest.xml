@@ -35,6 +35,14 @@
         <package android:name="com.spotify.music" />
         <package android:name="com.apple.android.music" />
         <package android:name="com.soundcloud.android" />
+        <intent>
+            <action android:name="android.intent.action.VIEW" />
+            <data android:scheme="http" android:mimeType="audio/*" />
+        </intent>
+        <intent>
+            <action android:name="android.intent.action.VIEW" />
+            <data android:scheme="https" android:mimeType="audio/*" />
+        </intent>
     </queries>
 
     <application
