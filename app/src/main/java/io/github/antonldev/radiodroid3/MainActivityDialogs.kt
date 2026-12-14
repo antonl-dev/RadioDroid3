@@ -6,7 +6,7 @@ import android.content.SharedPreferences
 import android.provider.OpenableColumns
 import android.util.Log
 import android.widget.Toast
-import androidx.appcompat.app.AlertDialog
+import io.github.antonldev.radiodroid3.ui.components.showMaterialConfirmDialog
 import com.rustamg.filedialogs.FileDialog
 import com.rustamg.filedialogs.OpenFileDialog
 import com.rustamg.filedialogs.SaveFileDialog
@@ -105,39 +105,39 @@ internal object MainActivityDialogs {
     }
 
     fun confirmDeleteHistory(activity: ActivityMain) {
-        AlertDialog.Builder(activity)
-            .setMessage(activity.getString(R.string.alert_delete_history))
-            .setCancelable(true)
-            .setPositiveButton(activity.getString(R.string.yes)) { _, _ ->
-                val radioDroidApp = activity.application as RadioDroidApp
-                radioDroidApp.historyManager.clear()
-                Toast.makeText(
-                    activity.applicationContext,
-                    activity.getString(R.string.notify_deleted_history),
-                    Toast.LENGTH_SHORT
-                ).show()
-                activity.recreate()
-            }
-            .setNegativeButton(activity.getString(R.string.no), null)
-            .show()
+        showMaterialConfirmDialog(
+            context = activity,
+            message = activity.getString(R.string.alert_delete_history),
+            confirmText = activity.getString(R.string.yes),
+            cancelText = activity.getString(R.string.no)
+        ) {
+            val radioDroidApp = activity.application as RadioDroidApp
+            radioDroidApp.historyManager.clear()
+            Toast.makeText(
+                activity.applicationContext,
+                activity.getString(R.string.notify_deleted_history),
+                Toast.LENGTH_SHORT
+            ).show()
+            activity.recreate()
+        }
     }
 
     fun confirmDeleteFavorites(activity: ActivityMain) {
-        AlertDialog.Builder(activity)
-            .setMessage(activity.getString(R.string.alert_delete_favorites))
-            .setCancelable(true)
-            .setPositiveButton(activity.getString(R.string.yes)) { _, _ ->
-                val radioDroidApp = activity.application as RadioDroidApp
-                radioDroidApp.favouriteManager.clear()
-                Toast.makeText(
-                    activity.applicationContext,
-                    activity.getString(R.string.notify_deleted_favorites),
-                    Toast.LENGTH_SHORT
-                ).show()
-                activity.recreate()
-            }
-            .setNegativeButton(activity.getString(R.string.no), null)
-            .show()
+        showMaterialConfirmDialog(
+            context = activity,
+            message = activity.getString(R.string.alert_delete_favorites),
+            confirmText = activity.getString(R.string.yes),
+            cancelText = activity.getString(R.string.no)
+        ) {
+            val radioDroidApp = activity.application as RadioDroidApp
+            radioDroidApp.favouriteManager.clear()
+            Toast.makeText(
+                activity.applicationContext,
+                activity.getString(R.string.notify_deleted_favorites),
+                Toast.LENGTH_SHORT
+            ).show()
+            activity.recreate()
+        }
     }
 
     fun showSleepTimerDialog(activity: ActivityMain, sharedPref: SharedPreferences) {

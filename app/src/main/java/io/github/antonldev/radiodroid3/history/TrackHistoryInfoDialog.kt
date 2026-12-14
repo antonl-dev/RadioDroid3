@@ -9,122 +9,198 @@ import android.content.pm.PackageManager
 import android.net.Uri
 import android.os.Bundle
 import android.text.format.DateUtils
-import android.util.TypedValue
 import android.view.LayoutInflater
 import android.view.View
 import android.view.ViewGroup
-import android.widget.TextView
+import android.widget.ImageView
 import android.widget.Toast
-import androidx.appcompat.app.AlertDialog
 import androidx.appcompat.content.res.AppCompatResources
-import androidx.appcompat.widget.AppCompatButton
-import androidx.appcompat.widget.AppCompatImageView
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.navigationBarsPadding
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.BottomSheetDefaults
+import androidx.compose.material3.Button
+import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.FilledTonalButton
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Surface
+import androidx.compose.material3.Text
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.ComposeView
+import androidx.compose.ui.platform.ViewCompositionStrategy
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.viewinterop.AndroidView
 import com.bumptech.glide.Glide
 import com.bumptech.glide.request.RequestOptions
 import com.google.android.material.bottomsheet.BottomSheetDialogFragment
 import io.github.antonldev.radiodroid3.R
+import io.github.antonldev.radiodroid3.ui.components.showMaterialConfirmDialog
+import io.github.antonldev.radiodroid3.ui.theme.RadioDroidTheme
 import java.text.DateFormat
 
 class TrackHistoryInfoDialog(private val historyEntry: TrackHistoryEntry) : BottomSheetDialogFragment() {
 
+    @OptIn(ExperimentalMaterial3Api::class)
     override fun onCreateView(
         inflater: LayoutInflater,
         container: ViewGroup?,
         savedInstanceState: Bundle?
-    ): View? {
-        @Suppress("DEPRECATION")
-        retainInstance = true
-
-        val view = inflater.inflate(R.layout.dialog_track_history_details, container, false)
-
-        val imageViewTrackArt = view.findViewById<AppCompatImageView>(R.id.imageViewTrackArt)
-        val textViewDate = view.findViewById<TextView>(R.id.textViewDate)
-        val textViewDuration = view.findViewById<TextView>(R.id.textViewDuration)
-        val btnLyrics = view.findViewById<AppCompatButton>(R.id.btnViewLyrics)
-        val btnCopyInfo = view.findViewById<AppCompatButton>(R.id.btnCopyTrackInfo)
-
-        val resource = requireContext().resources
-        val px = TypedValue.applyDimension(TypedValue.COMPLEX_UNIT_DIP, 200f, resource.displayMetrics)
-
-        val placeholder = AppCompatResources.getDrawable(requireContext(), R.drawable.ic_photo_24dp)
-        val options = RequestOptions()
-            .placeholder(placeholder)
-            .override(px.toInt(), 0)
-
-        Glide.with(this)
-            .load(historyEntry.artUrl)
-            .apply(options)
-            .into(imageViewTrackArt)
-
-        textViewDate.text = DateFormat.getDateInstance().format(historyEntry.startTime)
-
-        if (historyEntry.endTime.after(historyEntry.startTime)) {
-            val elapsedTime = DateUtils.formatElapsedTime((historyEntry.endTime.time - historyEntry.startTime.time) / 1000)
-            textViewDuration.text = elapsedTime
+    ): View {
+        val dateText = DateFormat.getDateInstance().format(historyEntry.startTime)
+        val durationText = if (historyEntry.endTime.after(historyEntry.startTime)) {
+            DateUtils.formatElapsedTime((historyEntry.endTime.time - historyEntry.startTime.time) / 1000)
         } else {
-            textViewDuration.text = ""
+            ""
         }
 
-        btnLyrics.setOnClickListener {
-            val ctx = requireContext()
-            if (isQuickLyricInstalled()) {
-                ctx.startActivity(
-                    Intent("com.geecko.QuickLyric.getLyrics")
-                        .putExtra("TAGS", arrayOf(historyEntry.artist, historyEntry.track))
-                )
-            } else {
-                AlertDialog.Builder(ctx)
-                    .setMessage(getString(R.string.alert_install_lyrics_app))
-                    .setCancelable(true)
-                    .setPositiveButton(getString(R.string.yes)) { _, _ ->
-                        try {
-                            val browserIntent = Intent(
-                                Intent.ACTION_VIEW,
-                                Uri.parse("market://details?id=com.geecko.QuickLyric")
+        return ComposeView(requireContext()).apply {
+            setViewCompositionStrategy(ViewCompositionStrategy.DisposeOnViewTreeLifecycleDestroyed)
+            setContent {
+                RadioDroidTheme {
+                    Column(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .navigationBarsPadding()
+                            .padding(horizontal = 24.dp)
+                            .padding(bottom = 24.dp),
+                        horizontalAlignment = Alignment.CenterHorizontally,
+                        verticalArrangement = Arrangement.spacedBy(12.dp)
+                    ) {
+                        BottomSheetDefaults.DragHandle()
+
+                        Surface(
+                            modifier = Modifier.size(160.dp),
+                            shape = RoundedCornerShape(20.dp),
+                            tonalElevation = 2.dp
+                        ) {
+                            AndroidView(
+                                modifier = Modifier.fillMaxSize(),
+                                factory = { ctx ->
+                                    ImageView(ctx).apply {
+                                        scaleType = ImageView.ScaleType.CENTER_CROP
+                                    }
+                                },
+                                update = { imageView ->
+                                    val placeholder = AppCompatResources.getDrawable(
+                                        imageView.context,
+                                        R.drawable.ic_photo_24dp
+                                    )
+                                    Glide.with(imageView)
+                                        .load(historyEntry.artUrl)
+                                        .apply(RequestOptions().placeholder(placeholder))
+                                        .into(imageView)
+                                }
                             )
-                            ctx.startActivity(browserIntent)
-                        } catch (_: ActivityNotFoundException) {
-                            try {
-                                val browserIntent = Intent(
-                                    Intent.ACTION_VIEW,
-                                    Uri.parse("https://play.google.com/store/apps/details?id=com.geecko.QuickLyric")
-                                )
-                                ctx.startActivity(browserIntent)
-                            } catch (_: ActivityNotFoundException) {
-                                Toast.makeText(ctx, R.string.notify_open_link_failure, Toast.LENGTH_LONG).show()
+                        }
+
+                        if (historyEntry.track.isNotBlank()) {
+                            Text(
+                                text = historyEntry.track,
+                                style = MaterialTheme.typography.titleMedium,
+                                fontWeight = FontWeight.SemiBold,
+                                maxLines = 2,
+                                overflow = TextOverflow.Ellipsis
+                            )
+                        }
+                        if (historyEntry.artist.isNotBlank()) {
+                            Text(
+                                text = historyEntry.artist,
+                                style = MaterialTheme.typography.bodyMedium,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                maxLines = 1,
+                                overflow = TextOverflow.Ellipsis
+                            )
+                        }
+                        Text(
+                            text = if (durationText.isNotEmpty()) "$dateText • $durationText" else dateText,
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant
+                        )
+
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            horizontalArrangement = Arrangement.spacedBy(12.dp)
+                        ) {
+                            FilledTonalButton(
+                                onClick = { copyTrackInfo() },
+                                modifier = Modifier.weight(1f)
+                            ) {
+                                Text(stringResource(R.string.action_copy_info))
+                            }
+                            Button(
+                                onClick = { openLyrics() },
+                                modifier = Modifier.weight(1f)
+                            ) {
+                                Text(stringResource(R.string.action_lyrics))
                             }
                         }
                     }
-                    .setNegativeButton(getString(R.string.no), null)
-                    .show()
+                }
             }
         }
+    }
 
-        btnCopyInfo.setOnClickListener {
-            val ctx = requireContext()
-            val clipboard = ctx.getSystemService(Context.CLIPBOARD_SERVICE) as? ClipboardManager
-            if (clipboard != null) {
-                val clip = ClipData.newPlainText("Track info", "${historyEntry.artist} ${historyEntry.track}")
-                clipboard.setPrimaryClip(clip)
+    private fun copyTrackInfo() {
+        val ctx = requireContext()
+        val clipboard = ctx.getSystemService(Context.CLIPBOARD_SERVICE) as? ClipboardManager
+        if (clipboard != null) {
+            val clip = ClipData.newPlainText("Track info", "${historyEntry.artist} ${historyEntry.track}")
+            clipboard.setPrimaryClip(clip)
+            Toast.makeText(ctx, R.string.notify_track_info_copied, Toast.LENGTH_SHORT).show()
+        }
+    }
 
-                val toastText = ctx.resources.getText(R.string.notify_track_info_copied)
-                Toast.makeText(ctx.applicationContext, toastText, Toast.LENGTH_SHORT).show()
+    private fun openLyrics() {
+        val ctx = requireContext()
+        if (isQuickLyricInstalled()) {
+            ctx.startActivity(
+                Intent("com.geecko.QuickLyric.getLyrics")
+                    .putExtra("TAGS", arrayOf(historyEntry.artist, historyEntry.track))
+            )
+        } else {
+            showMaterialConfirmDialog(
+                context = ctx,
+                message = getString(R.string.alert_install_lyrics_app),
+                confirmText = getString(R.string.yes),
+                cancelText = getString(R.string.no)
+            ) {
+                try {
+                    ctx.startActivity(
+                        Intent(Intent.ACTION_VIEW, Uri.parse("market://details?id=com.geecko.QuickLyric"))
+                    )
+                } catch (_: ActivityNotFoundException) {
+                    try {
+                        ctx.startActivity(
+                            Intent(
+                                Intent.ACTION_VIEW,
+                                Uri.parse("https://play.google.com/store/apps/details?id=com.geecko.QuickLyric")
+                            )
+                        )
+                    } catch (_: ActivityNotFoundException) {
+                        Toast.makeText(ctx, R.string.notify_open_link_failure, Toast.LENGTH_LONG).show()
+                    }
+                }
             }
         }
-
-        return view
     }
 
     private fun isQuickLyricInstalled(): Boolean {
         val pm = requireContext().packageManager
         return try {
-            pm.getApplicationInfo("com.geecko.QuickLyric", 0).enabled
-        } catch (ignored: PackageManager.NameNotFoundException) {
+            pm.getPackageInfo("com.geecko.QuickLyric", PackageManager.GET_ACTIVITIES)
+            true
+        } catch (_: PackageManager.NameNotFoundException) {
             false
         }
-    }
-
-    companion object {
-        const val FRAGMENT_TAG = "tracks_history_info_dialog_fragment"
     }
 }

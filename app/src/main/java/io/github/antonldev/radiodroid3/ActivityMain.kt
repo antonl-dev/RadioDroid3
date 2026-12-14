@@ -116,7 +116,7 @@ class ActivityMain : AppCompatActivity(),
 
     private var selectedMenuItem = 0
     private var instanceStateWasSaved = false
-    private var meteredConnectionAlertDialog: AlertDialog? = null
+    private var meteredConnectionAlertDialog: android.app.Dialog? = null
 
     override fun onCreate(savedInstanceState: Bundle?) {
         Iconics.init(this)
@@ -668,7 +668,12 @@ class ActivityMain : AppCompatActivity(),
             }
         }
 
-        (application as RadioDroidApp).castHandler.getRouteItem(applicationContext, menu)
+        val castHandler = (application as RadioDroidApp).castHandler
+        if (!castHandler.isReal) {
+            menu.findItem(R.id.media_route_menu_item)?.isVisible = false
+        } else {
+            castHandler.getRouteItem(applicationContext, menu)
+        }
 
         return true
     }
@@ -921,15 +926,17 @@ class ActivityMain : AppCompatActivity(),
     private fun showMeteredConnectionDialog(playFunc: Runnable) {
         val title = resources.getString(R.string.alert_metered_connection_title)
         val text = resources.getString(R.string.alert_metered_connection_message)
-        meteredConnectionAlertDialog = AlertDialog.Builder(this)
-            .setTitle(title)
-            .setMessage(text)
-            .setNegativeButton(android.R.string.cancel, null)
-            .setPositiveButton(android.R.string.ok) { _, _ -> playFunc.run() }
-            .setOnDismissListener { meteredConnectionAlertDialog = null }
-            .create()
-
-        meteredConnectionAlertDialog?.show()
+        meteredConnectionAlertDialog = io.github.antonldev.radiodroid3.ui.components.showMaterialConfirmDialog(
+            context = this,
+            title = title,
+            message = text,
+            confirmText = getString(android.R.string.ok),
+            cancelText = getString(android.R.string.cancel),
+            onCancel = { meteredConnectionAlertDialog = null }
+        ) {
+            meteredConnectionAlertDialog = null
+            playFunc.run()
+        }
     }
 
     private fun setupBroadcastReceiver() {

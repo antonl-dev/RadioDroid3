@@ -24,45 +24,33 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.platform.ComposeView
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
-import androidx.appcompat.app.AlertDialog as AppCompatAlertDialog
 import io.github.antonldev.radiodroid3.station.StationsTab
 import io.github.antonldev.radiodroid3.station.StationsTabConfig
 import io.github.antonldev.radiodroid3.station.TabItemState
-import io.github.antonldev.radiodroid3.ui.theme.RadioDroidTheme
 
 fun showCustomizeTabsDialog(
     context: Context,
     prefs: SharedPreferences,
     onSaved: () -> Unit = {}
 ) {
-    var dialogRef: AppCompatAlertDialog? = null
-    val composeView = ComposeView(context).apply {
-        setContent {
-            RadioDroidTheme {
-                CustomizeTabsDialogContent(
-                    initialItems = StationsTabConfig.loadTabConfig(prefs),
-                    onDismiss = { dialogRef?.dismiss() },
-                    onReset = {
-                        StationsTabConfig.resetTabConfig(prefs)
-                        dialogRef?.dismiss()
-                        onSaved()
-                    },
-                    onSave = { updated ->
-                        StationsTabConfig.saveTabConfig(prefs, updated)
-                        dialogRef?.dismiss()
-                        onSaved()
-                    }
-                )
+    showComposeDialog(context) { dismiss ->
+        CustomizeTabsDialogContent(
+            initialItems = StationsTabConfig.loadTabConfig(prefs),
+            onDismiss = dismiss,
+            onReset = {
+                StationsTabConfig.resetTabConfig(prefs)
+                dismiss()
+                onSaved()
+            },
+            onSave = { updated ->
+                StationsTabConfig.saveTabConfig(prefs, updated)
+                dismiss()
+                onSaved()
             }
-        }
+        )
     }
-    dialogRef = AppCompatAlertDialog.Builder(context)
-        .setView(composeView)
-        .create()
-    dialogRef.show()
 }
 
 @Composable

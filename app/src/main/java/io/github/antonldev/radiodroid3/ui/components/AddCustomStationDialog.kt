@@ -1,7 +1,6 @@
 package io.github.antonldev.radiodroid3.ui.components
 
 import android.content.Context
-import androidx.appcompat.app.AlertDialog as AppCompatAlertDialog
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -16,36 +15,25 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.platform.ComposeView
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import io.github.antonldev.radiodroid3.R
 import io.github.antonldev.radiodroid3.station.DataRadioStation
-import io.github.antonldev.radiodroid3.ui.theme.RadioDroidTheme
 
 fun showAddCustomStationDialog(
     context: Context,
     onAdded: (DataRadioStation) -> Unit
 ) {
-    var dialogRef: AppCompatAlertDialog? = null
-    val composeView = ComposeView(context).apply {
-        setContent {
-            RadioDroidTheme {
-                AddCustomStationDialog(
-                    onDismiss = { dialogRef?.dismiss() },
-                    onAdd = { name, url, tags ->
-                        val customStation = DataRadioStation.createCustom(name, url, tags)
-                        dialogRef?.dismiss()
-                        onAdded(customStation)
-                    }
-                )
+    showComposeDialog(context) { dismiss ->
+        AddCustomStationDialog(
+            onDismiss = dismiss,
+            onAdd = { name, url, tags ->
+                val customStation = DataRadioStation.createCustom(name, url, tags)
+                dismiss()
+                onAdded(customStation)
             }
-        }
+        )
     }
-    dialogRef = AppCompatAlertDialog.Builder(context)
-        .setView(composeView)
-        .create()
-    dialogRef.show()
 }
 
 @Composable
