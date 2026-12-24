@@ -143,7 +143,7 @@ fun StationRowCard(
                     } else {
                         MaterialTheme.colorScheme.error
                     },
-                    maxLines = 1,
+                    maxLines = 2,
                     overflow = TextOverflow.Ellipsis
                 )
                 val details = remember(station.StationUuid, station.Country, station.Bitrate, station.Codec) {
