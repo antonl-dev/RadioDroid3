@@ -1,0 +1,30 @@
+# Keep readable stacktraces in FOSS release builds while still shrinking dead code & resources
+-dontobfuscate
+
+# Keep generic signatures & enclosing method info for Gson TypeToken and Kotlin
+-keepattributes Signature,InnerClasses,EnclosingMethod
+
+# Gson models & fields (deserialized via reflection)
+-keepclassmembers,allowobfuscation class * {
+    @com.google.gson.annotations.SerializedName <fields>;
+}
+-keep class io.github.antonldev.radiodroid3.CountryCodeDictionary$Country { *; }
+-keep class io.github.antonldev.radiodroid3.proxy.ProxySettings { *; }
+-keep class io.github.antonldev.radiodroid3.players.mpd.MPDServerData { *; }
+-keep class io.github.antonldev.radiodroid3.station.live.metadata.lastfm.data.** { *; }
+-keep class * extends com.google.gson.reflect.TypeToken
+-keep class * extends com.google.gson.TypeAdapter
+
+# AIDL service interface
+-keep class io.github.antonldev.radiodroid3.IPlayerService { *; }
+-keep class io.github.antonldev.radiodroid3.IPlayerService$Stub { *; }
+-keep class io.github.antonldev.radiodroid3.IPlayerService$Stub$Proxy { *; }
+
+# Room database & entities
+-keep class * extends androidx.room.RoomDatabase { *; }
+-keep @androidx.room.Entity class * { *; }
+
+# Suppress harmless warnings from optional JVM/desktop transitive references
+-dontwarn java.lang.invoke.StringConcatFactory
+-dontwarn org.codehaus.mojo.animal_sniffer.IgnoreJRERequirement
+-dontwarn javax.annotation.**
