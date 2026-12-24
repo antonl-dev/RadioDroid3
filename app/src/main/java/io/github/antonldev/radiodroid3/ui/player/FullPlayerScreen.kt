@@ -9,6 +9,10 @@ import android.widget.ImageView
 import android.widget.Toast
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.core.tween
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.ScrollState
@@ -80,6 +84,9 @@ import io.github.antonldev.radiodroid3.history.TrackHistoryEntry
 import io.github.antonldev.radiodroid3.history.TrackHistoryExporter
 import io.github.antonldev.radiodroid3.recording.DataRecording
 import io.github.antonldev.radiodroid3.ui.components.EmptyStateView
+import io.github.antonldev.radiodroid3.ui.components.StationArtworkBox
+import io.github.antonldev.radiodroid3.ui.components.rememberShimmerBrush
+import io.github.antonldev.radiodroid3.utils.DevicePerformance
 import io.github.antonldev.radiodroid3.utils.ImageLoader
 
 internal data class FullPlayerUiState(
@@ -95,6 +102,7 @@ internal data class FullPlayerUiState(
     val networkUsage: String = "",
     val timeCached: String = "00:00",
     val isPlaying: Boolean = false,
+    val isBuffering: Boolean = false,
     val isRecording: Boolean = false,
     val showRewind: Boolean = false,
     val isBehindLive: Boolean = false,
@@ -122,6 +130,15 @@ internal fun FullPlayerScreen(
     onTagClick: (String) -> Unit = {}
 ) {
     val context = LocalContext.current
+    val isLowMemory = remember(context) { DevicePerformance.isLowMemoryDevice(context) }
+    val shimmerBrush = if (!isLowMemory && state.isBuffering) {
+        rememberShimmerBrush(
+            baseColor = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.08f),
+            highlightColor = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.22f)
+        )
+    } else {
+        null
+    }
     val scope = rememberCoroutineScope()
     val topPagerState = rememberPagerState(pageCount = { 2 })
     val bottomPagerState = rememberPagerState(initialPage = requestedBottomTab, pageCount = { 2 })
@@ -149,6 +166,22 @@ internal fun FullPlayerScreen(
                 overflow = TextOverflow.Ellipsis,
                 modifier = Modifier.fillMaxWidth()
             )
+            AnimatedVisibility(
+                visible = shimmerBrush != null,
+                enter = fadeIn(tween(durationMillis = if (isLowMemory) 1 else 180)),
+                exit = fadeOut(tween(durationMillis = if (isLowMemory) 1 else 220))
+            ) {
+                if (shimmerBrush != null) {
+                    Box(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(horizontal = 80.dp)
+                            .height(10.dp)
+                            .clip(RoundedCornerShape(4.dp))
+                            .background(shimmerBrush)
+                    )
+                }
+            }
 
             PrimaryTabRow(selectedTabIndex = topPagerState.currentPage) {
                 Tab(
@@ -178,28 +211,14 @@ internal fun FullPlayerScreen(
                             modifier = Modifier.fillMaxSize(),
                             contentAlignment = Alignment.Center
                         ) {
-                            AndroidView(
+                            StationArtworkBox(
+                                url = state.artUrl,
                                 modifier = Modifier
                                     .size(88.dp)
-                                    .clip(RoundedCornerShape(14.dp))
-                                    .background(MaterialTheme.colorScheme.surfaceContainerHigh),
-                                factory = { ctx ->
-                                    ImageView(ctx).apply {
-                                        scaleType = ImageView.ScaleType.FIT_CENTER
-                                    }
-                                },
-                                update = { iv ->
-                                    val url = state.artUrl
-                                    if (!url.isNullOrEmpty()) {
-                                        if (state.forceFreshArt) {
-                                            ImageLoader.loadImageFresh(context, url, iv)
-                                        } else {
-                                            ImageLoader.loadImage(context, url, iv)
-                                        }
-                                    } else {
-                                        iv.setImageResource(R.drawable.ic_launcher)
-                                    }
-                                }
+                                    .clip(RoundedCornerShape(14.dp)),
+                                useThumbnail = false,
+                                forceFresh = state.forceFreshArt,
+                                defaultScaleType = ImageView.ScaleType.FIT_CENTER
                             )
                         }
                     }

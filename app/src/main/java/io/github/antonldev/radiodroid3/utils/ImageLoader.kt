@@ -40,7 +40,8 @@ object ImageLoader {
 
     private fun adaptiveScaleListener(
         imageView: ImageView,
-        minFullBleedPx: Int
+        minFullBleedPx: Int,
+        onFinished: (() -> Unit)? = null
     ): RequestListener<Drawable> = object : RequestListener<Drawable> {
         override fun onLoadFailed(
             e: GlideException?,
@@ -50,6 +51,7 @@ object ImageLoader {
         ): Boolean {
             imageView.setPadding(0, 0, 0, 0)
             imageView.scaleType = ImageView.ScaleType.CENTER_CROP
+            onFinished?.invoke()
             return false
         }
 
@@ -67,6 +69,7 @@ object ImageLoader {
             } else {
                 ImageView.ScaleType.CENTER_CROP
             }
+            onFinished?.invoke()
             return false
         }
     }
@@ -74,8 +77,14 @@ object ImageLoader {
     /**
      * Load image into ImageView with quality-aware framing.
      */
+    @JvmOverloads
     @JvmStatic
-    fun loadImage(context: Context, url: String?, imageView: ImageView) {
+    fun loadImage(
+        context: Context,
+        url: String?,
+        imageView: ImageView,
+        onFinished: (() -> Unit)? = null
+    ) {
         Glide.with(context)
             .load(url)
             .apply(
@@ -83,7 +92,7 @@ object ImageLoader {
                     .downsample(DownsampleStrategy.CENTER_INSIDE)
                     .error(R.drawable.ic_launcher)
             )
-            .listener(adaptiveScaleListener(imageView, minFullBleedPx = 128))
+            .listener(adaptiveScaleListener(imageView, minFullBleedPx = 128, onFinished = onFinished))
             .into(imageView)
     }
 
@@ -91,12 +100,14 @@ object ImageLoader {
      * Load bounded-size station thumbnail into ImageView to minimize GPU texture memory
      * while avoiding stretching tiny favicons full-bleed.
      */
+    @JvmOverloads
     @JvmStatic
     fun loadStationThumbnail(
         context: Context,
         url: String?,
         imageView: ImageView,
-        sizePx: Int = 0
+        sizePx: Int = 0,
+        onFinished: (() -> Unit)? = null
     ) {
         val targetPx = if (sizePx > 0) {
             sizePx
@@ -112,13 +123,14 @@ object ImageLoader {
                     .dontAnimate()
                     .error(R.drawable.ic_launcher)
             )
-            .listener(adaptiveScaleListener(imageView, minFullBleedPx = 96))
+            .listener(adaptiveScaleListener(imageView, minFullBleedPx = 96, onFinished = onFinished))
             .into(imageView)
     }
 
     @JvmStatic
     fun clear(context: Context, imageView: ImageView) {
         Glide.with(context).clear(imageView)
+        imageView.tag = null
         imageView.setPadding(0, 0, 0, 0)
         imageView.setImageDrawable(null)
     }
@@ -126,8 +138,14 @@ object ImageLoader {
     /**
      * Load image into ImageView bypassing cache (for forced refresh).
      */
+    @JvmOverloads
     @JvmStatic
-    fun loadImageFresh(context: Context, url: String?, imageView: ImageView) {
+    fun loadImageFresh(
+        context: Context,
+        url: String?,
+        imageView: ImageView,
+        onFinished: (() -> Unit)? = null
+    ) {
         Glide.with(context)
             .load(url)
             .apply(
@@ -137,7 +155,7 @@ object ImageLoader {
                     .diskCacheStrategy(DiskCacheStrategy.NONE)
                     .skipMemoryCache(true)
             )
-            .listener(adaptiveScaleListener(imageView, minFullBleedPx = 128))
+            .listener(adaptiveScaleListener(imageView, minFullBleedPx = 128, onFinished = onFinished))
             .into(imageView)
     }
 

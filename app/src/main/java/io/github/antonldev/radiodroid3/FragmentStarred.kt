@@ -78,6 +78,7 @@ import io.github.antonldev.radiodroid3.station.DataRadioStation
 import io.github.antonldev.radiodroid3.station.StationActions
 import io.github.antonldev.radiodroid3.ui.components.AddCustomStationDialog
 import io.github.antonldev.radiodroid3.ui.components.EmptyStateView
+import io.github.antonldev.radiodroid3.ui.components.StationArtworkBox
 import io.github.antonldev.radiodroid3.ui.components.SwipeableStationRowCard
 import io.github.antonldev.radiodroid3.ui.theme.RadioDroidTheme
 import io.github.antonldev.radiodroid3.utils.ImageLoader
@@ -408,22 +409,13 @@ private fun StarredIconTile(
                         .fillMaxWidth()
                         .aspectRatio(1f)
                 ) {
-                    AndroidView(
+                    StationArtworkBox(
+                        url = if (station.hasIcon()) station.IconUrl else null,
                         modifier = Modifier
                             .fillMaxSize()
                             .clip(RoundedCornerShape(12.dp)),
-                        factory = { ctx ->
-                            ImageView(ctx).apply {
-                                scaleType = ImageView.ScaleType.CENTER_CROP
-                            }
-                        },
-                        update = { iv ->
-                            if (station.hasIcon()) {
-                                ImageLoader.loadImage(context, station.IconUrl, iv)
-                            } else {
-                                iv.setImageResource(R.drawable.ic_launcher)
-                            }
-                        }
+                        useThumbnail = true,
+                        enableReset = true
                     )
                     Surface(
                         onClick = { showMenu = true },

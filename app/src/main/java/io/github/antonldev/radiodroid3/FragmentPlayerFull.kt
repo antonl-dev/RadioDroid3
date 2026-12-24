@@ -406,9 +406,11 @@ class FragmentPlayerFull : Fragment() {
         val showRewind = playing && !Utils.isRunningOnTV(ctx) && PlayerServiceUtil.canSeekBackward()
         val behindLive = if (showRewind) PlayerServiceUtil.isBehindLive() else false
 
+        val isBuffering = PlayerServiceUtil.getPlayerState() == io.github.antonldev.radiodroid3.players.PlayState.PrePlaying
         uiState.update {
             it.copy(
                 isPlaying = playing,
+                isBuffering = isBuffering,
                 isRecording = recording,
                 showRewind = showRewind,
                 isBehindLive = behindLive,

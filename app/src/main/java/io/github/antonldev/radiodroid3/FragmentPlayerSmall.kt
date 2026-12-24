@@ -13,17 +13,21 @@ import android.view.LayoutInflater
 import android.view.View
 import android.view.ViewGroup
 import android.widget.ImageView
+import androidx.compose.animation.Crossfade
+import androidx.compose.animation.core.tween
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.DropdownMenu
@@ -61,12 +65,16 @@ import androidx.preference.PreferenceManager
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.update
 import io.github.antonldev.radiodroid3.history.TrackHistoryRepository
+import io.github.antonldev.radiodroid3.players.PlayState
 import io.github.antonldev.radiodroid3.service.PauseReason
 import io.github.antonldev.radiodroid3.service.PlayerService
 import io.github.antonldev.radiodroid3.service.PlayerServiceUtil
 import io.github.antonldev.radiodroid3.station.DataRadioStation
 import io.github.antonldev.radiodroid3.station.StationActions
+import io.github.antonldev.radiodroid3.ui.components.StationArtworkBox
+import io.github.antonldev.radiodroid3.ui.components.rememberShimmerBrush
 import io.github.antonldev.radiodroid3.ui.theme.RadioDroidTheme
+import io.github.antonldev.radiodroid3.utils.DevicePerformance
 
 class FragmentPlayerSmall : Fragment() {
     enum class Role {
@@ -83,6 +91,7 @@ class FragmentPlayerSmall : Fragment() {
         val stationName: String = "",
         val streamTitle: String = "",
         val isPlaying: Boolean = false,
+        val isBuffering: Boolean = false,
         val showRewind: Boolean = false,
         val isBehindLive: Boolean = false,
         val role: Role = Role.PLAYER,
@@ -125,6 +134,7 @@ class FragmentPlayerSmall : Fragment() {
                         stationName = state.stationName,
                         streamTitle = state.streamTitle,
                         isPlaying = state.isPlaying,
+                        isBuffering = state.isBuffering,
                         showRewind = state.showRewind,
                         isBehindLive = state.isBehindLive,
                         role = state.role,
@@ -250,6 +260,7 @@ class FragmentPlayerSmall : Fragment() {
         val prefs = PreferenceManager.getDefaultSharedPreferences(ctx.applicationContext)
         val prefRewind = prefs.getBoolean("show_rewind_in_mini_player", false)
         val isPlaying = PlayerServiceUtil.isPlaying()
+        val isBuffering = PlayerServiceUtil.getPlayerState() == PlayState.PrePlaying
         val showRewind = prefRewind &&
             isPlaying &&
             !Utils.isRunningOnTV(ctx) &&
@@ -265,6 +276,7 @@ class FragmentPlayerSmall : Fragment() {
                 stationName = station?.Name ?: "",
                 streamTitle = liveInfo.title,
                 isPlaying = isPlaying,
+                isBuffering = isBuffering,
                 showRewind = showRewind,
                 isBehindLive = behindLive,
                 role = role,
@@ -300,6 +312,7 @@ private fun MiniPlayerBar(
     stationName: String,
     streamTitle: String,
     isPlaying: Boolean,
+    isBuffering: Boolean,
     showRewind: Boolean,
     isBehindLive: Boolean,
     role: FragmentPlayerSmall.Role,
@@ -314,6 +327,15 @@ private fun MiniPlayerBar(
     onDeleteHistory: () -> Unit
 ) {
     val context = LocalContext.current
+    val isLowMemory = remember(context) { DevicePerformance.isLowMemoryDevice(context) }
+    val shimmerBrush = if (!isLowMemory && isBuffering) {
+        rememberShimmerBrush(
+            baseColor = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.08f),
+            highlightColor = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.22f)
+        )
+    } else {
+        null
+    }
     var menuExpanded by remember { mutableStateOf(false) }
 
     Surface(
@@ -335,25 +357,13 @@ private fun MiniPlayerBar(
             ) {
                 if (shouldLoadIcons) {
                     val shape = if (useCircularIcons) CircleShape else RoundedCornerShape(10.dp)
-                    AndroidView(
+                    StationArtworkBox(
+                        url = if (station != null && station.hasIcon()) station.IconUrl else null,
                         modifier = Modifier
                             .size(40.dp)
-                            .clip(shape)
-                            .let { mod ->
-                                if (useCircularIcons) mod.background(Color.Black) else mod
-                            },
-                        factory = { ctx ->
-                            ImageView(ctx).apply {
-                                scaleType = ImageView.ScaleType.CENTER_CROP
-                            }
-                        },
-                        update = { iv ->
-                            if (station != null && station.hasIcon()) {
-                                PlayerServiceUtil.getStationIcon(iv, station.IconUrl)
-                            } else {
-                                iv.setImageResource(R.drawable.ic_launcher)
-                            }
-                        }
+                            .clip(shape),
+                        useThumbnail = true,
+                        fallbackBackground = if (useCircularIcons) Color.Black else MaterialTheme.colorScheme.surfaceContainerHigh
                     )
                 }
 
@@ -369,14 +379,39 @@ private fun MiniPlayerBar(
                         maxLines = 1,
                         overflow = TextOverflow.Ellipsis
                     )
-                    if (role == FragmentPlayerSmall.Role.PLAYER && streamTitle.isNotEmpty()) {
-                        Text(
-                            text = streamTitle,
-                            style = MaterialTheme.typography.bodySmall,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant,
-                            maxLines = 1,
-                            overflow = TextOverflow.Ellipsis
-                        )
+                    if (role == FragmentPlayerSmall.Role.PLAYER) {
+                        val subtitleTarget = when {
+                            streamTitle.isNotEmpty() -> streamTitle
+                            shimmerBrush != null -> "__shimmer__"
+                            else -> ""
+                        }
+                        Crossfade(
+                            targetState = subtitleTarget,
+                            animationSpec = tween(durationMillis = if (isLowMemory) 1 else 220),
+                            label = "miniSubtitleFade"
+                        ) { target ->
+                            when {
+                                target == "__shimmer__" && shimmerBrush != null -> {
+                                    Box(
+                                        modifier = Modifier
+                                            .padding(top = 4.dp)
+                                            .width(120.dp)
+                                            .height(10.dp)
+                                            .clip(RoundedCornerShape(4.dp))
+                                            .background(shimmerBrush)
+                                    )
+                                }
+                                target.isNotEmpty() -> {
+                                    Text(
+                                        text = target,
+                                        style = MaterialTheme.typography.bodySmall,
+                                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                        maxLines = 1,
+                                        overflow = TextOverflow.Ellipsis
+                                    )
+                                }
+                            }
+                        }
                     }
                 }
 

@@ -123,26 +123,13 @@ fun StationRowCard(
         ) {
             if (shouldLoadIcons) {
                 val iconShape = if (useCircularIcons) CircleShape else RoundedCornerShape(10.dp)
-                AndroidView(
+                StationArtworkBox(
+                    url = if (station.hasIcon()) station.IconUrl else null,
                     modifier = Modifier
                         .size(42.dp)
-                        .clip(iconShape)
-                        .background(MaterialTheme.colorScheme.surfaceContainerHigh),
-                    factory = { ctx ->
-                        ImageView(ctx).apply {
-                            scaleType = ImageView.ScaleType.CENTER_CROP
-                        }
-                    },
-                    onReset = { iv ->
-                        ImageLoader.clear(context, iv)
-                    },
-                    update = { iv ->
-                        if (station.hasIcon()) {
-                            ImageLoader.loadStationThumbnail(context, station.IconUrl, iv)
-                        } else {
-                            iv.setImageResource(R.drawable.ic_launcher)
-                        }
-                    }
+                        .clip(iconShape),
+                    useThumbnail = true,
+                    enableReset = true
                 )
             }
 
