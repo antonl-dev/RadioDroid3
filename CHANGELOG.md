@@ -5,6 +5,10 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 
 ## [Unreleased]
 
+### Changed
+
+- Android Auto: the Favourites and History lists update in the car as soon as they change on the phone (station added, removed or played); before, the car kept showing the list it had loaded when the app was opened
+
 ### Fixed
 
 - Playback no longer stays stuck on "buffering" after an unrecoverable player error (for example an audio decoder failure, or a stream that keeps failing after the retry timeout); it now stops and shows "Unable to play stream", including in Android Auto

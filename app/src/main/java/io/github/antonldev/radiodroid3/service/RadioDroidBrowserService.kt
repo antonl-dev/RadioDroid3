@@ -12,11 +12,17 @@ import android.support.v4.media.MediaBrowserCompat
 import androidx.media.MediaBrowserServiceCompat
 import io.github.antonldev.radiodroid3.IPlayerService
 import io.github.antonldev.radiodroid3.RadioDroidApp
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.cancel
+import kotlinx.coroutines.launch
 
 class RadioDroidBrowserService : MediaBrowserServiceCompat() {
     private lateinit var radioDroidBrowser: RadioDroidBrowser
     private var playerServiceConnection: ServiceConnection? = null
     private var playerService: IPlayerService? = null
+    private val serviceScope = CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate)
 
     override fun onCreate() {
         super.onCreate()
@@ -44,10 +50,19 @@ class RadioDroidBrowserService : MediaBrowserServiceCompat() {
         }
         playerServiceConnection = connection
         bindService(anIntent, connection, Context.BIND_AUTO_CREATE)
+
+        val app = application as RadioDroidApp
+        serviceScope.launch {
+            RadioDroidBrowser.browseTreeChanges(
+                app.favouriteManager.stationsFlow,
+                app.historyManager.stationsFlow
+            ).collect { parentId -> notifyChildrenChanged(parentId) }
+        }
     }
 
     override fun onDestroy() {
         super.onDestroy()
+        serviceScope.cancel()
         playerServiceConnection?.let { unbindService(it) }
     }
 

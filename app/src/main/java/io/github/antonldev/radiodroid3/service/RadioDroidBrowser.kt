@@ -21,6 +21,10 @@ import androidx.preference.PreferenceManager
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.drop
+import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.flow.merge
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import io.github.antonldev.radiodroid3.R
@@ -240,6 +244,18 @@ class RadioDroidBrowser(private val radioDroidApp: RadioDroidApp) {
             }
             return lists.firstNotNullOfOrNull { it.getById(stationId) }
         }
+
+        /**
+         * Media IDs of the tabs whose stations changed, so media browsers such as Android Auto
+         * can reload them. The lists' current values are not reported.
+         */
+        fun browseTreeChanges(
+            favourites: Flow<List<DataRadioStation>>,
+            history: Flow<List<DataRadioStation>>
+        ): Flow<String> = merge(
+            favourites.drop(1).map { MEDIA_ID_MUSICS_FAVORITE },
+            history.drop(1).map { MEDIA_ID_MUSICS_HISTORY }
+        )
 
         @JvmStatic
         fun stationIdFromMediaId(mediaId: String?): String {
