@@ -69,13 +69,17 @@ import io.github.antonldev.radiodroid3.players.mpd.tasks.MPDPauseTask
 import io.github.antonldev.radiodroid3.players.mpd.tasks.MPDResumeTask
 import io.github.antonldev.radiodroid3.players.mpd.tasks.MPDStopTask
 import io.github.antonldev.radiodroid3.service.PauseReason
-import io.github.antonldev.radiodroid3.service.PlayerService
+import io.github.antonldev.radiodroid3.service.PlayerEvents
 import io.github.antonldev.radiodroid3.service.PlayerServiceUtil
 import io.github.antonldev.radiodroid3.station.DataRadioStation
 import io.github.antonldev.radiodroid3.ui.components.showComposeDialog
 import io.github.antonldev.radiodroid3.ui.theme.RadioDroidTheme
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.lifecycleScope
+import androidx.lifecycle.repeatOnLifecycle
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.update
+import kotlinx.coroutines.launch
 
 class PlayerSelectorDialog @JvmOverloads constructor(
     private val mpdClient: MPDClient,
@@ -89,7 +93,6 @@ class PlayerSelectorDialog @JvmOverloads constructor(
     )
 
     private val uiState = MutableStateFlow(UiState())
-    private lateinit var updateUIReceiver: BroadcastReceiver
     private lateinit var serversRepository: MPDServersRepository
 
     @OptIn(ExperimentalMaterial3Api::class)
@@ -117,9 +120,9 @@ class PlayerSelectorDialog @JvmOverloads constructor(
             uiState.update { it.copy(mpdServers = mpdServers ?: emptyList()) }
         }
 
-        updateUIReceiver = object : BroadcastReceiver() {
-            override fun onReceive(context: Context, intent: Intent) {
-                if (PlayerService.PLAYER_SERVICE_STATE_CHANGE == intent.action) {
+        viewLifecycleOwner.lifecycleScope.launch {
+            viewLifecycleOwner.repeatOnLifecycle(Lifecycle.State.STARTED) {
+                PlayerEvents.stateChanges.collect {
                     uiState.update { it.copy(isRadioDroidPlaying = PlayerServiceUtil.isPlaying()) }
                 }
             }
@@ -270,8 +273,6 @@ class PlayerSelectorDialog @JvmOverloads constructor(
         if (mpdClient.isMpdEnabled) {
             mpdClient.enableAutoUpdate()
         }
-        val filter = IntentFilter(PlayerService.PLAYER_SERVICE_STATE_CHANGE)
-        LocalBroadcastManager.getInstance(requireContext()).registerReceiver(updateUIReceiver, filter)
         uiState.update {
             it.copy(
                 mpdEnabled = mpdClient.isMpdEnabled,
@@ -283,7 +284,6 @@ class PlayerSelectorDialog @JvmOverloads constructor(
     override fun onPause() {
         super.onPause()
         mpdClient.disableAutoUpdate()
-        LocalBroadcastManager.getInstance(requireContext()).unregisterReceiver(updateUIReceiver)
     }
 
     private fun editOrAddServer(server: MPDServerData?) {

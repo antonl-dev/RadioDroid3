@@ -8,7 +8,6 @@ import android.os.RemoteException
 import android.support.v4.media.session.MediaSessionCompat
 import android.view.KeyEvent
 import androidx.core.content.IntentCompat
-import androidx.localbroadcastmanager.content.LocalBroadcastManager
 import androidx.preference.PreferenceManager
 import io.github.antonldev.radiodroid3.IPlayerService
 import io.github.antonldev.radiodroid3.RadioDroidApp
@@ -119,10 +118,7 @@ class MediaSessionCallback(
     override fun onPlayFromMediaId(mediaId: String?, extras: Bundle?) {
         val stationId = RadioDroidBrowser.stationIdFromMediaId(mediaId ?: return)
         if (stationId.isNotEmpty()) {
-            val intent = Intent(BROADCAST_PLAY_STATION_BY_ID).apply {
-                putExtra(EXTRA_STATION_ID, stationId)
-            }
-            LocalBroadcastManager.getInstance(context).sendBroadcast(intent)
+            PlayerEvents.notifyPlayStationFromId(stationId)
         }
     }
 

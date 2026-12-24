@@ -59,14 +59,18 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.viewinterop.AndroidView
 import androidx.fragment.app.Fragment
+import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
-import androidx.localbroadcastmanager.content.LocalBroadcastManager
+import androidx.lifecycle.lifecycleScope
+import androidx.lifecycle.repeatOnLifecycle
 import androidx.preference.PreferenceManager
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.update
+import kotlinx.coroutines.launch
 import io.github.antonldev.radiodroid3.history.TrackHistoryRepository
 import io.github.antonldev.radiodroid3.players.PlayState
 import io.github.antonldev.radiodroid3.service.PauseReason
+import io.github.antonldev.radiodroid3.service.PlayerEvents
 import io.github.antonldev.radiodroid3.service.PlayerService
 import io.github.antonldev.radiodroid3.service.PlayerServiceUtil
 import io.github.antonldev.radiodroid3.station.DataRadioStation
@@ -101,7 +105,6 @@ class FragmentPlayerSmall : Fragment() {
 
     private val uiState = MutableStateFlow(MiniPlayerUiState())
     private lateinit var trackHistoryRepository: TrackHistoryRepository
-    private lateinit var updateUIReceiver: BroadcastReceiver
     private var callback: Callback? = null
     private var role = Role.PLAYER
     private var firstPlayAttempted = false
@@ -114,12 +117,16 @@ class FragmentPlayerSmall : Fragment() {
         val radioDroidApp = requireActivity().application as RadioDroidApp
         trackHistoryRepository = radioDroidApp.trackHistoryRepository
 
-        updateUIReceiver = object : BroadcastReceiver() {
-            override fun onReceive(context: Context, intent: Intent) {
-                when (intent.action) {
-                    PlayerService.PLAYER_SERVICE_STATE_CHANGE,
-                    PlayerService.PLAYER_SERVICE_META_UPDATE -> fullUpdate()
-                    PlayerService.PLAYER_SERVICE_BOUND -> tryPlayAtStart()
+        viewLifecycleOwner.lifecycleScope.launch {
+            viewLifecycleOwner.repeatOnLifecycle(Lifecycle.State.STARTED) {
+                launch {
+                    PlayerEvents.stateChanges.collect { fullUpdate() }
+                }
+                launch {
+                    PlayerEvents.metaUpdates.collect { fullUpdate() }
+                }
+                launch {
+                    PlayerEvents.serviceBound.collect { tryPlayAtStart() }
                 }
             }
         }
@@ -188,20 +195,7 @@ class FragmentPlayerSmall : Fragment() {
 
     override fun onResume() {
         super.onResume()
-
-        val filter = IntentFilter().apply {
-            addAction(PlayerService.PLAYER_SERVICE_STATE_CHANGE)
-            addAction(PlayerService.PLAYER_SERVICE_META_UPDATE)
-            addAction(PlayerService.PLAYER_SERVICE_BOUND)
-        }
-
-        LocalBroadcastManager.getInstance(requireContext()).registerReceiver(updateUIReceiver, filter)
         fullUpdate()
-    }
-
-    override fun onPause() {
-        super.onPause()
-        LocalBroadcastManager.getInstance(requireContext()).unregisterReceiver(updateUIReceiver)
     }
 
     fun setCallback(callback: Callback?) {

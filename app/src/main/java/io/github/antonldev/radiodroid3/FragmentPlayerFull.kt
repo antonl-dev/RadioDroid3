@@ -75,7 +75,6 @@ import androidx.lifecycle.ViewModelProvider
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.lifecycleScope
 import androidx.lifecycle.repeatOnLifecycle
-import androidx.localbroadcastmanager.content.LocalBroadcastManager
 import androidx.preference.PreferenceManager
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.update
@@ -86,6 +85,7 @@ import io.github.antonldev.radiodroid3.history.TrackHistoryViewModel
 import io.github.antonldev.radiodroid3.recording.DataRecording
 import io.github.antonldev.radiodroid3.recording.RecordingsManager
 import io.github.antonldev.radiodroid3.service.PauseReason
+import io.github.antonldev.radiodroid3.service.PlayerEvents
 import io.github.antonldev.radiodroid3.service.PlayerService
 import io.github.antonldev.radiodroid3.service.PlayerServiceUtil
 import io.github.antonldev.radiodroid3.station.DataRadioStation
@@ -109,7 +109,6 @@ class FragmentPlayerFull : Fragment() {
 
     private val uiState = MutableStateFlow(FullPlayerUiState())
     private var touchInterceptListener: TouchInterceptListener? = null
-    private lateinit var updateUIReceiver: BroadcastReceiver
 
     private var initialized = false
     private val refreshHandler = RefreshHandler()
@@ -152,17 +151,16 @@ class FragmentPlayerFull : Fragment() {
         trackHistoryRepository = radioDroidApp.trackHistoryRepository
         viewLifecycleOwner.lifecycleScope.launch {
             viewLifecycleOwner.repeatOnLifecycle(Lifecycle.State.STARTED) {
-                favouriteManager.stationUuidsFlow.collect {
-                    updateFavouriteButton()
+                launch {
+                    favouriteManager.stationUuidsFlow.collect {
+                        updateFavouriteButton()
+                    }
                 }
-            }
-        }
-
-        updateUIReceiver = object : BroadcastReceiver() {
-            override fun onReceive(context: Context, intent: Intent) {
-                when (intent.action) {
-                    PlayerService.PLAYER_SERVICE_STATE_CHANGE,
-                    PlayerService.PLAYER_SERVICE_META_UPDATE -> fullUpdate()
+                launch {
+                    PlayerEvents.stateChanges.collect { fullUpdate() }
+                }
+                launch {
+                    PlayerEvents.metaUpdates.collect { fullUpdate() }
                 }
             }
         }
@@ -338,22 +336,12 @@ class FragmentPlayerFull : Fragment() {
 
         fullUpdate()
         refreshHandler.executePeriodically(timedUpdateTask, TIMED_UPDATE_INTERVAL)
-
-        val filter = IntentFilter().apply {
-            addAction(PlayerService.PLAYER_SERVICE_TIMER_UPDATE)
-            addAction(PlayerService.PLAYER_SERVICE_STATE_CHANGE)
-            addAction(PlayerService.PLAYER_SERVICE_META_UPDATE)
-        }
-
-        LocalBroadcastManager.getInstance(requireContext()).registerReceiver(updateUIReceiver, filter)
     }
 
     private fun stopUpdating() {
         if (view == null) return
         refreshHandler.cancel()
         trackMetadataCallback?.cancel()
-
-        LocalBroadcastManager.getInstance(requireContext()).unregisterReceiver(updateUIReceiver)
     }
 
     fun resetScroll() {

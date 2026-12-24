@@ -3,10 +3,8 @@ package io.github.antonldev.radiodroid3
 import android.app.ActivityManager
 import android.app.TimePickerDialog
 import android.app.UiModeManager
-import android.content.BroadcastReceiver
 import android.content.Context
 import android.content.Intent
-import android.content.IntentFilter
 import android.content.SharedPreferences
 import android.content.pm.PackageManager
 import android.content.res.Configuration
@@ -44,7 +42,6 @@ import androidx.fragment.app.FragmentManager
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.lifecycleScope
 import androidx.lifecycle.repeatOnLifecycle
-import androidx.localbroadcastmanager.content.LocalBroadcastManager
 import androidx.preference.PreferenceManager
 import com.bytehamster.lib.preferencesearch.SearchPreferenceFragment
 import com.bytehamster.lib.preferencesearch.SearchPreferenceResult
@@ -74,6 +71,7 @@ import io.github.antonldev.radiodroid3.players.PlayStationTask
 import io.github.antonldev.radiodroid3.players.selector.PlayerType
 import io.github.antonldev.radiodroid3.service.MediaSessionCallback
 import io.github.antonldev.radiodroid3.service.MediaSessionCallback.Companion.EXTRA_STATION_UUID
+import io.github.antonldev.radiodroid3.service.PlayerEvents
 import io.github.antonldev.radiodroid3.service.PlayerService
 import io.github.antonldev.radiodroid3.service.PlayerServiceUtil
 import io.github.antonldev.radiodroid3.station.FragmentStations
@@ -98,7 +96,6 @@ class ActivityMain : AppCompatActivity(),
     private lateinit var mNavigationView: NavigationView
     private lateinit var mBottomNavigationView: NavigationBarView
     private lateinit var mFragmentManager: FragmentManager
-    private var broadcastReceiver: BroadcastReceiver? = null
 
     private var menuItemSearch: MenuItem? = null
     private var menuItemDelete: MenuItem? = null
@@ -264,6 +261,29 @@ class ActivityMain : AppCompatActivity(),
         smallPlayerFragment.setCallback { toggleBottomSheetState() }
         fullPlayerFragment.setTouchInterceptListener { disallow ->
             findViewById<View>(R.id.bottom_sheet).parent.requestDisallowInterceptTouchEvent(disallow)
+        }
+
+        lifecycleScope.launch {
+            repeatOnLifecycle(Lifecycle.State.STARTED) {
+                launch {
+                    LoadingState.isLoading.collect { visible ->
+                        setLoadingVisible(visible)
+                    }
+                }
+                launch {
+                    PlayerEvents.meteredConnectionPrompts.collect { playerType ->
+                        handleMeteredConnectionPrompt(playerType)
+                    }
+                }
+                launch {
+                    PlayerEvents.stateChanges.collect {
+                        if (PlayerServiceUtil.isPlaying()) {
+                            meteredConnectionAlertDialog?.cancel()
+                            meteredConnectionAlertDialog = null
+                        }
+                    }
+                }
+            }
         }
 
         // Disable ability of ToolBar to follow bottom sheet because it doesn't work well with
@@ -544,10 +564,6 @@ class ActivityMain : AppCompatActivity(),
             Log.d(TAG, "PAUSED")
         }
 
-        broadcastReceiver?.let {
-            LocalBroadcastManager.getInstance(this).unregisterReceiver(it)
-        }
-
         super.onPause()
 
         if (PlayerServiceUtil.getPlayerState() == PlayState.Idle) {
@@ -599,15 +615,6 @@ class ActivityMain : AppCompatActivity(),
 
         if (BuildConfig.DEBUG) {
             Log.d(TAG, "RESUMED")
-        }
-
-        setupBroadcastReceiver()
-        lifecycleScope.launch {
-            repeatOnLifecycle(Lifecycle.State.STARTED) {
-                LoadingState.isLoading.collect { visible ->
-                    setLoadingVisible(visible)
-                }
-            }
         }
 
         PlayerServiceUtil.startService(applicationContext)
@@ -986,53 +993,27 @@ class ActivityMain : AppCompatActivity(),
         }
     }
 
-    private fun setupBroadcastReceiver() {
-        val filter = IntentFilter().apply {
-            addAction(PlayerService.PLAYER_SERVICE_STATE_CHANGE)
-            addAction(PlayerService.PLAYER_SERVICE_METERED_CONNECTION)
-        }
-        val receiver = object : BroadcastReceiver() {
-            override fun onReceive(context: Context, intent: Intent) {
-                when (intent.action) {
-                    PlayerService.PLAYER_SERVICE_METERED_CONNECTION -> {
-                        meteredConnectionAlertDialog?.cancel()
-                        meteredConnectionAlertDialog = null
+    private fun handleMeteredConnectionPrompt(playerType: PlayerType) {
+        meteredConnectionAlertDialog?.cancel()
+        meteredConnectionAlertDialog = null
 
-                        val playerType = IntentCompat.getParcelableExtra(
-                            intent,
-                            PlayerService.PLAYER_SERVICE_METERED_CONNECTION_PLAYER_TYPE,
-                            PlayerType::class.java
-                        )
-
-                        when (playerType) {
-                            PlayerType.RADIODROID -> showMeteredConnectionDialog {
-                                PlayerServiceUtil.getCurrentStation()?.let {
-                                    Utils.play(application as RadioDroidApp, it)
-                                }
-                            }
-                            PlayerType.EXTERNAL -> {
-                                val currentStation = PlayerServiceUtil.getCurrentStation()
-                                if (currentStation != null) {
-                                    showMeteredConnectionDialog {
-                                        @Suppress("DEPRECATION")
-                                        PlayStationTask.playExternal(currentStation, this@ActivityMain).execute()
-                                    }
-                                }
-                            }
-                            else -> Log.e(TAG, "broadcastReceiver unexpected PlayerType '$playerType'")
-                        }
-                    }
-                    PlayerService.PLAYER_SERVICE_STATE_CHANGE -> {
-                        if (PlayerServiceUtil.isPlaying()) {
-                            meteredConnectionAlertDialog?.cancel()
-                            meteredConnectionAlertDialog = null
-                        }
+        when (playerType) {
+            PlayerType.RADIODROID -> showMeteredConnectionDialog {
+                PlayerServiceUtil.getCurrentStation()?.let {
+                    Utils.play(application as RadioDroidApp, it)
+                }
+            }
+            PlayerType.EXTERNAL -> {
+                val currentStation = PlayerServiceUtil.getCurrentStation()
+                if (currentStation != null) {
+                    showMeteredConnectionDialog {
+                        @Suppress("DEPRECATION")
+                    PlayStationTask.playExternal(currentStation, this@ActivityMain).execute()
                     }
                 }
             }
+            else -> Log.e(TAG, "handleMeteredConnectionPrompt unexpected PlayerType '$playerType'")
         }
-        broadcastReceiver = receiver
-        LocalBroadcastManager.getInstance(this).registerReceiver(receiver, filter)
     }
 
     fun setLoadingVisible(visible: Boolean) {

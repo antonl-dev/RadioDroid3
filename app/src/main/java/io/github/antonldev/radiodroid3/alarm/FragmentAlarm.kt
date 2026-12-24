@@ -49,13 +49,16 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.fragment.app.Fragment
+import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
-import androidx.localbroadcastmanager.content.LocalBroadcastManager
+import androidx.lifecycle.lifecycleScope
+import androidx.lifecycle.repeatOnLifecycle
 import androidx.preference.PreferenceManager
 import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.launch
 import io.github.antonldev.radiodroid3.R
 import io.github.antonldev.radiodroid3.RadioDroidApp
-import io.github.antonldev.radiodroid3.service.PlayerService
+import io.github.antonldev.radiodroid3.service.PlayerEvents
 import io.github.antonldev.radiodroid3.service.PlayerServiceUtil
 import io.github.antonldev.radiodroid3.ui.components.showMaterialSleepTimerDialog
 import io.github.antonldev.radiodroid3.ui.theme.RadioDroidTheme
@@ -66,7 +69,6 @@ class FragmentAlarm : Fragment(), TimePickerDialog.OnTimeSetListener {
         private set
 
     private val timerSecondsState = MutableStateFlow(0L)
-    private var timerReceiver: BroadcastReceiver? = null
     private var clickedAlarm: DataRadioStationAlarm? = null
 
     override fun onCreateView(
@@ -76,6 +78,14 @@ class FragmentAlarm : Fragment(), TimePickerDialog.OnTimeSetListener {
     ): View {
         val radioDroidApp = requireActivity().application as RadioDroidApp
         ram = radioDroidApp.alarmManager
+
+        viewLifecycleOwner.lifecycleScope.launch {
+            viewLifecycleOwner.repeatOnLifecycle(Lifecycle.State.STARTED) {
+                PlayerEvents.timerUpdates.collect {
+                    timerSecondsState.value = PlayerServiceUtil.getTimerSeconds()
+                }
+            }
+        }
 
         return ComposeView(requireContext()).apply {
             setViewCompositionStrategy(ViewCompositionStrategy.DisposeOnViewTreeLifecycleDestroyed)
@@ -103,26 +113,6 @@ class FragmentAlarm : Fragment(), TimePickerDialog.OnTimeSetListener {
         super.onResume()
 
         timerSecondsState.value = PlayerServiceUtil.getTimerSeconds()
-
-        val receiver = object : BroadcastReceiver() {
-            override fun onReceive(context: Context, intent: Intent) {
-                timerSecondsState.value = PlayerServiceUtil.getTimerSeconds()
-            }
-        }
-        timerReceiver = receiver
-        LocalBroadcastManager.getInstance(requireContext()).registerReceiver(
-            receiver,
-            IntentFilter(PlayerService.PLAYER_SERVICE_TIMER_UPDATE)
-        )
-    }
-
-    override fun onPause() {
-        super.onPause()
-
-        timerReceiver?.let {
-            LocalBroadcastManager.getInstance(requireContext()).unregisterReceiver(it)
-            timerReceiver = null
-        }
     }
 
     private fun openSleepTimerDialog() {

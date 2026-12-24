@@ -1,41 +1,36 @@
 package io.github.antonldev.radiodroid3.service
 
-import android.content.BroadcastReceiver
 import android.content.ComponentName
 import android.content.Context
 import android.content.Intent
-import android.content.IntentFilter
 import android.content.ServiceConnection
 import android.os.Bundle
 import android.os.IBinder
 import android.os.RemoteException
 import android.support.v4.media.MediaBrowserCompat
-import androidx.localbroadcastmanager.content.LocalBroadcastManager
 import androidx.media.MediaBrowserServiceCompat
 import io.github.antonldev.radiodroid3.IPlayerService
 import io.github.antonldev.radiodroid3.RadioDroidApp
 import io.github.antonldev.radiodroid3.utils.GetRealLinkAndPlayTask
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.cancel
+import kotlinx.coroutines.launch
 
 class RadioDroidBrowserService : MediaBrowserServiceCompat() {
     private lateinit var radioDroidBrowser: RadioDroidBrowser
     private var playerServiceConnection: ServiceConnection? = null
     private var playerService: IPlayerService? = null
     private var playTask: GetRealLinkAndPlayTask? = null
+    private val serviceScope = CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate)
 
-    private val playStationFromIdReceiver = object : BroadcastReceiver() {
-        override fun onReceive(context: Context, intent: Intent) {
-            if (MediaSessionCallback.BROADCAST_PLAY_STATION_BY_ID == intent.action) {
-                val stationId = intent.getStringExtra(MediaSessionCallback.EXTRA_STATION_ID) ?: return
-                val station = radioDroidBrowser.getStationById(stationId)
-
-                if (station != null) {
-                    playTask?.cancel(false)
-                    val service = playerService ?: return
-                    playTask = GetRealLinkAndPlayTask(context, station, service).also {
-                        it.execute()
-                    }
-                }
-            }
+    private fun handlePlayStationById(stationId: String) {
+        val station = radioDroidBrowser.getStationById(stationId) ?: return
+        playTask?.cancel(false)
+        val service = playerService ?: return
+        playTask = GetRealLinkAndPlayTask(this, station, service).also {
+            it.execute()
         }
     }
 
@@ -66,15 +61,16 @@ class RadioDroidBrowserService : MediaBrowserServiceCompat() {
         playerServiceConnection = connection
         bindService(anIntent, connection, Context.BIND_AUTO_CREATE)
 
-        val filter = IntentFilter().apply {
-            addAction(MediaSessionCallback.BROADCAST_PLAY_STATION_BY_ID)
+        serviceScope.launch {
+            PlayerEvents.playStationFromId.collect { stationId ->
+                handlePlayStationById(stationId)
+            }
         }
-        LocalBroadcastManager.getInstance(this).registerReceiver(playStationFromIdReceiver, filter)
     }
 
     override fun onDestroy() {
         super.onDestroy()
-        LocalBroadcastManager.getInstance(this).unregisterReceiver(playStationFromIdReceiver)
+        serviceScope.cancel()
         playerServiceConnection?.let { unbindService(it) }
     }
 

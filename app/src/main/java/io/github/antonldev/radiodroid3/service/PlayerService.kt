@@ -47,7 +47,6 @@ import androidx.core.app.ServiceCompat
 import androidx.core.content.IntentCompat
 import androidx.core.content.res.ResourcesCompat
 import androidx.core.graphics.drawable.RoundedBitmapDrawableFactory
-import androidx.localbroadcastmanager.content.LocalBroadcastManager
 import androidx.media.app.NotificationCompat.MediaStyle
 import androidx.media.session.MediaButtonReceiver
 import androidx.media3.common.util.UnstableApi
@@ -139,8 +138,11 @@ class PlayerService : JobIntentService(), RadioPlayer.PlayerListener {
         if (action == PLAYER_SERVICE_META_UPDATE || action == PLAYER_SERVICE_STATE_CHANGE) {
             PlayerServiceUtil.updateCurrentStationUuid(currentStation?.StationUuid)
         }
-        val local = Intent().apply { this.action = action }
-        LocalBroadcastManager.getInstance(itsContext).sendBroadcast(local)
+        when (action) {
+            PLAYER_SERVICE_META_UPDATE -> PlayerEvents.notifyMetaUpdate()
+            PLAYER_SERVICE_STATE_CHANGE -> PlayerEvents.notifyStateChange()
+            PLAYER_SERVICE_TIMER_UPDATE -> PlayerEvents.notifyTimerUpdate()
+        }
     }
 
     private val itsBinder = object : IPlayerService.Stub() {
@@ -1059,11 +1061,7 @@ class PlayerService : JobIntentService(), RadioPlayer.PlayerListener {
         toneGeneratorStopRunnable = stopRunnable
         handler.postDelayed(stopRunnable, AUDIO_WARNING_DURATION.toLong())
 
-        val broadcast = Intent().apply {
-            action = PLAYER_SERVICE_METERED_CONNECTION
-            putExtra(PLAYER_SERVICE_METERED_CONNECTION_PLAYER_TYPE, playerType as Parcelable)
-        }
-        LocalBroadcastManager.getInstance(itsContext).sendBroadcast(broadcast)
+        PlayerEvents.notifyMeteredConnection(playerType)
 
         updateNotification(PlayState.Paused)
     }
@@ -1148,11 +1146,7 @@ class PlayerService : JobIntentService(), RadioPlayer.PlayerListener {
             updateNotification(status)
             RadioWidgetProvider.updateAllWidgets(itsContext)
 
-            val intent = Intent().apply {
-                action = PLAYER_SERVICE_STATE_CHANGE
-                putExtra(PLAYER_SERVICE_STATE_EXTRA_KEY, status as Parcelable)
-            }
-            LocalBroadcastManager.getInstance(itsContext).sendBroadcast(intent)
+            PlayerEvents.notifyStateChange()
         }
     }
 

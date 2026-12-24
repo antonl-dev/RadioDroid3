@@ -9,7 +9,6 @@ import android.os.RemoteException
 import android.util.Log
 import android.widget.ImageView
 import androidx.appcompat.content.res.AppCompatResources
-import androidx.localbroadcastmanager.content.LocalBroadcastManager
 import io.github.antonldev.radiodroid3.BuildConfig
 import io.github.antonldev.radiodroid3.IPlayerService
 import io.github.antonldev.radiodroid3.R
@@ -122,13 +121,7 @@ object PlayerServiceUtil {
                 }
                 itsPlayerService = IPlayerService.Stub.asInterface(binder)
                 _currentStationUuidFlow.value = getStationId()
-
-                mainContext?.let { ctx ->
-                    val local = Intent().apply {
-                        action = PlayerService.PLAYER_SERVICE_BOUND
-                    }
-                    LocalBroadcastManager.getInstance(ctx).sendBroadcast(local)
-                }
+                PlayerEvents.notifyServiceBound()
             }
 
             override fun onServiceDisconnected(className: ComponentName) {
