@@ -23,6 +23,7 @@ import androidx.compose.material3.Slider
 import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import java.util.Locale
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -107,7 +108,7 @@ internal fun EqualizerBottomSheet(
                 eqState.bands.forEach { band ->
                     val freqLabel = if (band.centerFreqHz >= 1000) {
                         val khz = band.centerFreqHz / 1000f
-                        if (khz == khz.toInt().toFloat()) "${khz.toInt()}k" else String.format("%.1fk", khz)
+                        if (khz == khz.toInt().toFloat()) "${khz.toInt()}k" else String.format(Locale.getDefault(), "%.1fk", khz)
                     } else {
                         "${band.centerFreqHz}"
                     }
@@ -118,7 +119,7 @@ internal fun EqualizerBottomSheet(
                         verticalArrangement = Arrangement.spacedBy(4.dp)
                     ) {
                         Text(
-                            text = String.format("%+.0fdB", dbValue),
+                            text = String.format(Locale.getDefault(), "%+.0fdB", dbValue),
                             style = MaterialTheme.typography.labelSmall,
                             color = MaterialTheme.colorScheme.onSurfaceVariant,
                             textAlign = TextAlign.Center,

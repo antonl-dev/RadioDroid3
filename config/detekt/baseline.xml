@@ -68,12 +68,12 @@
     <ID>FunctionNaming:FragmentCategories.kt$FragmentCategories$fun SetBaseSearchLink(searchStyle: StationsFilter.SearchStyle)</ID>
     <ID>FunctionNaming:FragmentCategories.kt$FragmentCategories$internal fun ClickOnItem(theData: DataCategory)</ID>
     <ID>FunctionNaming:FragmentHistory.kt$FragmentHistory$internal fun RefreshDownloadList()</ID>
+    <ID>FunctionNaming:FragmentHistory.kt$FragmentHistory$private fun DownloadFinished()</ID>
     <ID>FunctionNaming:FragmentHistory.kt$FragmentHistory$private fun SyncList(listNew: List&lt;DataRadioStation&gt;)</ID>
-    <ID>FunctionNaming:FragmentHistory.kt$FragmentHistory$protected fun DownloadFinished()</ID>
     <ID>FunctionNaming:FragmentServerInfo.kt$FragmentServerInfo$internal fun Download(forceUpdate: Boolean)</ID>
     <ID>FunctionNaming:FragmentStarred.kt$FragmentStarred$internal fun RefreshDownloadList()</ID>
+    <ID>FunctionNaming:FragmentStarred.kt$FragmentStarred$private fun DownloadFinished()</ID>
     <ID>FunctionNaming:FragmentStarred.kt$FragmentStarred$private fun SyncList(listNew: List&lt;DataRadioStation&gt;)</ID>
-    <ID>FunctionNaming:FragmentStarred.kt$FragmentStarred$protected fun DownloadFinished()</ID>
     <ID>FunctionNaming:IAdapterRefreshable.kt$IAdapterRefreshable$fun RefreshListGui()</ID>
     <ID>FunctionNaming:IFragmentRefreshable.kt$IFragmentRefreshable$fun Refresh()</ID>
     <ID>FunctionNaming:IFragmentSearchable.kt$IFragmentSearchable$fun Search(searchStyle: StationsFilter.SearchStyle, query: String?)</ID>
@@ -93,16 +93,6 @@
     <ID>FunctionOnlyReturningConstant:FragmentStarred.kt$FragmentStarred$fun getRecyclerView(): RecyclerView?</ID>
     <ID>FunctionOnlyReturningConstant:FragmentStations.kt$FragmentStations$fun getRecyclerView(): RecyclerView?</ID>
     <ID>FunctionParameterNaming:Utils.kt$Utils$request_id: Int</ID>
-    <ID>ImplicitDefaultLocale:EqualizerSheet.kt$String.format("%+.0fdB", dbValue)</ID>
-    <ID>ImplicitDefaultLocale:EqualizerSheet.kt$String.format("%.1fk", khz)</ID>
-    <ID>ImplicitDefaultLocale:MPDChangeVolumeTask.kt$MPDChangeVolumeTask$String.format("command_list_begin\nsetvol %d\nstatus\ncommand_list_end\n", newVolume)</ID>
-    <ID>ImplicitDefaultLocale:PlayerMediaSessionHelper.kt$PlayerMediaSessionHelper$String.format("Unknown play error: %d", lastErrorFromPlayer)</ID>
-    <ID>ImplicitDefaultLocale:PlayerService.kt$PlayerService$String.format("Unknown play error: %d", lastErrorFromPlayer)</ID>
-    <ID>ImplicitDefaultLocale:PlayerService.kt$PlayerService$String.format("pausing playback, reason %s", pauseReason.toString())</ID>
-    <ID>ImplicitDefaultLocale:RadioPlayer.kt$RadioPlayer$String.format("set state '%s'", state.name)</ID>
-    <ID>ImplicitDefaultLocale:RadioPlayer.kt$RadioPlayer.&lt;no name provided&gt;$String.format("buffered %d ms.", bufferTimeMs)</ID>
-    <ID>ImplicitDefaultLocale:RecordingsManager.kt$RecordingsManager$String.format("%s.%s", recordTitle, extension)</ID>
-    <ID>ImplicitDefaultLocale:StationActions.kt$StationActions$String.format("Alarm time picked %d:%d", hourOfDay, minute)</ID>
     <ID>LargeClass:ActivityMain.kt$ActivityMain : AppCompatActivityOnNavigationItemSelectedListenerOnItemSelectedListenerOnFileSelectedListenerOnTimeSetListenerSearchPreferenceResultListenerCastAwareActivity</ID>
     <ID>LargeClass:PlayerService.kt$PlayerService : JobIntentServicePlayerListener</ID>
     <ID>LongMethod:ActivityMain.kt$ActivityMain$override fun onCreate(savedInstanceState: Bundle?)</ID>
@@ -305,6 +295,7 @@
     <ID>MaxLineLength:ApplicationSelectorDialog.kt$ApplicationSelectorDialog$ExternalPlayerHelper.loadAppIcon(iv.context, app.packageName)</ID>
     <ID>MaxLineLength:ConnectivityChecker.kt$ConnectivityChecker.&lt;no name provided&gt;$onConnectivityChanged(connected, if (metered) ConnectionType.METERED else ConnectionType.NOT_METERED)</ID>
     <ID>MaxLineLength:DataRadioStation.kt$DataRadioStation.RadioIconTarget$val</ID>
+    <ID>MaxLineLength:EqualizerSheet.kt$if (khz == khz.toInt().toFloat()) "${khz.toInt()}k" else String.format(Locale.getDefault(), "%.1fk", khz)</ID>
     <ID>MaxLineLength:ExoPlayerWrapper.kt$ExoPlayerWrapper.&lt;no name provided&gt;$if</ID>
     <ID>MaxLineLength:FavouriteManager.kt$FavouriteManager.SetDynamicAppLauncherShortcuts$inner</ID>
     <ID>MaxLineLength:FragmentPlayerFull.kt$FragmentPlayerFull$requestPermissions(recordingsManager.getRequiredPermissions(), PERM_REQ_STORAGE_RECORD)</ID>
@@ -333,7 +324,6 @@
     <ID>MaxLineLength:IcyDataSourceTest.kt$IcyDataSourceTest$val buffer = "OFFSETaudio1audio2\u0001METADATAMETADATAaudio3audio4audio5\u0002METADATAMETADATAMETADATAMETADATAaudio6".toByteArray()</ID>
     <ID>MaxLineLength:IcyDataSourceTest.kt$IcyDataSourceTest.TestTransferListener$override fun onBytesTransferred(source: DataSource, dataSpec: DataSpec, isNetwork: Boolean, bytesTransferred: Int)</ID>
     <ID>MaxLineLength:LocalCountryHelper.kt$LocalCountryHelper$fun</ID>
-    <ID>MaxLineLength:MPDChangeVolumeTask.kt$MPDChangeVolumeTask$bufferedWriter.write(String.format("command_list_begin\nsetvol %d\nstatus\ncommand_list_end\n", newVolume))</ID>
     <ID>MaxLineLength:PlaybackHelper.kt$PlaybackHelper$if</ID>
     <ID>MaxLineLength:PlayerNotificationHelper.kt$PlayerNotificationHelper$val previousIntent = Intent(context, PlayerService::class.java).apply { action = PlayerService.ACTION_SKIP_TO_PREVIOUS }</ID>
     <ID>MaxLineLength:PlayerSelectorDialog.kt$tint = if (server.connected) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant</ID>
@@ -385,11 +375,6 @@
     <ID>PrintStackTrace:RadioDroidBrowserService.kt$RadioDroidBrowserService.&lt;no name provided&gt;$e</ID>
     <ID>PrintStackTrace:RecordingsManager.kt$RecordingsManager.RunningRecordableListener$e</ID>
     <ID>PrintStackTrace:StreamProxy.kt$StreamProxy$e</ID>
-    <ID>ProtectedMemberInFinalClass:DataRadioStation.kt$DataRadioStation$protected constructor(`in`: Parcel) { Name = `in`.readString() ?: "" StationUuid = `in`.readString() ?: "" ChangeUuid = `in`.readString() ?: "" StreamUrl = `in`.readString() ?: "" HomePageUrl = `in`.readString() ?: "" IconUrl = `in`.readString() ?: "" Country = `in`.readString() ?: "" CountryCode = `in`.readString() ?: "" State = `in`.readString() ?: "" TagsAll = `in`.readString() ?: "" Language = `in`.readString() ?: "" ClickCount = `in`.readInt() ClickTrend = `in`.readInt() Votes = `in`.readInt() Bitrate = `in`.readInt() Codec = `in`.readString() ?: "" Working = `in`.readByte().toInt() != 0 Hls = `in`.readByte().toInt() != 0 playableUrl = `in`.readString() StationId = `in`.readString() ?: "" }</ID>
-    <ID>ProtectedMemberInFinalClass:FragmentHistory.kt$FragmentHistory$protected fun DownloadFinished()</ID>
-    <ID>ProtectedMemberInFinalClass:FragmentStarred.kt$FragmentStarred$protected fun DownloadFinished()</ID>
-    <ID>ProtectedMemberInFinalClass:ShoutcastInfo.kt$ShoutcastInfo$protected constructor(`in`: Parcel) { metadataOffset = `in`.readInt() bitrate = `in`.readInt() audioInfo = `in`.readString() audioDesc = `in`.readString() audioGenre = `in`.readString() audioName = `in`.readString() audioHomePage = `in`.readString() serverName = `in`.readString() serverPublic = `in`.readByte().toInt() != 0 channels = `in`.readInt() sampleRate = `in`.readInt() }</ID>
-    <ID>ProtectedMemberInFinalClass:StreamLiveInfo.kt$StreamLiveInfo$protected constructor(`in`: Parcel) { title = `in`.readString() ?: "" artist = `in`.readString() ?: "" track = `in`.readString() ?: "" val map = HashMap&lt;String, String&gt;() `in`.readMap(map, String::class.java.classLoader) rawMetadata = map }</ID>
     <ID>ReturnCount:ActivityMain.kt$ActivityMain$@Suppress("GestureBackNavigation") override fun onKeyDown(keyCode: Int, event: KeyEvent): Boolean</ID>
     <ID>ReturnCount:ActivityMain.kt$ActivityMain$override fun onOptionsItemSelected(menuItem: MenuItem): Boolean</ID>
     <ID>ReturnCount:ActivityMain.kt$ActivityMain$private fun setupStartUpFragment()</ID>
@@ -474,11 +459,6 @@
     <ID>TooManyFunctions:StationSaveManager.kt$StationSaveManager</ID>
     <ID>TooManyFunctions:StreamProxy.kt$StreamProxy : Recordable</ID>
     <ID>TooManyFunctions:Utils.kt$Utils</ID>
-    <ID>UnusedParameter:RadioDroidBrowser.kt$RadioDroidBrowser$clientPackageName: String</ID>
-    <ID>UnusedParameter:RadioDroidBrowser.kt$RadioDroidBrowser$clientUid: Int</ID>
-    <ID>UnusedParameter:RadioDroidBrowser.kt$RadioDroidBrowser$rootHints: Bundle?</ID>
-    <ID>UnusedPrivateProperty:MPDChangeVolumeTask.kt$MPDChangeVolumeTask$server: MPDServerData?</ID>
-    <ID>UseCheckOrError:StationDirectorySyncManager.kt$StationDirectorySyncManager$throw IllegalStateException("Directory sync HTTP ${response.code} at offset=$offset")</ID>
     <ID>VariableNaming:DataRadioStation.kt$DataRadioStation$@Deprecated("Use StationUuid instead") @JvmField var StationId: String = ""</ID>
     <ID>VariableNaming:DataRadioStation.kt$DataRadioStation$@JvmField var Bitrate: Int = 0</ID>
     <ID>VariableNaming:DataRadioStation.kt$DataRadioStation$@JvmField var ChangeUuid: String = ""</ID>
@@ -505,6 +485,5 @@
     <ID>VariableNaming:DataRecording.kt$DataRecording$@JvmField var Name: String = ""</ID>
     <ID>VariableNaming:DataRecording.kt$DataRecording$@JvmField var Time: Date? = null</ID>
     <ID>VariableNaming:StationSaveManager.kt$StationSaveManager$protected val M3U_PREFIX = "#RADIOBROWSERUUID:"</ID>
-    <ID>WildcardImport:TvChannelManager.kt$import androidx.tvprovider.media.tv.*</ID>
   </CurrentIssues>
 </SmellBaseline>

@@ -102,7 +102,7 @@ class RecordingsManager(private val context: Context) {
             val extension = recordable.getExtension().orEmpty()
             val recordTitle = Utils.formatStringWithNamedArgs(fileNameFormat, formattingArgs)
             info.title = recordTitle
-            info.fileName = String.format("%s.%s", recordTitle, extension)
+            info.fileName = "$recordTitle.$extension"
 
             // TODO: check available disk space here
             val outputStream: OutputStream?

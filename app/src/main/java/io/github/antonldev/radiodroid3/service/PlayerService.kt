@@ -669,7 +669,7 @@ class PlayerService : JobIntentService(), RadioPlayer.PlayerListener {
 
     fun pause(pauseReason: PauseReason) {
         if (BuildConfig.DEBUG) {
-            Log.d(TAG, String.format("pausing playback, reason %s", pauseReason.toString()))
+            Log.d(TAG, "pausing playback, reason $pauseReason")
         }
 
         this.pauseReason = pauseReason
@@ -894,7 +894,7 @@ class PlayerService : JobIntentService(), RadioPlayer.PlayerListener {
             try {
                 theMessage = itsContext.resources.getString(lastErrorFromPlayer)
             } catch (ex: Resources.NotFoundException) {
-                Log.e(TAG, String.format("Unknown play error: %d", lastErrorFromPlayer), ex)
+                Log.e(TAG, "Unknown play error: $lastErrorFromPlayer", ex)
             }
         }
 

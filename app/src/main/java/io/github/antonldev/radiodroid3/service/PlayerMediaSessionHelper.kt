@@ -77,7 +77,7 @@ internal object PlayerMediaSessionHelper {
                 try {
                     error = context.resources.getString(lastErrorFromPlayer)
                 } catch (ex: Resources.NotFoundException) {
-                    Log.e(TAG, String.format("Unknown play error: %d", lastErrorFromPlayer), ex)
+                    Log.e(TAG, "Unknown play error: $lastErrorFromPlayer", ex)
                 }
             }
             playbackStateBuilder.setErrorMessage(PlaybackStateCompat.ERROR_CODE_ACTION_ABORTED, error)

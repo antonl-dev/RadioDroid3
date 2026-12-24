@@ -45,7 +45,7 @@ class RadioPlayer(private val mainContext: Context) :
         override fun run() {
             val bufferTimeMs = currentPlayer.getBufferedMs()
             playerListener?.onBufferedTimeUpdate(bufferTimeMs)
-            if (BuildConfig.DEBUG) Log.d(TAG, String.format("buffered %d ms.", bufferTimeMs))
+            if (BuildConfig.DEBUG) Log.d(TAG, "buffered $bufferTimeMs ms.")
             playerThreadHandler.postDelayed(this, 2000)
         }
     }
@@ -209,7 +209,7 @@ class RadioPlayer(private val mainContext: Context) :
     fun getPlayState(): PlayState = playState
 
     private fun setState(state: PlayState, audioSessionId: Int) {
-        if (BuildConfig.DEBUG) Log.d(TAG, String.format("set state '%s'", state.name))
+        if (BuildConfig.DEBUG) Log.d(TAG, "set state '${state.name}'")
 
         if (playState == state) {
             return

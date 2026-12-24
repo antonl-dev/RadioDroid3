@@ -37,7 +37,7 @@ object StationActions {
 
         val newFragment = TimePickerFragment()
         newFragment.setCallback { _, hourOfDay, minute ->
-            Log.i(TAG, String.format("Alarm time picked %d:%d", hourOfDay, minute))
+            Log.i(TAG, "Alarm time picked $hourOfDay:$minute")
             radioDroidApp.alarmManager.add(station, hourOfDay, minute)
         }
         newFragment.show(activity.supportFragmentManager, "timePicker")
