@@ -328,6 +328,12 @@ class FragmentSettings : PreferenceFragmentCompat(),
                         countryPref.value = LocalCountryHelper.VALUE_AUTO
                     }
                 }
+                val shimmerPref = findPreference<androidx.preference.CheckBoxPreference>(DevicePerformance.PREF_SHIMMER_ENABLED)
+                val fadePref = findPreference<androidx.preference.CheckBoxPreference>(DevicePerformance.PREF_FADE_ENABLED)
+                context?.let { ctx ->
+                    shimmerPref?.isChecked = DevicePerformance.isShimmerEnabled(ctx)
+                    fadePref?.isChecked = DevicePerformance.isFadeEnabled(ctx)
+                }
                 findPreference<ListPreference>(DevicePerformance.PREF_VISUAL_QUALITY)?.let { qualityPref ->
                     val ctx = context ?: return@let
                     val autoLabel = if (DevicePerformance.isHardwareLowMemory(ctx)) {
@@ -346,7 +352,11 @@ class FragmentSettings : PreferenceFragmentCompat(),
                     }
                     qualityPref.summary = DevicePerformance.describeMode(ctx, qualityPref.value)
                     qualityPref.setOnPreferenceChangeListener { pref, newValue ->
-                        pref.summary = DevicePerformance.describeMode(ctx, newValue as? String)
+                        val mode = newValue as? String
+                        pref.summary = DevicePerformance.describeMode(ctx, mode)
+                        DevicePerformance.applyQualityPreset(ctx, mode)
+                        shimmerPref?.isChecked = DevicePerformance.isShimmerEnabled(ctx)
+                        fadePref?.isChecked = DevicePerformance.isFadeEnabled(ctx)
                         true
                     }
                 }

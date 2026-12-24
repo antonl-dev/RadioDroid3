@@ -321,8 +321,9 @@ private fun MiniPlayerBar(
     onDeleteHistory: () -> Unit
 ) {
     val context = LocalContext.current
-    val isLowMemory = remember(context) { DevicePerformance.isLowMemoryDevice(context) }
-    val shimmerBrush = if (!isLowMemory && isBuffering) {
+    val shimmerEnabled = remember(context) { DevicePerformance.isShimmerEnabled(context) }
+    val fadeEnabled = remember(context) { DevicePerformance.isFadeEnabled(context) }
+    val shimmerBrush = if (shimmerEnabled && isBuffering) {
         rememberShimmerBrush(
             baseColor = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.08f),
             highlightColor = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.22f)
@@ -381,7 +382,7 @@ private fun MiniPlayerBar(
                         }
                         Crossfade(
                             targetState = subtitleTarget,
-                            animationSpec = tween(durationMillis = 220),
+                            animationSpec = tween(durationMillis = if (fadeEnabled) 220 else 1),
                             label = "miniSubtitleFade"
                         ) { target ->
                             when {

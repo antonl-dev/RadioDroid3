@@ -214,10 +214,13 @@ internal fun StationsScreen(
                         )
                     },
                     trailingIcon = {
+                        val ctx = LocalContext.current
+                        val fadeEnabled = remember(ctx) { DevicePerformance.isFadeEnabled(ctx) }
+                        val fadeMs = if (fadeEnabled) 150 else 1
                         AnimatedVisibility(
                             visible = searchQuery.isNotEmpty(),
-                            enter = fadeIn(tween(150)) + scaleIn(tween(150), initialScale = 0.8f),
-                            exit = fadeOut(tween(150)) + scaleOut(tween(150), targetScale = 0.8f)
+                            enter = fadeIn(tween(fadeMs)) + scaleIn(tween(fadeMs), initialScale = 0.8f),
+                            exit = fadeOut(tween(fadeMs)) + scaleOut(tween(fadeMs), targetScale = 0.8f)
                         ) {
                             IconButton(onClick = {
                                 searchEditNonce++
@@ -247,6 +250,7 @@ internal fun StationsScreen(
 
             val ctx = LocalContext.current
             val isLowMemory = remember(ctx) { DevicePerformance.isLowMemoryDevice(ctx) }
+            val fadeEnabled = remember(ctx) { DevicePerformance.isFadeEnabled(ctx) }
             val contentState = when {
                 hasError && stations.isEmpty() -> StationsContentState.ERROR
                 filteredStations.isEmpty() && hasActiveFilters -> StationsContentState.NO_MATCH_FILTERS
@@ -263,7 +267,7 @@ internal fun StationsScreen(
             ) {
                 Crossfade(
                     targetState = contentState,
-                    animationSpec = tween(durationMillis = 220),
+                    animationSpec = tween(durationMillis = if (fadeEnabled) 220 else 1),
                     label = "stationsContentFade"
                 ) { state ->
                     when (state) {

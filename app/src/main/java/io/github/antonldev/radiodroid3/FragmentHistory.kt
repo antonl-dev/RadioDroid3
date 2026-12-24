@@ -261,6 +261,7 @@ private fun HistoryScreen(
 
                 val ctx = LocalContext.current
                 val isLowMemory = remember(ctx) { DevicePerformance.isLowMemoryDevice(ctx) }
+                val fadeEnabled = remember(ctx) { DevicePerformance.isFadeEnabled(ctx) }
                 val historyState = when {
                     stations.isEmpty() -> 0
                     filteredStations.isEmpty() -> 1
@@ -273,7 +274,7 @@ private fun HistoryScreen(
                 ) {
                     Crossfade(
                         targetState = historyState,
-                        animationSpec = tween(durationMillis = 200),
+                        animationSpec = tween(durationMillis = if (fadeEnabled) 200 else 1),
                         label = "historyContentFade"
                     ) { state ->
                         when (state) {

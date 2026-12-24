@@ -287,6 +287,7 @@ private fun StarredScreen(
 
                 val ctx = LocalContext.current
                 val isLowMemory = remember(ctx) { DevicePerformance.isLowMemoryDevice(ctx) }
+                val fadeEnabled = remember(ctx) { DevicePerformance.isFadeEnabled(ctx) }
                 val starredState = when {
                     stations.isEmpty() -> 0
                     filteredStations.isEmpty() -> 1
@@ -300,7 +301,7 @@ private fun StarredScreen(
                 ) {
                     Crossfade(
                         targetState = starredState,
-                        animationSpec = tween(durationMillis = 200),
+                        animationSpec = tween(durationMillis = if (fadeEnabled) 200 else 1),
                         label = "starredContentFade"
                     ) { state ->
                         when (state) {

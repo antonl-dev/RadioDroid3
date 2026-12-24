@@ -65,6 +65,17 @@
             android:defaultValue="auto"
             android:key="visual_quality_mode"
             android:title="Visual quality" />
+        <CheckBoxPreference
+            android:key="ui_shimmer_enabled"
+            android:summaryOff="Show static placeholder while loading"
+            android:summaryOn="Show animated shimmer while loading"
+            android:title="Shimmer placeholders" />
+        <CheckBoxPreference
+            android:defaultValue="true"
+            android:key="ui_fade_enabled"
+            android:summaryOff="Show content immediately without fade"
+            android:summaryOn="Fade in newly loaded icons and screens"
+            android:title="Fade-in animations" />
 
     </PreferenceScreen>
 

@@ -86,7 +86,8 @@ fun StationArtworkBox(
 ) {
     val context = LocalContext.current
     val appContext = context.applicationContext
-    val isLowMemory = remember(appContext) { DevicePerformance.isLowMemoryDevice(appContext) }
+    val shimmerEnabled = remember(appContext) { DevicePerformance.isShimmerEnabled(appContext) }
+    val fadeEnabled = remember(appContext) { DevicePerformance.isFadeEnabled(appContext) }
     val cleanUrl = url?.takeIf { it.isNotBlank() }
 
     if (cleanUrl == null) {
@@ -130,12 +131,12 @@ fun StationArtworkBox(
     val imageAlpha by animateFloatAsState(
         targetValue = if (isLoading) 0f else 1f,
         animationSpec = tween(
-            durationMillis = if (wasInitiallyCached) 0 else 200
+            durationMillis = if (!fadeEnabled || wasInitiallyCached) 0 else 200
         ),
         label = "artworkFade"
     )
 
-    val shimmerBrush = if (!isLowMemory && (isLoading || imageAlpha < 0.99f)) {
+    val shimmerBrush = if (shimmerEnabled && (isLoading || imageAlpha < 0.99f)) {
         rememberShimmerBrush(
             baseColor = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.08f),
             highlightColor = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.22f)
@@ -183,8 +184,8 @@ fun StationRowSkeletonList(
     modifier: Modifier = Modifier
 ) {
     val context = LocalContext.current
-    val isLowMemory = remember(context) { DevicePerformance.isLowMemoryDevice(context) }
-    val shimmerBrush = if (!isLowMemory) {
+    val shimmerEnabled = remember(context) { DevicePerformance.isShimmerEnabled(context) }
+    val shimmerBrush = if (shimmerEnabled) {
         rememberShimmerBrush(
             baseColor = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.08f),
             highlightColor = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.20f)

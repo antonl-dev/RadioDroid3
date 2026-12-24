@@ -130,8 +130,9 @@ internal fun FullPlayerScreen(
     onTagClick: (String) -> Unit = {}
 ) {
     val context = LocalContext.current
-    val isLowMemory = remember(context) { DevicePerformance.isLowMemoryDevice(context) }
-    val shimmerBrush = if (!isLowMemory && state.isBuffering) {
+    val shimmerEnabled = remember(context) { DevicePerformance.isShimmerEnabled(context) }
+    val fadeEnabled = remember(context) { DevicePerformance.isFadeEnabled(context) }
+    val shimmerBrush = if (shimmerEnabled && state.isBuffering) {
         rememberShimmerBrush(
             baseColor = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.08f),
             highlightColor = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.22f)
@@ -168,8 +169,8 @@ internal fun FullPlayerScreen(
             )
             AnimatedVisibility(
                 visible = shimmerBrush != null,
-                enter = fadeIn(tween(durationMillis = if (isLowMemory) 1 else 180)),
-                exit = fadeOut(tween(durationMillis = if (isLowMemory) 1 else 220))
+                enter = fadeIn(tween(durationMillis = if (fadeEnabled) 180 else 1)),
+                exit = fadeOut(tween(durationMillis = if (fadeEnabled) 220 else 1))
             ) {
                 if (shimmerBrush != null) {
                     Box(
