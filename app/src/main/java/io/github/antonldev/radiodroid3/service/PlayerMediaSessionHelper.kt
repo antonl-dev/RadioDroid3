@@ -24,7 +24,8 @@ internal object PlayerMediaSessionHelper {
         state: Int,
         player: RadioPlayer?,
         pauseReason: PauseReason,
-        lastErrorFromPlayer: Int
+        lastErrorFromPlayer: Int,
+        playRequestError: Int = -1
     ): PlaybackStateCompat {
         var actions = PlaybackStateCompat.ACTION_SKIP_TO_NEXT or
             PlaybackStateCompat.ACTION_SKIP_TO_PREVIOUS or
@@ -81,6 +82,12 @@ internal object PlayerMediaSessionHelper {
                 }
             }
             playbackStateBuilder.setErrorMessage(PlaybackStateCompat.ERROR_CODE_ACTION_ABORTED, error)
+        } else if (playRequestError != -1) {
+            // Non-fatal: the current state is kept and media controllers show the reason.
+            playbackStateBuilder.setErrorMessage(
+                PlaybackStateCompat.ERROR_CODE_ACTION_ABORTED,
+                context.resources.getString(playRequestError)
+            )
         }
 
         playbackStateBuilder.setState(state, PlaybackStateCompat.PLAYBACK_POSITION_UNKNOWN, 1.0f)

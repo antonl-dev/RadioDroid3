@@ -48,6 +48,7 @@
     <string name="action_lyrics">Lyrics</string>
     <string name="action_copy_info">Copy Info</string>
     <string name="error_station_load">Could not connect to station</string>
+    <string name="error_station_not_found">Station not found</string>
     <string name="error_list_update">Could not connect to radio browser server</string>
 
     <string name="share_action">Share station link with..</string>
