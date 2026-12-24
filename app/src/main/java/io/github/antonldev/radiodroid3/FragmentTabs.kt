@@ -91,13 +91,7 @@ class FragmentTabs : Fragment(), IFragmentRefreshable, IFragmentSearchable {
                 tabLayout.isInlineLabel = true
                 tabLayout.tabIconTint = null
                 tabLayout.setupWithViewPager(pager)
-                val countryCode = getCountryCode()
-                if (localAdapterIndex >= 0 && countryCode != null) {
-                    val flag = CountryFlagsLoader.instance.getFlag(ctx, countryCode)
-                    if (flag != null) {
-                        tabLayout.getTabAt(localAdapterIndex)?.icon = flag
-                    }
-                }
+                updateLocalTabFlag(tabLayout, ctx)
                 val targetTab = searchViewModel.selectedTabIndex
                 val count = pager.adapter?.count ?: 0
                 if (queuedQuery == null && targetTab in 0 until count) {
@@ -110,9 +104,20 @@ class FragmentTabs : Fragment(), IFragmentRefreshable, IFragmentSearchable {
         return x
     }
 
+    private fun updateLocalTabFlag(tabLayout: TabLayout, ctx: Context) {
+        if (localAdapterIndex < 0) return
+        val showFlag = PreferenceManager.getDefaultSharedPreferences(ctx)
+            .getBoolean("show_local_country_flag", true)
+        val countryCode = if (showFlag) getCountryCode() else null
+        val flag = if (countryCode != null) CountryFlagsLoader.instance.getFlag(ctx, countryCode) else null
+        tabLayout.getTabAt(localAdapterIndex)?.icon = flag
+    }
+
     override fun onResume() {
         super.onResume()
-        requireActivity().findViewById<TabLayout>(R.id.tabs).visibility = View.VISIBLE
+        val tabLayout = requireActivity().findViewById<TabLayout>(R.id.tabs)
+        tabLayout.visibility = View.VISIBLE
+        context?.let { updateLocalTabFlag(tabLayout, it) }
     }
 
     override fun onPause() {

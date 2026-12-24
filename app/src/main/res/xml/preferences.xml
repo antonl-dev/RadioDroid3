@@ -50,6 +50,12 @@
             android:key="local_country_code"
             android:summary="%s"
             android:title="Local stations country" />
+        <CheckBoxPreference
+            android:defaultValue="true"
+            android:key="show_local_country_flag"
+            android:summaryOff="Show only text on the Local stations tab"
+            android:summaryOn="Show your country flag on the Local stations tab"
+            android:title="Show country flag on Local tab" />
         <Preference
             android:key="customize_stations_tabs"
             android:title="Customize Stations tabs"
