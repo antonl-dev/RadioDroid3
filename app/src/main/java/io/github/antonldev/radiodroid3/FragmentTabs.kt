@@ -39,6 +39,7 @@ class FragmentTabs : Fragment(), IFragmentRefreshable, IFragmentSearchable {
 
     private val fragments = arrayOfNulls<Fragment>(9)
     private var activeFragments: List<Fragment> = emptyList()
+    private var localAdapterIndex: Int = -1
     private var searchAdapterIndex: Int = -1
     private val addresses = arrayOf(
         itsAdressWWWLocal,
@@ -85,8 +86,18 @@ class FragmentTabs : Fragment(), IFragmentRefreshable, IFragmentSearchable {
          * Maybe a Support Library Bug .
          */
         tabLayout.post {
-            if (context != null) {
+            val ctx = context
+            if (ctx != null) {
+                tabLayout.isInlineLabel = true
+                tabLayout.tabIconTint = null
                 tabLayout.setupWithViewPager(pager)
+                val countryCode = getCountryCode()
+                if (localAdapterIndex >= 0 && countryCode != null) {
+                    val flag = CountryFlagsLoader.instance.getFlag(ctx, countryCode)
+                    if (flag != null) {
+                        tabLayout.getTabAt(localAdapterIndex)?.icon = flag
+                    }
+                }
                 val targetTab = searchViewModel.selectedTabIndex
                 val count = pager.adapter?.count ?: 0
                 if (queuedQuery == null && targetTab in 0 until count) {
@@ -200,6 +211,7 @@ class FragmentTabs : Fragment(), IFragmentRefreshable, IFragmentSearchable {
             orderedFragments.add(fragment)
         }
         activeFragments = orderedFragments
+        localAdapterIndex = enabledTabs.indexOf(StationsTab.LOCAL)
         searchAdapterIndex = enabledTabs.indexOf(StationsTab.SEARCH)
 
         pager.adapter = adapter
