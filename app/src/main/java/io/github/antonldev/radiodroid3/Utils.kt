@@ -56,16 +56,10 @@ import java.net.InetSocketAddress
 import java.net.Proxy
 import java.nio.charset.StandardCharsets
 import java.security.KeyStore
-import java.security.SecureRandom
-import java.security.cert.X509Certificate
 import java.util.Date
 import java.util.Locale
 import java.util.regex.Pattern
-import javax.net.ssl.HostnameVerifier
 import javax.net.ssl.SSLContext
-import javax.net.ssl.SSLSession
-import javax.net.ssl.SSLSocketFactory
-import javax.net.ssl.TrustManager
 import javax.net.ssl.TrustManagerFactory
 import javax.net.ssl.X509TrustManager
 
@@ -576,12 +570,15 @@ object Utils {
             val login = proxySettings.login ?: ""
             val password = proxySettings.password ?: ""
             val proxyAuthenticator = Authenticator { _, response ->
+                if (response.request.header("Proxy-Authorization") != null) {
+                    return@Authenticator null
+                }
                 val credential = Credentials.basic(login, password)
                 response.request.newBuilder()
                     .header("Proxy-Authorization", credential)
                     .build()
             }
-            builder.authenticator(proxyAuthenticator)
+            builder.proxyAuthenticator(proxyAuthenticator)
         }
 
         return true
@@ -648,32 +645,6 @@ object Utils {
             }
         }
 
-        if (Build.VERSION.SDK_INT < 27) {
-            try {
-                Log.i("OkHttpSSLCompat", "Configuring lenient SSL for API < 27")
-                configureLenientSSL(client)
-            } catch (exc: Exception) {
-                Log.e("OkHttpSSLCompat", "Error while configuring lenient SSL", exc)
-            }
-        }
-
         return client
-    }
-
-    private fun configureLenientSSL(client: OkHttpClient.Builder) {
-        val trustAllCerts = arrayOf<TrustManager>(
-            object : X509TrustManager {
-                override fun checkClientTrusted(chain: Array<out X509Certificate>?, authType: String?) {}
-                override fun checkServerTrusted(chain: Array<out X509Certificate>?, authType: String?) {}
-                override fun getAcceptedIssuers(): Array<X509Certificate> = arrayOf()
-            }
-        )
-
-        val sslContext = SSLContext.getInstance("SSL")
-        sslContext.init(null, trustAllCerts, SecureRandom())
-        val sslSocketFactory = sslContext.socketFactory
-
-        client.sslSocketFactory(sslSocketFactory, trustAllCerts[0] as X509TrustManager)
-        client.hostnameVerifier { _, _ -> true }
     }
 }
