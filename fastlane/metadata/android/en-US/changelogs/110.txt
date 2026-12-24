@@ -1,0 +1,3 @@
+- Station Cards: 2-line wrapping for long names (#4) and long-press / menu expandable station details without playing (#5)
+- Performance & Visual Quality: cached Compose artwork for smooth low-RAM scrolling, Auto/Smooth/Full visual quality with Shimmer and Fade-in toggles, and IME relayout fix
+- Security & Architecture: enforced TLS verification, proxy auth, ICY metadata bounds check, non-exported receivers (#2), Last.fm HTTPS, and ViewPager2 + StateFlow migrations
