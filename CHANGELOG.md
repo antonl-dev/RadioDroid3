@@ -10,6 +10,10 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 - Playback no longer stays stuck on "buffering" after an unrecoverable player error (for example an audio decoder failure, or a stream that keeps failing after the retry timeout); it now stops and shows "Unable to play stream", including in Android Auto
 - Android Auto: stations that are only in Favourites now play when picked in the car; previously only stations also present in History started, because the station cache only kept the last tab Android Auto loaded
 - Android Auto: a station that cannot be started (removed from Favourites, no stream URL, or no voice search match) now shows "Station not found" or "Could not connect to station" in the car instead of the generic "can't load your selection"; a station already playing keeps playing
+- Android Auto: the History tab has a history icon instead of the Favourites star
+- Android Auto: station lists show the country and first tags under each name
+- Now playing (Android Auto, lock screen) no longer repeats the station name as title and subtitle when the stream sends no track title
+- French translation of the "Rewind 15 seconds" and "Go to live" actions
 
 ## Development snapshot [0.86.905-morckx] - 2026-09-06
 

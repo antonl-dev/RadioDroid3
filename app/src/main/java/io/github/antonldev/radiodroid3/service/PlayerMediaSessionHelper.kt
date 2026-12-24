@@ -112,11 +112,11 @@ internal object PlayerMediaSessionHelper {
             builder.putString(MediaMetadataCompat.METADATA_KEY_DISPLAY_TITLE, liveInfo.track)
             builder.putString(MediaMetadataCompat.METADATA_KEY_DISPLAY_SUBTITLE, liveInfo.artist)
         } else {
-            val titleText = liveInfo.title.takeIf { it.isNotBlank() } ?: station.Name
-            builder.putString(MediaMetadataCompat.METADATA_KEY_TITLE, titleText)
-            builder.putString(MediaMetadataCompat.METADATA_KEY_ARTIST, station.Name)
-            builder.putString(MediaMetadataCompat.METADATA_KEY_DISPLAY_TITLE, titleText)
-            builder.putString(MediaMetadataCompat.METADATA_KEY_DISPLAY_SUBTITLE, station.Name)
+            val text = StationDisplayText.nowPlaying(station, liveInfo.title)
+            builder.putString(MediaMetadataCompat.METADATA_KEY_TITLE, text.title)
+            builder.putString(MediaMetadataCompat.METADATA_KEY_ARTIST, text.subtitle)
+            builder.putString(MediaMetadataCompat.METADATA_KEY_DISPLAY_TITLE, text.title)
+            builder.putString(MediaMetadataCompat.METADATA_KEY_DISPLAY_SUBTITLE, text.subtitle)
         }
         return builder.build()
     }

@@ -299,6 +299,8 @@
 
     <string name="description_btn_skip_to_next">Passer au suivant</string>
     <string name="description_btn_skip_to_previous">Passer au précédent</string>
+    <string name="description_btn_rewind">Reculer de 15 secondes</string>
+    <string name="description_btn_go_live">Revenir au direct</string>
 
     <string name="description_btn_setup_alarm">Régler l\'alarme</string>
 
