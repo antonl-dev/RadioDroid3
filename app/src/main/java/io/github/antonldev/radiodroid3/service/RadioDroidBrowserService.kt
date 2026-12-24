@@ -67,6 +67,14 @@ class RadioDroidBrowserService : MediaBrowserServiceCompat() {
                 handlePlayStationById(stationId)
             }
         }
+
+        val app = application as RadioDroidApp
+        serviceScope.launch {
+            RadioDroidBrowser.browseTreeChanges(
+                app.favouriteManager.stationsFlow,
+                app.historyManager.stationsFlow
+            ).collect { parentId -> notifyChildrenChanged(parentId) }
+        }
     }
 
     override fun onDestroy() {
