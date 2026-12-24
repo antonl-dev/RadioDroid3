@@ -12,6 +12,10 @@ internal sealed class StationGroupClickAction {
 
 internal object StationPlaybackHelper {
     const val PREF_DATA_SAVER_WARN_HIGH_BITRATE = "data_saver_warn_high_bitrate"
+    private const val DEFAULT_MAX_BITRATE_KBPS = 128
+    private const val SECONDS_PER_HOUR = 3600
+    private const val BITS_PER_BYTE = 8
+    private const val KILOBITS_PER_MEGABIT = 1024
 
     fun resolveGroupClick(
         context: Context,
@@ -27,7 +31,8 @@ internal object StationPlaybackHelper {
             return StationGroupClickAction.Play(group.primary, pos)
         }
 
-        val maxBitrate = prefs.getString("data_saver_max_bitrate", "128")?.toIntOrNull() ?: 128
+        val maxBitrate = prefs.getString("data_saver_max_bitrate", DEFAULT_MAX_BITRATE_KBPS.toString())
+            ?.toIntOrNull() ?: DEFAULT_MAX_BITRATE_KBPS
         if (group.primary.Bitrate in 1..maxBitrate) {
             return StationGroupClickAction.Play(group.primary, pos)
         }
@@ -43,7 +48,7 @@ internal object StationPlaybackHelper {
         } else if (group.primary.Bitrate > maxBitrate &&
             prefs.getBoolean(PREF_DATA_SAVER_WARN_HIGH_BITRATE, true)
         ) {
-            val mbPerHour = (group.primary.Bitrate * 3600) / 8 / 1024
+            val mbPerHour = (group.primary.Bitrate * SECONDS_PER_HOUR) / BITS_PER_BYTE / KILOBITS_PER_MEGABIT
             StationGroupClickAction.PromptHighBitrate(
                 FragmentStations.HighBitratePrompt(group.primary, pos, mbPerHour)
             )

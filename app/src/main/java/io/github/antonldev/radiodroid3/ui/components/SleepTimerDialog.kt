@@ -40,6 +40,11 @@ import io.github.antonldev.radiodroid3.R
 import io.github.antonldev.radiodroid3.ui.theme.RadioDroidTheme
 import kotlin.math.roundToInt
 
+private const val MAX_SLEEP_MINUTES = 120
+private const val SECONDS_PER_MINUTE = 60L
+private const val ONE_SECOND_MS = 1000L
+private val SLEEP_PRESET_MINUTES = listOf(15, 30, 45, 60, 90)
+
 @OptIn(ExperimentalLayoutApi::class)
 fun showMaterialSleepTimerDialog(
     context: Context,
@@ -55,15 +60,15 @@ fun showMaterialSleepTimerDialog(
         setViewCompositionStrategy(ViewCompositionStrategy.DisposeOnDetachedFromWindow)
         setContent {
             RadioDroidTheme {
-                var minutes by remember { mutableFloatStateOf(initialMinutes.coerceIn(1, 120).toFloat()) }
+                var minutes by remember { mutableFloatStateOf(initialMinutes.coerceIn(1, MAX_SLEEP_MINUTES).toFloat()) }
                 var remainingSeconds by remember { mutableLongStateOf(activeSeconds.coerceAtLeast(0L)) }
-                val presets = remember { listOf(15, 30, 45, 60, 90) }
+                val presets = remember { SLEEP_PRESET_MINUTES }
                 val rounded = minutes.roundToInt()
 
                 LaunchedEffect(activeSeconds) {
                     remainingSeconds = activeSeconds.coerceAtLeast(0L)
                     while (remainingSeconds > 0L) {
-                        delay(1000L)
+                        delay(ONE_SECOND_MS)
                         remainingSeconds = (remainingSeconds - 1L).coerceAtLeast(0L)
                     }
                 }
@@ -85,8 +90,8 @@ fun showMaterialSleepTimerDialog(
                                     Text(
                                         text = stringResource(
                                             R.string.sleep_timer,
-                                            (remainingSeconds / 60L).toInt(),
-                                            (remainingSeconds % 60L).toInt()
+                                            (remainingSeconds / SECONDS_PER_MINUTE).toInt(),
+                                            (remainingSeconds % SECONDS_PER_MINUTE).toInt()
                                         ),
                                         style = MaterialTheme.typography.labelLarge,
                                         color = MaterialTheme.colorScheme.onSecondaryContainer,

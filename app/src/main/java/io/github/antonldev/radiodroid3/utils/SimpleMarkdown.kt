@@ -13,6 +13,18 @@ import android.text.style.URLSpan
  */
 object SimpleMarkdown {
 
+    private const val HEADING_SCALE_LARGE = 1.15f
+    private const val HEADING_SCALE_SMALL = 1.05f
+    private const val GROUP_LINK_TEXT = 1
+    private const val GROUP_LINK_URL = 2
+    private const val GROUP_CODE = 3
+    private const val GROUP_BOLD_ITALIC_STAR = 4
+    private const val GROUP_BOLD_ITALIC_UNDER = 5
+    private const val GROUP_BOLD_STAR = 6
+    private const val GROUP_BOLD_UNDER = 7
+    private const val GROUP_ITALIC_STAR = 8
+    private const val GROUP_ITALIC_UNDER = 9
+
     internal enum class SpanKind {
         BOLD,
         ITALIC,
@@ -75,7 +87,7 @@ object SimpleMarkdown {
         val end = builder.length
         if (end <= start) return
         builder.setSpan(StyleSpan(Typeface.BOLD), start, end, Spanned.SPAN_EXCLUSIVE_EXCLUSIVE)
-        val scale = if (heading.level <= 2) 1.15f else 1.05f
+        val scale = if (heading.level <= 2) HEADING_SCALE_LARGE else HEADING_SCALE_SMALL
         builder.setSpan(RelativeSizeSpan(scale), start, end, Spanned.SPAN_EXCLUSIVE_EXCLUSIVE)
     }
 
@@ -123,14 +135,14 @@ object SimpleMarkdown {
             }
             val g = match.groupValues
             val token = when {
-                g[1].isNotEmpty() -> InlineToken(g[1], SpanKind.LINK, g[2])
-                g[3].isNotEmpty() -> InlineToken(g[3], SpanKind.CODE)
-                g[4].isNotEmpty() -> InlineToken(g[4], SpanKind.BOLD_ITALIC)
-                g[5].isNotEmpty() -> InlineToken(g[5], SpanKind.BOLD_ITALIC)
-                g[6].isNotEmpty() -> InlineToken(g[6], SpanKind.BOLD)
-                g[7].isNotEmpty() -> InlineToken(g[7], SpanKind.BOLD)
-                g[8].isNotEmpty() -> InlineToken(g[8], SpanKind.ITALIC)
-                g[9].isNotEmpty() -> InlineToken(g[9], SpanKind.ITALIC)
+                g[GROUP_LINK_TEXT].isNotEmpty() -> InlineToken(g[GROUP_LINK_TEXT], SpanKind.LINK, g[GROUP_LINK_URL])
+                g[GROUP_CODE].isNotEmpty() -> InlineToken(g[GROUP_CODE], SpanKind.CODE)
+                g[GROUP_BOLD_ITALIC_STAR].isNotEmpty() -> InlineToken(g[GROUP_BOLD_ITALIC_STAR], SpanKind.BOLD_ITALIC)
+                g[GROUP_BOLD_ITALIC_UNDER].isNotEmpty() -> InlineToken(g[GROUP_BOLD_ITALIC_UNDER], SpanKind.BOLD_ITALIC)
+                g[GROUP_BOLD_STAR].isNotEmpty() -> InlineToken(g[GROUP_BOLD_STAR], SpanKind.BOLD)
+                g[GROUP_BOLD_UNDER].isNotEmpty() -> InlineToken(g[GROUP_BOLD_UNDER], SpanKind.BOLD)
+                g[GROUP_ITALIC_STAR].isNotEmpty() -> InlineToken(g[GROUP_ITALIC_STAR], SpanKind.ITALIC)
+                g[GROUP_ITALIC_UNDER].isNotEmpty() -> InlineToken(g[GROUP_ITALIC_UNDER], SpanKind.ITALIC)
                 else -> InlineToken(match.value)
             }
             tokens.add(token)

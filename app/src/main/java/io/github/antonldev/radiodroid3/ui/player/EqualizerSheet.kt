@@ -38,6 +38,11 @@ import io.github.antonldev.radiodroid3.R
 import io.github.antonldev.radiodroid3.players.EqualizerManager
 import kotlin.math.roundToInt
 
+private const val HZ_PER_KHZ = 1000
+private const val HZ_PER_KHZ_F = 1000f
+private const val MB_PER_DB = 100f
+private const val VERTICAL_SLIDER_ROTATION = 270f
+
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 internal fun EqualizerBottomSheet(
@@ -106,8 +111,8 @@ internal fun EqualizerBottomSheet(
                 verticalAlignment = Alignment.CenterVertically
             ) {
                 eqState.bands.forEach { band ->
-                    val freqLabel = if (band.centerFreqHz >= 1000) {
-                        val khz = band.centerFreqHz / 1000f
+                    val freqLabel = if (band.centerFreqHz >= HZ_PER_KHZ) {
+                        val khz = band.centerFreqHz / HZ_PER_KHZ_F
                         if (khz == khz.toInt().toFloat()) {
                             "${khz.toInt()}k"
                         } else {
@@ -116,7 +121,7 @@ internal fun EqualizerBottomSheet(
                     } else {
                         "${band.centerFreqHz}"
                     }
-                    val dbValue = band.levelMb / 100f
+                    val dbValue = band.levelMb / MB_PER_DB
                     Column(
                         modifier = Modifier.weight(1f),
                         horizontalAlignment = Alignment.CenterHorizontally,
@@ -145,7 +150,7 @@ internal fun EqualizerBottomSheet(
                                 modifier = Modifier
                                     .requiredWidth(180.dp)
                                     .height(44.dp)
-                                    .graphicsLayer { rotationZ = 270f }
+                                    .graphicsLayer { rotationZ = VERTICAL_SLIDER_ROTATION }
                             )
                         }
                         Text(

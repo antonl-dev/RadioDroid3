@@ -45,6 +45,13 @@ import io.github.antonldev.radiodroid3.R
 import io.github.antonldev.radiodroid3.utils.DevicePerformance
 import io.github.antonldev.radiodroid3.utils.ImageLoader
 
+private const val SHIMMER_WIDTH_PX = 220f
+private const val SHIMMER_END_OFFSET_PX = 520f
+private const val SHIMMER_SLOPE = 0.4f
+private const val IMAGE_LOADED_THRESHOLD = 0.99f
+private const val SKELETON_TITLE_WIDTH_FRACTION = 0.68f
+private const val SKELETON_SUBTITLE_WIDTH_FRACTION = 0.42f
+
 @Composable
 fun rememberShimmerBrush(
     baseColor: Color,
@@ -52,8 +59,8 @@ fun rememberShimmerBrush(
 ): Brush {
     val transition = rememberInfiniteTransition(label = "shimmer")
     val shift by transition.animateFloat(
-        initialValue = -220f,
-        targetValue = 520f,
+        initialValue = -SHIMMER_WIDTH_PX,
+        targetValue = SHIMMER_END_OFFSET_PX,
         animationSpec = infiniteRepeatable(
             animation = tween(durationMillis = 1050, easing = LinearEasing),
             repeatMode = RepeatMode.Restart
@@ -62,8 +69,8 @@ fun rememberShimmerBrush(
     )
     return Brush.linearGradient(
         colors = listOf(baseColor, highlightColor, baseColor),
-        start = Offset(shift, shift * 0.4f),
-        end = Offset(shift + 220f, (shift + 220f) * 0.4f)
+        start = Offset(shift, shift * SHIMMER_SLOPE),
+        end = Offset(shift + SHIMMER_WIDTH_PX, (shift + SHIMMER_WIDTH_PX) * SHIMMER_SLOPE)
     )
 }
 
@@ -136,7 +143,7 @@ fun StationArtworkBox(
         label = "artworkFade"
     )
 
-    val shimmerBrush = if (shimmerEnabled && (isLoading || imageAlpha < 0.99f)) {
+    val shimmerBrush = if (shimmerEnabled && (isLoading || imageAlpha < IMAGE_LOADED_THRESHOLD)) {
         rememberShimmerBrush(
             baseColor = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.08f),
             highlightColor = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.22f)
@@ -153,7 +160,7 @@ fun StationArtworkBox(
     ) {
         when (val state = artworkState) {
             is ImageLoader.ComposeArtworkState.Loaded -> {
-                val layerModifier = if (!wasInitiallyCached && imageAlpha < 0.99f) {
+                val layerModifier = if (!wasInitiallyCached && imageAlpha < IMAGE_LOADED_THRESHOLD) {
                     Modifier.fillMaxSize().graphicsLayer { alpha = imageAlpha }
                 } else {
                     Modifier.fillMaxSize()
@@ -228,14 +235,14 @@ fun StationRowSkeletonList(
                     ) {
                         Box(
                             modifier = Modifier
-                                .fillMaxWidth(0.68f)
+                                .fillMaxWidth(SKELETON_TITLE_WIDTH_FRACTION)
                                 .height(14.dp)
                                 .clip(RoundedCornerShape(4.dp))
                                 .skeletonFill()
                         )
                         Box(
                             modifier = Modifier
-                                .fillMaxWidth(0.42f)
+                                .fillMaxWidth(SKELETON_SUBTITLE_WIDTH_FRACTION)
                                 .height(11.dp)
                                 .clip(RoundedCornerShape(4.dp))
                                 .skeletonFill()

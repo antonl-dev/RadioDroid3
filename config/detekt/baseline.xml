@@ -114,10 +114,6 @@
     <ID>MagicNumber:DataRadioStation.kt$DataRadioStation$128</ID>
     <ID>MagicNumber:DataRadioStation.kt$DataRadioStation.RadioIconTarget$25</ID>
     <ID>MagicNumber:EqualizerManager.kt$EqualizerManager$1000</ID>
-    <ID>MagicNumber:EqualizerSheet.kt$1000</ID>
-    <ID>MagicNumber:EqualizerSheet.kt$1000f</ID>
-    <ID>MagicNumber:EqualizerSheet.kt$100f</ID>
-    <ID>MagicNumber:EqualizerSheet.kt$270f</ID>
     <ID>MagicNumber:ExoPlayerWrapper.kt$ExoPlayerWrapper$1000L</ID>
     <ID>MagicNumber:ExoPlayerWrapper.kt$ExoPlayerWrapper$60</ID>
     <ID>MagicNumber:ExoPlayerWrapper.kt$ExoPlayerWrapper.CustomLoadErrorHandlingPolicy$10</ID>
@@ -189,28 +185,6 @@
     <ID>MagicNumber:RingBufferDataSource.kt$RingBufferDataSource$1024</ID>
     <ID>MagicNumber:RingBufferDataSource.kt$RingBufferDataSource$16</ID>
     <ID>MagicNumber:SearchQueryParser.kt$SearchQueryParser$3</ID>
-    <ID>MagicNumber:Shimmer.kt$0.42f</ID>
-    <ID>MagicNumber:Shimmer.kt$0.4f</ID>
-    <ID>MagicNumber:Shimmer.kt$0.68f</ID>
-    <ID>MagicNumber:Shimmer.kt$0.99f</ID>
-    <ID>MagicNumber:Shimmer.kt$220f</ID>
-    <ID>MagicNumber:SimpleMarkdown.kt$SimpleMarkdown$1.05f</ID>
-    <ID>MagicNumber:SimpleMarkdown.kt$SimpleMarkdown$1.15f</ID>
-    <ID>MagicNumber:SimpleMarkdown.kt$SimpleMarkdown$3</ID>
-    <ID>MagicNumber:SimpleMarkdown.kt$SimpleMarkdown$4</ID>
-    <ID>MagicNumber:SimpleMarkdown.kt$SimpleMarkdown$5</ID>
-    <ID>MagicNumber:SimpleMarkdown.kt$SimpleMarkdown$6</ID>
-    <ID>MagicNumber:SimpleMarkdown.kt$SimpleMarkdown$7</ID>
-    <ID>MagicNumber:SimpleMarkdown.kt$SimpleMarkdown$8</ID>
-    <ID>MagicNumber:SimpleMarkdown.kt$SimpleMarkdown$9</ID>
-    <ID>MagicNumber:SleepTimerDialog.kt$1000L</ID>
-    <ID>MagicNumber:SleepTimerDialog.kt$120</ID>
-    <ID>MagicNumber:SleepTimerDialog.kt$15</ID>
-    <ID>MagicNumber:SleepTimerDialog.kt$30</ID>
-    <ID>MagicNumber:SleepTimerDialog.kt$45</ID>
-    <ID>MagicNumber:SleepTimerDialog.kt$60</ID>
-    <ID>MagicNumber:SleepTimerDialog.kt$60L</ID>
-    <ID>MagicNumber:SleepTimerDialog.kt$90</ID>
     <ID>MagicNumber:SleepTimerMath.kt$SleepTimerMath$1000L</ID>
     <ID>MagicNumber:SleepTimerMath.kt$SleepTimerMath$999L</ID>
     <ID>MagicNumber:StationActions.kt$StationActions$6000</ID>
@@ -218,10 +192,6 @@
     <ID>MagicNumber:StationDirectorySyncManager.kt$StationDirectorySyncManager$3</ID>
     <ID>MagicNumber:StationDirectorySyncManager.kt$StationDirectorySyncManager$30</ID>
     <ID>MagicNumber:StationDirectorySyncManager.kt$StationDirectorySyncManager$7</ID>
-    <ID>MagicNumber:StationPlaybackHelper.kt$StationPlaybackHelper$1024</ID>
-    <ID>MagicNumber:StationPlaybackHelper.kt$StationPlaybackHelper$128</ID>
-    <ID>MagicNumber:StationPlaybackHelper.kt$StationPlaybackHelper$3600</ID>
-    <ID>MagicNumber:StationPlaybackHelper.kt$StationPlaybackHelper$8</ID>
     <ID>MagicNumber:StationsFilter.kt$StationsFilter$100</ID>
     <ID>MagicNumber:StationsFilter.kt$StationsFilter$4</ID>
     <ID>MagicNumber:StationsScreen.kt$128</ID>
