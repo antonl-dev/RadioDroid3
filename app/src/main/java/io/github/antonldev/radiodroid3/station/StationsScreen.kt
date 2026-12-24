@@ -1,6 +1,8 @@
 package io.github.antonldev.radiodroid3.station
 
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -47,6 +49,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
+import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.platform.LocalSoftwareKeyboardController
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
@@ -75,6 +78,7 @@ internal fun StationsScreen(
     searchQuery: String,
     hasSearched: Boolean,
     focusSearchRequest: Int,
+    onFocusSearchHandled: () -> Unit = {},
     onSearchQueryChange: (String) -> Unit,
     onSearchSubmit: (String) -> Unit,
     onDismissHighBitrate: () -> Unit,
@@ -135,6 +139,12 @@ internal fun StationsScreen(
 
     val listState = rememberLazyListState()
     val filterBarVisible = rememberScrollHeaderVisibility(listState)
+    val focusManager = LocalFocusManager.current
+    val keyboardController = LocalSoftwareKeyboardController.current
+    val dismissSearchFocus = {
+        focusManager.clearFocus()
+        keyboardController?.hide()
+    }
 
     if (highBitratePrompt != null) {
         var dontAskAgain by remember(highBitratePrompt) { mutableStateOf(false) }
@@ -183,12 +193,12 @@ internal fun StationsScreen(
         Column(modifier = Modifier.fillMaxSize()) {
             if (searchEnabled) {
                 val focusRequester = remember { FocusRequester() }
-                val keyboardController = LocalSoftwareKeyboardController.current
                 var searchEditNonce by remember { mutableIntStateOf(0) }
                 LaunchedEffect(focusSearchRequest) {
                     if (focusSearchRequest > 0) {
                         focusRequester.requestFocus()
                         keyboardController?.show()
+                        onFocusSearchHandled()
                     }
                 }
                 LaunchedEffect(searchEditNonce) {
@@ -240,6 +250,7 @@ internal fun StationsScreen(
                     item(key = "surprise_me") {
                         AssistChip(
                             onClick = {
+                                dismissSearchFocus()
                                 val pool = displayGroups.filter { it.primary.Working && !it.primary.SslError }
                                 if (pool.isNotEmpty()) {
                                     val idx = pool.indices.random()
@@ -254,7 +265,10 @@ internal fun StationsScreen(
                         Box {
                             FilterChip(
                                 selected = sortOrder != StationSortOrder.DEFAULT,
-                                onClick = { sortMenuExpanded = true },
+                                onClick = {
+                                    dismissSearchFocus()
+                                    sortMenuExpanded = true
+                                },
                                 label = {
                                     Text(
                                         if (sortOrder == StationSortOrder.DEFAULT) "Sort" else "Sort: ${sortOrder.label}"
@@ -282,7 +296,10 @@ internal fun StationsScreen(
                             Box {
                                 FilterChip(
                                     selected = selectedGenre != null,
-                                    onClick = { genreMenuExpanded = true },
+                                    onClick = {
+                                        dismissSearchFocus()
+                                        genreMenuExpanded = true
+                                    },
                                     label = { Text(selectedGenre ?: "Genre") }
                                 )
                                 DropdownMenu(
@@ -312,21 +329,30 @@ internal fun StationsScreen(
                     item(key = "music_only") {
                         FilterChip(
                             selected = musicOnly,
-                            onClick = { musicOnly = !musicOnly },
+                            onClick = {
+                                dismissSearchFocus()
+                                musicOnly = !musicOnly
+                            },
                             label = { Text("Music only") }
                         )
                     }
                     item(key = "hide_exclusively") {
                         FilterChip(
                             selected = hideExclusively,
-                            onClick = { hideExclusively = !hideExclusively },
+                            onClick = {
+                                dismissSearchFocus()
+                                hideExclusively = !hideExclusively
+                            },
                             label = { Text("Hide artist-only") }
                         )
                     }
                     item(key = "bitrate_128") {
                         FilterChip(
                             selected = minBitrate128,
-                            onClick = { minBitrate128 = !minBitrate128 },
+                            onClick = {
+                                dismissSearchFocus()
+                                minBitrate128 = !minBitrate128
+                            },
                             label = { Text("128+ kbps") }
                         )
                     }
@@ -334,6 +360,7 @@ internal fun StationsScreen(
                         FilterChip(
                             selected = selectedCodec == codec,
                             onClick = {
+                                dismissSearchFocus()
                                 selectedCodec = if (selectedCodec == codec) null else codec
                             },
                             label = { Text(codec) }
@@ -351,6 +378,7 @@ internal fun StationsScreen(
                     Column(
                         modifier = Modifier
                             .fillMaxSize()
+                            .verticalScroll(rememberScrollState())
                             .padding(24.dp),
                         horizontalAlignment = Alignment.CenterHorizontally,
                         verticalArrangement = Arrangement.Center
@@ -369,6 +397,7 @@ internal fun StationsScreen(
                     Column(
                         modifier = Modifier
                             .fillMaxSize()
+                            .verticalScroll(rememberScrollState())
                             .padding(24.dp),
                         horizontalAlignment = Alignment.CenterHorizontally,
                         verticalArrangement = Arrangement.Center

@@ -321,6 +321,9 @@ class FragmentStations : FragmentBase(), IFragmentSearchable, StationsFilter.Dat
                         searchQuery = state.searchQuery,
                         hasSearched = state.hasSearched,
                         focusSearchRequest = state.focusSearchRequest,
+                        onFocusSearchHandled = {
+                            uiState.update { it.copy(focusSearchRequest = 0) }
+                        },
                         onSearchQueryChange = { newQuery ->
                             if (searchEnabled) {
                                 searchViewModel?.updateQuery(newQuery)
