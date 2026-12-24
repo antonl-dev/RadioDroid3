@@ -79,18 +79,10 @@ object StationFilterHelpers {
     fun matchesExtraFilters(
         station: DataRadioStation,
         parsed: SearchQueryParser.ParsedQuery
-    ): Boolean {
-        if (parsed.extraTags.isNotEmpty() && !parsed.extraTags.all { stationHasTag(station, it) }) {
-            return false
-        }
-        if (parsed.extraCountries.isNotEmpty() && !parsed.extraCountries.all { stationMatchesCountry(station, it) }) {
-            return false
-        }
-        if (parsed.extraLanguages.isNotEmpty() && !parsed.extraLanguages.all { stationMatchesLanguage(station, it) }) {
-            return false
-        }
-        return true
-    }
+    ): Boolean =
+        parsed.extraTags.all { stationHasTag(station, it) } &&
+            parsed.extraCountries.all { stationMatchesCountry(station, it) } &&
+            parsed.extraLanguages.all { stationMatchesLanguage(station, it) }
 
     /**
      * Filters a local station list using plain name substring matching or

@@ -102,15 +102,16 @@ object SimpleMarkdown {
 
     private fun parseNonBlankLine(rawLine: String): BlockLine {
         val heading = HEADING_REGEX.matchEntire(rawLine)
-        if (heading != null) {
-            return BlockLine.Heading(heading.groupValues[1].length, parseInline(heading.groupValues[2].trim()))
+        val bullet = if (heading == null) BULLET_REGEX.matchEntire(rawLine) else null
+        return when {
+            heading != null ->
+                BlockLine.Heading(heading.groupValues[1].length, parseInline(heading.groupValues[2].trim()))
+            bullet != null -> {
+                val indent = if (bullet.groupValues[1].length >= 2) "  " else ""
+                BlockLine.Bullet(indent, parseInline(bullet.groupValues[2]))
+            }
+            else -> BlockLine.Paragraph(parseInline(rawLine))
         }
-        val bullet = BULLET_REGEX.matchEntire(rawLine)
-        if (bullet != null) {
-            val indent = if (bullet.groupValues[1].length >= 2) "  " else ""
-            return BlockLine.Bullet(indent, parseInline(bullet.groupValues[2]))
-        }
-        return BlockLine.Paragraph(parseInline(rawLine))
     }
 
     internal fun parseInline(text: String): List<InlineToken> {

@@ -79,20 +79,15 @@ object StationDirectorySyncManager {
     fun shouldSyncNow(context: Context, force: Boolean = false): Boolean {
         val prefs = PreferenceManager.getDefaultSharedPreferences(context)
         val frequency = prefs.getString(PREF_SYNC_FREQUENCY, "daily")
-        if (!force && frequency == "off") return false
-
         val wifiOnly = prefs.getBoolean(PREF_SYNC_WIFI_ONLY, true)
-        if (!force && wifiOnly &&
+        val isMetered =
             ConnectivityChecker.getCurrentConnectionType(context) == ConnectivityChecker.ConnectionType.METERED
-        ) {
+        if (!force && (frequency == "off" || (wifiOnly && isMetered))) {
             return false
         }
 
-        if (force) return true
         val lastSyncMs = prefs.getLong(PREF_LAST_SYNC_MS, 0L)
-        if (lastSyncMs <= 0L) return true
-        val elapsed = System.currentTimeMillis() - lastSyncMs
-        return elapsed >= syncIntervalMs(frequency)
+        return force || lastSyncMs <= 0L || (System.currentTimeMillis() - lastSyncMs) >= syncIntervalMs(frequency)
     }
 
     fun syncIfNeededAsync(

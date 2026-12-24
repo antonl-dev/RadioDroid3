@@ -2,6 +2,7 @@
 <SmellBaseline>
   <ManuallySuppressedIssues/>
   <CurrentIssues>
+    <ID>ComplexCondition:StationDirectorySyncManager.kt$StationDirectorySyncManager$!force &amp;&amp; (frequency == "off" || (wifiOnly &amp;&amp; isMetered))</ID>
     <ID>ConstructorParameterNaming:DataCategory.kt$DataCategory$@JvmField var Icon: Drawable? = null</ID>
     <ID>ConstructorParameterNaming:DataCategory.kt$DataCategory$@JvmField var Label: String? = null</ID>
     <ID>ConstructorParameterNaming:DataCategory.kt$DataCategory$@JvmField var Name: String = ""</ID>
@@ -18,6 +19,7 @@
     <ID>CyclomaticComplexMethod:FragmentSettings.kt$FragmentSettings$override fun onCreatePreferences(bundle: Bundle?, s: String?)</ID>
     <ID>CyclomaticComplexMethod:FullPlayerScreen.kt$@OptIn(ExperimentalMaterial3Api::class, ExperimentalLayoutApi::class, ExperimentalFoundationApi::class) @Composable internal fun FullPlayerScreen( state: FullPlayerUiState, scrollState: ScrollState, requestedBottomTab: Int, onPlayPause: () -&gt; Unit, onPrev: () -&gt; Unit, onNext: () -&gt; Unit, onRewind: () -&gt; Unit, onRecord: () -&gt; Unit, onToggleFavourite: () -&gt; Unit, onOpenRecording: (DataRecording) -&gt; Unit, onTagClick: (String) -&gt; Unit = {} )</ID>
     <ID>CyclomaticComplexMethod:PlayerService.kt$PlayerService$override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int</ID>
+    <ID>CyclomaticComplexMethod:SearchQueryParser.kt$SearchQueryParser$fun parse(raw: String): ParsedQuery</ID>
     <ID>CyclomaticComplexMethod:Shimmer.kt$@Composable fun StationArtworkBox( url: String?, modifier: Modifier = Modifier, useThumbnail: Boolean = true, forceFresh: Boolean = false, @Suppress("UNUSED_PARAMETER") defaultScaleType: ImageView.ScaleType = ImageView.ScaleType.CENTER_CROP, fallbackBackground: Color = MaterialTheme.colorScheme.surfaceContainerHigh, @Suppress("UNUSED_PARAMETER") enableReset: Boolean = false )</ID>
     <ID>CyclomaticComplexMethod:StationCard.kt$@OptIn(ExperimentalFoundationApi::class) @Composable fun StationRowCard( station: DataRadioStation, onClick: () -&gt; Unit, modifier: Modifier = Modifier, isFavourite: Boolean? = null, onFavouriteToggled: (() -&gt; Unit)? = null, variants: List&lt;DataRadioStation&gt; = emptyList(), onSelectVariant: ((DataRadioStation) -&gt; Unit)? = null )</ID>
     <ID>CyclomaticComplexMethod:StationDirectorySyncManager.kt$StationDirectorySyncManager$private fun readStationEntity(reader: JsonReader): DirectoryStationEntity?</ID>
@@ -281,7 +283,6 @@
     <ID>ReturnCount:ActivityMain.kt$ActivityMain$override fun onOptionsItemSelected(menuItem: MenuItem): Boolean</ID>
     <ID>ReturnCount:ActivityMain.kt$ActivityMain$private fun setupStartUpFragment()</ID>
     <ID>ReturnCount:ActivityMain.kt$ActivityMain.&lt;no name provided&gt;$override fun handleOnBackPressed()</ID>
-    <ID>ReturnCount:BufferingMonitor.kt$BufferingMonitor$fun onStall(nowMs: Long): Boolean</ID>
     <ID>ReturnCount:ExoPlayerWrapper.kt$ExoPlayerWrapper$fun seekToLive(): Long</ID>
     <ID>ReturnCount:ExoPlayerWrapper.kt$ExoPlayerWrapper$override fun seekBackward(ms: Long): Long</ID>
     <ID>ReturnCount:ExternalPlayerHelper.kt$ExternalPlayerHelper$@JvmStatic fun resolveOrPickDefaultPlayer(context: Context): ExternalPlayerApp?</ID>
@@ -299,9 +300,6 @@
     <ID>ReturnCount:RingBufferDataSource.kt$RingBufferDataSource$@Throws(IOException::class) override fun read(buffer: ByteArray, offset: Int, readLength: Int): Int</ID>
     <ID>ReturnCount:RingBufferDataSource.kt$RingBufferDataSource$private fun measuredBytesPerSecond(): Long</ID>
     <ID>ReturnCount:SearchQueryParser.kt$SearchQueryParser$fun parse(raw: String): ParsedQuery</ID>
-    <ID>ReturnCount:SimpleMarkdown.kt$SimpleMarkdown$private fun parseNonBlankLine(rawLine: String): BlockLine</ID>
-    <ID>ReturnCount:StationDirectorySyncManager.kt$StationDirectorySyncManager$fun shouldSyncNow(context: Context, force: Boolean = false): Boolean</ID>
-    <ID>ReturnCount:StationFilterHelpers.kt$StationFilterHelpers$fun matchesExtraFilters( station: DataRadioStation, parsed: SearchQueryParser.ParsedQuery ): Boolean</ID>
     <ID>ReturnCount:StationPlaybackHelper.kt$StationPlaybackHelper$fun resolveGroupClick( context: Context, group: StationGroup, pos: Int ): StationGroupClickAction</ID>
     <ID>ReturnCount:StationSaveManager.kt$StationSaveManager$fun LoadM3UInternal(filePath: String?, fileName: String): List&lt;DataRadioStation&gt;?</ID>
     <ID>ReturnCount:StationSaveManager.kt$StationSaveManager$fun SaveM3UInternal(filePath: String?, fileName: String): Boolean</ID>

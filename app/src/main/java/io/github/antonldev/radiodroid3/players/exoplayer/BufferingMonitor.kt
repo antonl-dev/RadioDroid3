@@ -30,10 +30,8 @@ internal class BufferingMonitor(
      * Returns true once per session when mid-stream stalls reach [stallThreshold] within [windowMs].
      */
     fun onStall(nowMs: Long): Boolean {
-        if (!hasStartedPlaying || hasWarned) return false
-        if (lastRecordedStallMs != Long.MIN_VALUE && nowMs - lastRecordedStallMs < minStallGapMs) {
-            return false
-        }
+        val withinMinGap = lastRecordedStallMs != Long.MIN_VALUE && nowMs - lastRecordedStallMs < minStallGapMs
+        if (!hasStartedPlaying || hasWarned || withinMinGap) return false
         lastRecordedStallMs = nowMs
 
         while (stallTimestamps.isNotEmpty() && nowMs - stallTimestamps.first() > windowMs) {
@@ -41,11 +39,11 @@ internal class BufferingMonitor(
         }
         stallTimestamps.addLast(nowMs)
 
-        if (stallTimestamps.size >= stallThreshold) {
+        val shouldWarn = stallTimestamps.size >= stallThreshold
+        if (shouldWarn) {
             hasWarned = true
-            return true
         }
-        return false
+        return shouldWarn
     }
 
     companion object {

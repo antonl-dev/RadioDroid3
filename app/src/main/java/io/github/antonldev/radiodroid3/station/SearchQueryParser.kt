@@ -32,12 +32,8 @@ object SearchQueryParser {
 
     fun parse(raw: String): ParsedQuery {
         val trimmed = raw.trim()
-        if (trimmed.isEmpty()) {
-            return ParsedQuery(SearchMode.BY_NAME, "", "")
-        }
-
-        val matches = PREFIX_TOKEN_REGEX.findAll(trimmed).toList()
-        if (matches.isEmpty()) {
+        val matches = if (trimmed.isEmpty()) emptyList() else PREFIX_TOKEN_REGEX.findAll(trimmed).toList()
+        if (trimmed.isEmpty() || matches.isEmpty()) {
             return ParsedQuery(SearchMode.BY_NAME, trimmed, "")
         }
 
