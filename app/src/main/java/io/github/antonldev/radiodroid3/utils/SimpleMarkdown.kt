@@ -88,22 +88,22 @@ object SimpleMarkdown {
                     out.add(BlockLine.Blank)
                     previousBlank = true
                 }
-                continue
+            } else {
+                previousBlank = false
+                val heading = HEADING_REGEX.matchEntire(rawLine)
+                val bullet = if (heading == null) BULLET_REGEX.matchEntire(rawLine) else null
+                when {
+                    heading != null -> {
+                        val level = heading.groupValues[1].length
+                        out.add(BlockLine.Heading(level, parseInline(heading.groupValues[2].trim())))
+                    }
+                    bullet != null -> {
+                        val indent = if (bullet.groupValues[1].length >= 2) "  " else ""
+                        out.add(BlockLine.Bullet(indent, parseInline(bullet.groupValues[2])))
+                    }
+                    else -> out.add(BlockLine.Paragraph(parseInline(rawLine)))
+                }
             }
-            previousBlank = false
-            val heading = HEADING_REGEX.matchEntire(rawLine)
-            if (heading != null) {
-                val level = heading.groupValues[1].length
-                out.add(BlockLine.Heading(level, parseInline(heading.groupValues[2].trim())))
-                continue
-            }
-            val bullet = BULLET_REGEX.matchEntire(rawLine)
-            if (bullet != null) {
-                val indent = if (bullet.groupValues[1].length >= 2) "  " else ""
-                out.add(BlockLine.Bullet(indent, parseInline(bullet.groupValues[2])))
-                continue
-            }
-            out.add(BlockLine.Paragraph(parseInline(rawLine)))
         }
         while (out.lastOrNull() is BlockLine.Blank) {
             out.removeAt(out.lastIndex)

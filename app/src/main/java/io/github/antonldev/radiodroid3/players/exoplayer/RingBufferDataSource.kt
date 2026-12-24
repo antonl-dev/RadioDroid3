@@ -165,29 +165,8 @@ class RingBufferDataSource(
             return 0
         }
         synchronized(lock) {
-            while (true) {
+            while (liveBytePos <= readBytePos && !closed) {
                 readerError?.let { throw it }
-
-                var available = liveBytePos - readBytePos
-                if (available > 0) {
-                    var toCopy = min(readLength.toLong(), available).toInt()
-                    if (readBytePos < oldestRetainedBytePos) {
-                        readBytePos = oldestRetainedBytePos
-                        available = liveBytePos - readBytePos
-                        toCopy = min(readLength.toLong(), available).toInt()
-                    }
-                    val ringStart = (readBytePos % capacityBytes).toInt()
-                    val firstChunk = min(toCopy, capacityBytes - ringStart)
-                    System.arraycopy(ring, ringStart, buffer, offset, firstChunk)
-                    if (firstChunk < toCopy) {
-                        System.arraycopy(ring, 0, buffer, offset + firstChunk, toCopy - firstChunk)
-                    }
-                    readBytePos += toCopy
-                    return toCopy
-                }
-                if (closed) {
-                    return C.RESULT_END_OF_INPUT
-                }
                 try {
                     lock.wait()
                 } catch (e: InterruptedException) {
@@ -195,6 +174,26 @@ class RingBufferDataSource(
                     throw IOException("Interrupted while waiting for live data", e)
                 }
             }
+            readerError?.let { throw it }
+
+            var available = liveBytePos - readBytePos
+            if (available > 0) {
+                var toCopy = min(readLength.toLong(), available).toInt()
+                if (readBytePos < oldestRetainedBytePos) {
+                    readBytePos = oldestRetainedBytePos
+                    available = liveBytePos - readBytePos
+                    toCopy = min(readLength.toLong(), available).toInt()
+                }
+                val ringStart = (readBytePos % capacityBytes).toInt()
+                val firstChunk = min(toCopy, capacityBytes - ringStart)
+                System.arraycopy(ring, ringStart, buffer, offset, firstChunk)
+                if (firstChunk < toCopy) {
+                    System.arraycopy(ring, 0, buffer, offset + firstChunk, toCopy - firstChunk)
+                }
+                readBytePos += toCopy
+                return toCopy
+            }
+            return C.RESULT_END_OF_INPUT
         }
     }
 

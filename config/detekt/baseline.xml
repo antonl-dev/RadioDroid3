@@ -22,7 +22,6 @@
     <ID>CyclomaticComplexMethod:ActivityMain.kt$ActivityMain$override fun onOptionsItemSelected(menuItem: MenuItem): Boolean</ID>
     <ID>CyclomaticComplexMethod:DataRadioStation.kt$DataRadioStation.Companion$@JvmStatic fun DecodeJson(result: String?): List&lt;DataRadioStation&gt;</ID>
     <ID>CyclomaticComplexMethod:DataRadioStation.kt$DataRadioStation.Companion$@JvmStatic fun DecodeJsonSingle(result: String?): DataRadioStation?</ID>
-    <ID>CyclomaticComplexMethod:ExternalPlayerHelper.kt$ExternalPlayerHelper$@JvmStatic fun queryViablePlayers(context: Context): List&lt;ExternalPlayerApp&gt;</ID>
     <ID>CyclomaticComplexMethod:FragmentBase.kt$FragmentBase$@JvmOverloads fun DownloadUrl(forceUpdate: Boolean, displayProgress: Boolean = true)</ID>
     <ID>CyclomaticComplexMethod:FragmentPlayerSmall.kt$@Composable private fun MiniPlayerBar( station: DataRadioStation?, stationName: String, streamTitle: String, isPlaying: Boolean, isBuffering: Boolean, showRewind: Boolean, isBehindLive: Boolean, role: FragmentPlayerSmall.Role, shouldLoadIcons: Boolean, useCircularIcons: Boolean, onToggleExpand: () -&gt; Unit, onPlayPause: () -&gt; Unit, onRewindClick: () -&gt; Unit, onShowHomepage: (DataRadioStation) -&gt; Unit, onShare: (DataRadioStation) -&gt; Unit, onSetAlarm: (DataRadioStation) -&gt; Unit, onDeleteHistory: () -&gt; Unit )</ID>
     <ID>CyclomaticComplexMethod:FragmentSettings.kt$FragmentSettings$override fun onCreatePreferences(bundle: Bundle?, s: String?)</ID>
@@ -128,9 +127,7 @@
     <ID>LongMethod:TrackHistoryInfoDialog.kt$TrackHistoryInfoDialog$@OptIn(ExperimentalMaterial3Api::class) override fun onCreateView( inflater: LayoutInflater, container: ViewGroup?, savedInstanceState: Bundle? ): View</ID>
     <ID>LongParameterList:ImageLoader.kt$ImageLoader$( context: Context, url: String, cacheKey: String, useThumbnail: Boolean, forceFresh: Boolean, onResult: (ComposeArtworkState) -&gt; Unit )</ID>
     <ID>LongParameterList:PlayerNotificationHelper.kt$PlayerNotificationHelper$( context: Context, channelId: String, pendingIntentFlag: Int, stationUuid: String, title: String?, message: String?, ticker: String?, largeIcon: Bitmap?, playState: PlayState, isHls: Boolean, mediaSessionToken: MediaSessionCompat.Token? )</ID>
-    <ID>LoopWithTooManyJumpStatements:ExternalPlayerHelper.kt$ExternalPlayerHelper$for</ID>
     <ID>LoopWithTooManyJumpStatements:RingBufferDataSource.kt$RingBufferDataSource$while</ID>
-    <ID>LoopWithTooManyJumpStatements:SimpleMarkdown.kt$SimpleMarkdown$for</ID>
     <ID>LoopWithTooManyJumpStatements:StreamProxy.kt$StreamProxy$while</ID>
     <ID>MagicNumber:ActivityMain.kt$ActivityMain$180L</ID>
     <ID>MagicNumber:AlarmReceiver.kt$AlarmReceiver$10</ID>
@@ -359,6 +356,7 @@
     <ID>NestedBlockDepth:RadioWidgetProvider.kt$RadioWidgetProvider$override fun onReceive(context: Context, intent: Intent)</ID>
     <ID>NestedBlockDepth:RecordingsManager.kt$RecordingsManager$@RequiresApi(api = Build.VERSION_CODES.Q) private fun updateRecordingsListFromMediaStore()</ID>
     <ID>NestedBlockDepth:SimpleMarkdown.kt$SimpleMarkdown$fun toSpanned(markdown: String): CharSequence</ID>
+    <ID>NestedBlockDepth:SimpleMarkdown.kt$SimpleMarkdown$internal fun parseBlocks(markdown: String): List&lt;BlockLine&gt;</ID>
     <ID>NestedBlockDepth:StationSaveManager.kt$StationSaveManager$fun LoadM3UInternal(filePath: String?, fileName: String): List&lt;DataRadioStation&gt;?</ID>
     <ID>NestedBlockDepth:StationSaveManager.kt$StationSaveManager$internal fun LoadM3UReader(reader: Reader): List&lt;DataRadioStation&gt;?</ID>
     <ID>NestedBlockDepth:StationsFilter.kt$StationsFilter$override fun performFiltering(constraint: CharSequence?): FilterResults</ID>
@@ -376,6 +374,7 @@
     <ID>ReturnCount:ExoPlayerWrapper.kt$ExoPlayerWrapper$fun seekToLive(): Long</ID>
     <ID>ReturnCount:ExoPlayerWrapper.kt$ExoPlayerWrapper$override fun seekBackward(ms: Long): Long</ID>
     <ID>ReturnCount:ExternalPlayerHelper.kt$ExternalPlayerHelper$@JvmStatic fun resolveOrPickDefaultPlayer(context: Context): ExternalPlayerApp?</ID>
+    <ID>ReturnCount:ExternalPlayerHelper.kt$ExternalPlayerHelper$private fun toExternalPlayerApp( context: Context, pm: PackageManager, info: android.content.pm.ResolveInfo, seenPackages: MutableSet&lt;String&gt; ): ExternalPlayerApp?</ID>
     <ID>ReturnCount:FragmentBase.kt$FragmentBase$@JvmOverloads fun DownloadUrl(forceUpdate: Boolean, displayProgress: Boolean = true)</ID>
     <ID>ReturnCount:FragmentPlayerFull.kt$FragmentPlayerFull$private fun updateAlbumArt()</ID>
     <ID>ReturnCount:FragmentStations.kt$FragmentStations$override fun RefreshListGui()</ID>

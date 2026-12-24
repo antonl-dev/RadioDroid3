@@ -227,7 +227,7 @@ internal class StreamProxy(
                             "connecting to stream failed due to protocol exception, will NOT retry.",
                             protocolException
                         )
-                        break
+                        retry = 0
                     } catch (_: SocketTimeoutException) {
                     } catch (e: Exception) {
                         Log.e(TAG, "exception occurred inside the connection loop, retry.", e)
@@ -235,12 +235,10 @@ internal class StreamProxy(
                         responseBody?.close()
                     }
 
-                    if (isStopped) {
-                        break
+                    if (!isStopped && retry > 0) {
+                        retry--
+                        Thread.sleep(1000)
                     }
-
-                    retry--
-                    Thread.sleep(1000)
                 }
             } finally {
                 try {

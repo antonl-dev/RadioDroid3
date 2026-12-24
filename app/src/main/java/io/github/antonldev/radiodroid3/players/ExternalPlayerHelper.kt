@@ -67,34 +67,41 @@ object ExternalPlayerHelper {
         val result = ArrayList<ExternalPlayerApp>()
 
         for (info in resolveInfos) {
-            val activityInfo = info.activityInfo ?: continue
-            val appInfo = activityInfo.applicationInfo ?: continue
-            val pkg = appInfo.packageName ?: continue
-            if (pkg == context.packageName || !seenPackages.add(pkg)) continue
-
-            val isAudioOrVideoCategory = Build.VERSION.SDK_INT >= Build.VERSION_CODES.O &&
-                (appInfo.category == ApplicationInfo.CATEGORY_AUDIO ||
-                    appInfo.category == ApplicationInfo.CATEGORY_VIDEO)
-
-            if (!isAudioOrVideoCategory && excludedPackagePrefixes.any { pkg.startsWith(it) }) {
-                continue
-            }
-
-            val label = pm.getApplicationLabel(appInfo).toString().ifBlank { pkg }
-            val recommended = pkg in recommendedPackages || isAudioOrVideoCategory
-            result.add(
-                ExternalPlayerApp(
-                    packageName = pkg,
-                    activityName = activityInfo.name,
-                    label = label,
-                    isRecommended = recommended
-                )
-            )
+            toExternalPlayerApp(context, pm, info, seenPackages)?.let(result::add)
         }
 
         return result.sortedWith(
             compareByDescending<ExternalPlayerApp> { it.isRecommended }
                 .thenBy { it.label.lowercase() }
+        )
+    }
+
+    private fun toExternalPlayerApp(
+        context: Context,
+        pm: PackageManager,
+        info: android.content.pm.ResolveInfo,
+        seenPackages: MutableSet<String>
+    ): ExternalPlayerApp? {
+        val activityInfo = info.activityInfo ?: return null
+        val appInfo = activityInfo.applicationInfo ?: return null
+        val pkg = appInfo.packageName ?: return null
+        if (pkg == context.packageName || !seenPackages.add(pkg)) return null
+
+        val isAudioOrVideoCategory = Build.VERSION.SDK_INT >= Build.VERSION_CODES.O &&
+            (appInfo.category == ApplicationInfo.CATEGORY_AUDIO ||
+                appInfo.category == ApplicationInfo.CATEGORY_VIDEO)
+
+        if (!isAudioOrVideoCategory && excludedPackagePrefixes.any { pkg.startsWith(it) }) {
+            return null
+        }
+
+        val label = pm.getApplicationLabel(appInfo).toString().ifBlank { pkg }
+        val recommended = pkg in recommendedPackages || isAudioOrVideoCategory
+        return ExternalPlayerApp(
+            packageName = pkg,
+            activityName = activityInfo.name,
+            label = label,
+            isRecommended = recommended
         )
     }
 
