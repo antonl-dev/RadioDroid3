@@ -298,7 +298,7 @@ private fun StarredScreen(
                 }
 
                 PullToRefreshBox(
-                    isRefreshing = isRefreshing,
+                    isRefreshing = isRefreshing && stations.isNotEmpty(),
                     onRefresh = onRefresh,
                     modifier = Modifier.weight(1f).fillMaxWidth()
                 ) {
