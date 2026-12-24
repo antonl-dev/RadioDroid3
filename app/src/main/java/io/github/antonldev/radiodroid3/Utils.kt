@@ -432,24 +432,24 @@ object Utils {
     )
 
     @JvmStatic
-    fun verifyStoragePermissions(activity: Activity, request_id: Int): Boolean {
+    fun verifyStoragePermissions(activity: Activity, requestId: Int): Boolean {
         val permission = ContextCompat.checkSelfPermission(activity, Manifest.permission.WRITE_EXTERNAL_STORAGE)
         if (permission != PackageManager.PERMISSION_GRANTED) {
-            ActivityCompat.requestPermissions(activity, PERMISSIONS_STORAGE, request_id)
+            ActivityCompat.requestPermissions(activity, PERMISSIONS_STORAGE, requestId)
             return false
         }
         return true
     }
 
     @JvmStatic
-    fun verifyStoragePermissions(fragment: Fragment, request_id: Int): Boolean {
+    fun verifyStoragePermissions(fragment: Fragment, requestId: Int): Boolean {
         val permission = ContextCompat.checkSelfPermission(
             fragment.requireContext(),
             Manifest.permission.WRITE_EXTERNAL_STORAGE
         )
         if (permission != PackageManager.PERMISSION_GRANTED) {
             @Suppress("DEPRECATION")
-            fragment.requestPermissions(PERMISSIONS_STORAGE, request_id)
+            fragment.requestPermissions(PERMISSIONS_STORAGE, requestId)
             return false
         }
         return true
