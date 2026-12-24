@@ -63,6 +63,45 @@ internal class IcyDataSourceTest {
         assertEquals(0, icyDataSource.metadataBytesToSkip)
     }
 
+    @Test
+    fun sendToDataSourceListenersWithoutMetadata_ignoresNonPositiveMetaint() {
+        val output = StringBuilder()
+        val localSource = IcyDataSource(
+            OkHttpClient(),
+            TestTransferListener(),
+            object : IcyDataSource.IcyDataSourceListener {
+                override fun onDataSourceConnected() {}
+                override fun onDataSourceConnectionLost() {}
+                override fun onDataSourceConnectionLostIrrecoverably() {}
+                override fun onDataSourceShoutcastInfo(shoutcastInfo: ShoutcastInfo?) {}
+                override fun onDataSourceStreamLiveInfo(streamLiveInfo: StreamLiveInfo?) {}
+                override fun onDataSourceBytesRead(buffer: ByteArray, offset: Int, length: Int) {
+                    output.append(String(buffer, offset, length))
+                }
+            }
+        )
+        localSource.shoutcastInfo = ShoutcastInfo().apply { metadataOffset = -1 }
+        localSource.remainingUntilMetadata = 0
+
+        val data = byteArrayOf(0, 'A'.code.toByte(), 'B'.code.toByte(), 'C'.code.toByte())
+        localSource.sendToDataSourceListenersWithoutMetadata(data, 0, data.size)
+        assertEquals(4, output.length)
+    }
+
+    @Test
+    fun sendToDataSourceListenersWithoutMetadata_treatsLengthByteAsUnsigned() {
+        val localSource = IcyDataSource(OkHttpClient(), TestTransferListener(), TestDataSourceListener())
+        localSource.shoutcastInfo = ShoutcastInfo().apply { metadataOffset = 4 }
+        localSource.remainingUntilMetadata = 4
+
+        val payload = byteArrayOf(
+            'a'.code.toByte(), 'b'.code.toByte(), 'c'.code.toByte(), 'd'.code.toByte(),
+            0x80.toByte(), 'X'.code.toByte(), 'Y'.code.toByte()
+        )
+        localSource.sendToDataSourceListenersWithoutMetadata(payload, 0, payload.size)
+        assertEquals(128 * 16 + 1 - 3, localSource.metadataBytesToSkip)
+    }
+
     private class TestDataSourceListener : IcyDataSource.IcyDataSourceListener {
         override fun onDataSourceConnected() {}
         override fun onDataSourceConnectionLost() {}

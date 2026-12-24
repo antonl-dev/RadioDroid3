@@ -171,7 +171,8 @@ class IcyDataSource(
             dataSourceListener.onDataSourceShoutcastInfo(info)
 
             metadataBytesToSkip = 0
-            remainingUntilMetadata = info?.metadataOffset ?: Int.MAX_VALUE
+            val metaint = info?.metadataOffset ?: 0
+            remainingUntilMetadata = if (metaint > 0) metaint else Int.MAX_VALUE
 
             body.contentLength()
         }
@@ -208,6 +209,14 @@ class IcyDataSource(
         initialOffset: Int,
         initialBytesAvailable: Int
     ) {
+        val metaint = shoutcastInfo?.metadataOffset ?: 0
+        if (metaint <= 0) {
+            if (initialBytesAvailable > 0) {
+                dataSourceListener.onDataSourceBytesRead(buffer, initialOffset, initialBytesAvailable)
+            }
+            return
+        }
+
         var offset = initialOffset
         var bytesAvailable = initialBytesAvailable
 
@@ -223,8 +232,8 @@ class IcyDataSource(
                     offset += remainingUntilMetadata
                     bytesAvailable -= remainingUntilMetadata
                 }
-                metadataBytesToSkip = buffer[offset] * 16 + 1
-                remainingUntilMetadata = (shoutcastInfo?.metadataOffset ?: 0) + metadataBytesToSkip
+                metadataBytesToSkip = (buffer[offset].toInt() and 0xFF) * 16 + 1
+                remainingUntilMetadata = metaint + metadataBytesToSkip
             }
 
             val bytesLeft = min(bytesAvailable, remainingUntilMetadata)
