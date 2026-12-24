@@ -297,6 +297,15 @@
     <string name="station_detail_bitrate">%1$1d kbps</string>
     <string name="station_detail_broken">BROKEN</string>
     <string name="station_detail_deleted_on_server">DELETED</string>
+    <string name="station_info_show">Station info</string>
+    <string name="station_info_hide">Hide info</string>
+    <string name="station_info_location">Location</string>
+    <string name="station_info_language">Language</string>
+    <string name="station_info_stream">Stream</string>
+    <string name="station_info_tags">Tags</string>
+    <string name="station_info_stats">Stats</string>
+    <string name="station_info_stats_value">%1$d clicks • %2$d votes</string>
+    <string name="station_info_website">Website</string>
 
     <string name="image_button_disable">Disable</string>
     <string name="image_button_record">Record</string>

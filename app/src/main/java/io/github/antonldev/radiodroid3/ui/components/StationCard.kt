@@ -1,8 +1,17 @@
 package io.github.antonldev.radiodroid3.ui.components
 
 import android.widget.ImageView
+import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.core.FastOutSlowInEasing
+import androidx.compose.animation.core.tween
+import androidx.compose.animation.expandVertically
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.shrinkVertically
+import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -20,6 +29,7 @@ import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.ElevatedCard
 import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
@@ -37,7 +47,9 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
@@ -66,6 +78,7 @@ internal fun isStationOrVariantCurrent(
         variants.any { it.StationUuid == currentStationUuid }
 }
 
+@OptIn(ExperimentalFoundationApi::class)
 @Composable
 fun StationRowCard(
     station: DataRadioStation,
@@ -89,11 +102,14 @@ fun StationRowCard(
 
     var menuExpanded by remember { mutableStateOf(false) }
     var variantsExpanded by remember { mutableStateOf(false) }
+    var infoExpanded by remember(station.StationUuid) { mutableStateOf(false) }
+    val haptic = LocalHapticFeedback.current
     val favouriteUuids by favouriteManager?.stationUuidsFlow?.collectAsState()
         ?: remember { mutableStateOf(emptySet()) }
     val starred = isFavourite ?: (station.StationUuid in favouriteUuids)
 
     val isLowMemory = remember(context) { DevicePerformance.isLowMemoryDevice(context) }
+    val animationsEnabled = remember(context) { DevicePerformance.isFadeEnabled(context) }
     val cardElevation = if (isLowMemory) {
         CardDefaults.elevatedCardElevation(defaultElevation = 0.dp)
     } else {
@@ -103,7 +119,13 @@ fun StationRowCard(
     ElevatedCard(
         modifier = modifier
             .fillMaxWidth()
-            .clickable(onClick = onClick),
+            .combinedClickable(
+                onClick = onClick,
+                onLongClick = {
+                    haptic.performHapticFeedback(HapticFeedbackType.LongPress)
+                    infoExpanded = !infoExpanded
+                }
+            ),
         shape = RoundedCornerShape(16.dp),
         elevation = cardElevation,
         colors = if (isCurrent) {
@@ -114,52 +136,53 @@ fun StationRowCard(
             CardDefaults.elevatedCardColors()
         }
     ) {
-        Row(
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(horizontal = 12.dp, vertical = 10.dp),
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(12.dp)
-        ) {
-            if (shouldLoadIcons) {
-                val iconShape = if (useCircularIcons) CircleShape else RoundedCornerShape(10.dp)
-                StationArtworkBox(
-                    url = if (station.hasIcon()) station.IconUrl else null,
-                    modifier = Modifier
-                        .size(42.dp)
-                        .clip(iconShape),
-                    useThumbnail = true,
-                    enableReset = true
-                )
-            }
-
-            Column(modifier = Modifier.weight(1f)) {
-                Text(
-                    text = station.Name,
-                    style = MaterialTheme.typography.titleMedium,
-                    fontWeight = if (isCurrent) FontWeight.Bold else FontWeight.Medium,
-                    color = if (station.Working) {
-                        MaterialTheme.colorScheme.onSurface
-                    } else {
-                        MaterialTheme.colorScheme.error
-                    },
-                    maxLines = 2,
-                    overflow = TextOverflow.Ellipsis
-                )
-                val details = remember(station.StationUuid, station.Country, station.Bitrate, station.Codec) {
-                    station.getShortDetails(context)
-                }
-                if (details.isNotEmpty()) {
-                    Spacer(modifier = Modifier.height(2.dp))
-                    Text(
-                        text = details,
-                        style = MaterialTheme.typography.bodySmall,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis
+        Column(modifier = Modifier.fillMaxWidth()) {
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(horizontal = 12.dp, vertical = 10.dp),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(12.dp)
+            ) {
+                if (shouldLoadIcons) {
+                    val iconShape = if (useCircularIcons) CircleShape else RoundedCornerShape(10.dp)
+                    StationArtworkBox(
+                        url = if (station.hasIcon()) station.IconUrl else null,
+                        modifier = Modifier
+                            .size(42.dp)
+                            .clip(iconShape),
+                        useThumbnail = true,
+                        enableReset = true
                     )
                 }
-            }
+
+                Column(modifier = Modifier.weight(1f)) {
+                    Text(
+                        text = station.Name,
+                        style = MaterialTheme.typography.titleMedium,
+                        fontWeight = if (isCurrent) FontWeight.Bold else FontWeight.Medium,
+                        color = if (station.Working) {
+                            MaterialTheme.colorScheme.onSurface
+                        } else {
+                            MaterialTheme.colorScheme.error
+                        },
+                        maxLines = if (infoExpanded) Int.MAX_VALUE else 2,
+                        overflow = TextOverflow.Ellipsis
+                    )
+                    val details = remember(station.StationUuid, station.Country, station.Bitrate, station.Codec) {
+                        station.getShortDetails(context)
+                    }
+                    if (details.isNotEmpty()) {
+                        Spacer(modifier = Modifier.height(2.dp))
+                        Text(
+                            text = details,
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            maxLines = if (infoExpanded) 2 else 1,
+                            overflow = TextOverflow.Ellipsis
+                        )
+                    }
+                }
 
             if (variants.size > 1 && onSelectVariant != null) {
                 Box {
@@ -261,6 +284,19 @@ fun StationRowCard(
                         )
                     }
                     DropdownMenuItem(
+                        text = {
+                            Text(
+                                stringResource(
+                                    if (infoExpanded) R.string.station_info_hide else R.string.station_info_show
+                                )
+                            )
+                        },
+                        onClick = {
+                            menuExpanded = false
+                            infoExpanded = !infoExpanded
+                        }
+                    )
+                    DropdownMenuItem(
                         text = { Text(stringResource(R.string.context_menu_share)) },
                         onClick = {
                             menuExpanded = false
@@ -270,6 +306,134 @@ fun StationRowCard(
                 }
             }
         }
+
+            val openWebsiteAction: (() -> Unit)? = remember(activity, station.StationUuid, station.HomePageUrl) {
+                if (activity != null && station.HomePageUrl.isNotBlank()) {
+                    { StationActions.showWebLinks(activity, station) }
+                } else {
+                    null
+                }
+            }
+            if (animationsEnabled) {
+                AnimatedVisibility(
+                    visible = infoExpanded,
+                    enter = fadeIn(animationSpec = tween(durationMillis = 180, easing = FastOutSlowInEasing)) +
+                        expandVertically(animationSpec = tween(durationMillis = 180, easing = FastOutSlowInEasing)),
+                    exit = fadeOut(animationSpec = tween(durationMillis = 140, easing = FastOutSlowInEasing)) +
+                        shrinkVertically(animationSpec = tween(durationMillis = 140, easing = FastOutSlowInEasing))
+                ) {
+                    StationExpandedDetails(
+                        station = station,
+                        onOpenWebsite = openWebsiteAction
+                    )
+                }
+            } else if (infoExpanded) {
+                StationExpandedDetails(
+                    station = station,
+                    onOpenWebsite = openWebsiteAction
+                )
+            }
+        }
+    }
+}
+
+@Composable
+private fun StationExpandedDetails(
+    station: DataRadioStation,
+    onOpenWebsite: (() -> Unit)?
+) {
+    val context = LocalContext.current
+    val location = remember(station.Country, station.State) {
+        listOf(station.Country.trim(), station.State.trim())
+            .filter { it.isNotEmpty() }
+            .distinct()
+            .joinToString(", ")
+    }
+    val streamParts = remember(station.StationUuid, station.Codec, station.Bitrate, station.Hls, station.Working, station.DeletedOnServer) {
+        buildList {
+            if (station.Bitrate > 0) add(context.getString(R.string.station_detail_bitrate, station.Bitrate))
+            if (station.Codec.isNotBlank() && !station.Codec.equals("UNKNOWN", ignoreCase = true)) {
+                add(station.Codec.trim())
+            }
+            if (station.Hls) add("HLS")
+            if (station.DeletedOnServer) add(context.getString(R.string.station_detail_deleted_on_server))
+            if (!station.Working) add(context.getString(R.string.station_detail_broken))
+        }.joinToString(" • ")
+    }
+    val tags = remember(station.TagsAll) {
+        station.TagsAll.split(",")
+            .map { it.trim() }
+            .filter { it.isNotEmpty() }
+            .take(8)
+            .joinToString(", ")
+    }
+    val language = remember(station.Language) { station.Language.trim() }
+    val website = remember(station.HomePageUrl) { station.HomePageUrl.trim() }
+
+    Column(
+        modifier = Modifier
+            .fillMaxWidth()
+            .padding(start = 12.dp, end = 12.dp, bottom = 12.dp),
+        verticalArrangement = Arrangement.spacedBy(6.dp)
+    ) {
+        HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.6f))
+        if (location.isNotEmpty()) {
+            StationInfoRow(label = stringResource(R.string.station_info_location), value = location)
+        }
+        if (language.isNotEmpty()) {
+            StationInfoRow(label = stringResource(R.string.station_info_language), value = language)
+        }
+        if (streamParts.isNotEmpty()) {
+            StationInfoRow(label = stringResource(R.string.station_info_stream), value = streamParts)
+        }
+        if (tags.isNotEmpty()) {
+            StationInfoRow(label = stringResource(R.string.station_info_tags), value = tags)
+        }
+        if (station.ClickCount > 0 || station.Votes > 0) {
+            StationInfoRow(
+                label = stringResource(R.string.station_info_stats),
+                value = stringResource(R.string.station_info_stats_value, station.ClickCount, station.Votes)
+            )
+        }
+        if (website.isNotEmpty()) {
+            StationInfoRow(
+                label = stringResource(R.string.station_info_website),
+                value = website,
+                isLink = onOpenWebsite != null,
+                onClick = onOpenWebsite
+            )
+        }
+    }
+}
+
+@Composable
+private fun StationInfoRow(
+    label: String,
+    value: String,
+    isLink: Boolean = false,
+    onClick: (() -> Unit)? = null
+) {
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .then(
+                if (onClick != null) Modifier.clickable(onClick = onClick) else Modifier
+            ),
+        horizontalArrangement = Arrangement.spacedBy(8.dp),
+        verticalAlignment = Alignment.Top
+    ) {
+        Text(
+            text = label,
+            style = MaterialTheme.typography.labelSmall,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+            modifier = Modifier.weight(0.28f)
+        )
+        Text(
+            text = value,
+            style = MaterialTheme.typography.bodySmall,
+            color = if (isLink) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurface,
+            modifier = Modifier.weight(0.72f)
+        )
     }
 }
 
