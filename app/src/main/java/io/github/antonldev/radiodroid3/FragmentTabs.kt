@@ -118,6 +118,7 @@ class FragmentTabs : Fragment(), IFragmentRefreshable, IFragmentSearchable {
         val tabLayout = requireActivity().findViewById<TabLayout>(R.id.tabs)
         tabLayout.visibility = View.VISIBLE
         context?.let { updateLocalTabFlag(tabLayout, it) }
+        syncCurrentTabLoading()
     }
 
     override fun onPause() {
@@ -229,6 +230,7 @@ class FragmentTabs : Fragment(), IFragmentRefreshable, IFragmentSearchable {
                     previousTabBeforeSearch = -1
                 }
                 (activity as? ActivityMain)?.updateBackPressedCallbackState()
+                syncCurrentTabLoading()
             }
         })
     }
@@ -286,6 +288,11 @@ class FragmentTabs : Fragment(), IFragmentRefreshable, IFragmentSearchable {
     fun getCurrentFragment(): Fragment? {
         val pager = viewPager ?: return null
         return activeFragments.getOrNull(pager.currentItem)
+    }
+
+    fun syncCurrentTabLoading() {
+        val loading = (getCurrentFragment() as? FragmentBase)?.isDownloading == true
+        (activity as? ActivityMain)?.setLoadingVisible(loading)
     }
 
     inner class ViewPagerAdapter(manager: FragmentManager) :

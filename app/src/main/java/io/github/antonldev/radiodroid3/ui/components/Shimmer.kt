@@ -9,20 +9,34 @@ import androidx.compose.animation.core.infiniteRepeatable
 import androidx.compose.animation.core.rememberInfiniteTransition
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.ElevatedCard
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.unit.dp
 import androidx.compose.ui.viewinterop.AndroidView
 import io.github.antonldev.radiodroid3.R
 import io.github.antonldev.radiodroid3.utils.DevicePerformance
@@ -129,5 +143,74 @@ fun StationArtworkBox(
                 }
             }
         )
+    }
+}
+
+@Composable
+fun StationRowSkeletonList(
+    count: Int = 8,
+    modifier: Modifier = Modifier
+) {
+    val context = LocalContext.current
+    val isLowMemory = remember(context) { DevicePerformance.isLowMemoryDevice(context) }
+    val shimmerBrush = if (!isLowMemory) {
+        rememberShimmerBrush(
+            baseColor = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.08f),
+            highlightColor = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.20f)
+        )
+    } else {
+        null
+    }
+    val staticColor = MaterialTheme.colorScheme.surfaceContainerHigh
+
+    fun Modifier.skeletonFill(): Modifier =
+        if (shimmerBrush != null) background(shimmerBrush) else background(staticColor)
+
+    LazyColumn(
+        modifier = modifier.fillMaxSize(),
+        contentPadding = PaddingValues(horizontal = 16.dp, vertical = 8.dp),
+        verticalArrangement = Arrangement.spacedBy(10.dp),
+        userScrollEnabled = false
+    ) {
+        items(count) {
+            ElevatedCard(
+                modifier = Modifier.fillMaxWidth(),
+                shape = RoundedCornerShape(16.dp)
+            ) {
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(horizontal = 14.dp, vertical = 12.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(12.dp)
+                ) {
+                    Box(
+                        modifier = Modifier
+                            .size(42.dp)
+                            .clip(RoundedCornerShape(10.dp))
+                            .skeletonFill()
+                    )
+                    Column(
+                        modifier = Modifier.weight(1f),
+                        verticalArrangement = Arrangement.spacedBy(8.dp)
+                    ) {
+                        Box(
+                            modifier = Modifier
+                                .fillMaxWidth(0.68f)
+                                .height(14.dp)
+                                .clip(RoundedCornerShape(4.dp))
+                                .skeletonFill()
+                        )
+                        Box(
+                            modifier = Modifier
+                                .fillMaxWidth(0.42f)
+                                .height(11.dp)
+                                .clip(RoundedCornerShape(4.dp))
+                                .skeletonFill()
+                        )
+                    }
+                }
+            }
+        }
     }
 }

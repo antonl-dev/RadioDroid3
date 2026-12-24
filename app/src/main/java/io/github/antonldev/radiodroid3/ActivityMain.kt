@@ -391,7 +391,7 @@ class ActivityMain : AppCompatActivity(),
         }
 
         // User selected a menuItem. Let's hide progressBar
-        LocalBroadcastManager.getInstance(this).sendBroadcast(Intent(ACTION_HIDE_LOADING))
+        setLoadingVisible(false)
         invalidateOptionsMenu()
         checkMenuItems()
 
@@ -1030,12 +1030,17 @@ class ActivityMain : AppCompatActivity(),
         LocalBroadcastManager.getInstance(this).registerReceiver(receiver, filter)
     }
 
+    fun setLoadingVisible(visible: Boolean) {
+        findViewById<View>(R.id.progressBarLoading)?.visibility =
+            if (visible) View.VISIBLE else View.GONE
+    }
+
     private fun showLoadingIcon() {
-        findViewById<View>(R.id.progressBarLoading)?.visibility = View.VISIBLE
+        setLoadingVisible(true)
     }
 
     private fun hideLoadingIcon() {
-        findViewById<View>(R.id.progressBarLoading)?.visibility = View.GONE
+        setLoadingVisible(false)
     }
 
     @JvmOverloads

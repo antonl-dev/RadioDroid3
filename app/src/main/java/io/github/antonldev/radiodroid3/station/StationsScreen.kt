@@ -54,6 +54,7 @@ import androidx.compose.ui.unit.dp
 import io.github.antonldev.radiodroid3.R
 import io.github.antonldev.radiodroid3.ui.components.EmptyStateView
 import io.github.antonldev.radiodroid3.ui.components.StationRowCard
+import io.github.antonldev.radiodroid3.ui.components.StationRowSkeletonList
 import kotlinx.coroutines.delay
 
 private enum class StationSortOrder(val label: String) {
@@ -342,7 +343,7 @@ internal fun StationsScreen(
             }
 
             PullToRefreshBox(
-                isRefreshing = isRefreshing,
+                isRefreshing = isRefreshing && displayGroups.isNotEmpty(),
                 onRefresh = onRefresh,
                 modifier = Modifier.weight(1f).fillMaxWidth()
             ) {
@@ -389,7 +390,9 @@ internal fun StationsScreen(
                             Text("Clear filters")
                         }
                     }
-                } else if (displayGroups.isEmpty() && !isRefreshing) {
+                } else if (displayGroups.isEmpty() && isRefreshing) {
+                    StationRowSkeletonList()
+                } else if (displayGroups.isEmpty()) {
                     if (searchEnabled && !hasSearched) {
                         EmptyStateView(
                             iconRes = R.drawable.ic_search_24dp,

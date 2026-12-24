@@ -439,6 +439,10 @@ class FragmentStations : FragmentBase(), IFragmentSearchable, StationsFilter.Dat
         performStationSearch(searchStyle, displayQuery)
     }
 
+    override fun DownloadStarted() {
+        uiState.update { it.copy(isRefreshing = true, hasError = false) }
+    }
+
     override fun DownloadFinished() {
         uiState.update { it.copy(isRefreshing = false) }
     }
