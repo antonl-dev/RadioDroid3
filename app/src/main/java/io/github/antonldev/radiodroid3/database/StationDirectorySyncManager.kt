@@ -151,7 +151,7 @@ object StationDirectorySyncManager {
                 var pageCount = 0
                 syncClient.newCall(request).execute().use { response ->
                     if (!response.isSuccessful) {
-                        throw IllegalStateException("Directory sync HTTP ${response.code} at offset=$offset")
+                        error("Directory sync HTTP ${response.code} at offset=$offset")
                     }
                     response.body.charStream().use { stream ->
                         var pageInserted = 0

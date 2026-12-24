@@ -32,7 +32,7 @@ class ShoutcastInfo : Parcelable {
         audioHomePage = icyHeaders.url
     }
 
-    protected constructor(`in`: Parcel) {
+    private constructor(`in`: Parcel) {
         metadataOffset = `in`.readInt()
         bitrate = `in`.readInt()
         audioInfo = `in`.readString()

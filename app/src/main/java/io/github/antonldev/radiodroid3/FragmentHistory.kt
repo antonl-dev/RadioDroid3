@@ -186,7 +186,7 @@ class FragmentHistory : Fragment(), IAdapterRefreshable {
         }
     }
 
-    protected fun DownloadFinished() {
+    private fun DownloadFinished() {
         uiState.update { it.copy(isRefreshing = false) }
     }
 

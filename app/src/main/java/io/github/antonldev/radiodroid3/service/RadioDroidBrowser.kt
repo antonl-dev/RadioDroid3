@@ -135,11 +135,7 @@ class RadioDroidBrowser(private val radioDroidApp: RadioDroidApp) {
         }
     }
 
-    fun onGetRoot(
-        clientPackageName: String,
-        clientUid: Int,
-        rootHints: Bundle?
-    ): MediaBrowserServiceCompat.BrowserRoot {
+    fun onGetRoot(): MediaBrowserServiceCompat.BrowserRoot {
         val sharedPref = PreferenceManager.getDefaultSharedPreferences(radioDroidApp.applicationContext)
         val extras = Bundle().apply {
             putInt(DESCRIPTION_EXTRAS_KEY_CONTENT_STYLE_BROWSABLE, DESCRIPTION_EXTRAS_VALUE_CONTENT_STYLE_LIST_ITEM)

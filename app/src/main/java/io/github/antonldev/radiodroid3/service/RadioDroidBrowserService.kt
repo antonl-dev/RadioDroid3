@@ -79,7 +79,7 @@ class RadioDroidBrowserService : MediaBrowserServiceCompat() {
         clientUid: Int,
         rootHints: Bundle?
     ): BrowserRoot? {
-        return radioDroidBrowser.onGetRoot(clientPackageName, clientUid, rootHints)
+        return radioDroidBrowser.onGetRoot()
     }
 
     override fun onLoadChildren(

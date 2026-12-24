@@ -56,7 +56,7 @@ class DataRadioStation : Parcelable {
 
     constructor()
 
-    protected constructor(`in`: Parcel) {
+    private constructor(`in`: Parcel) {
         Name = `in`.readString() ?: ""
         StationUuid = `in`.readString() ?: ""
         ChangeUuid = `in`.readString() ?: ""

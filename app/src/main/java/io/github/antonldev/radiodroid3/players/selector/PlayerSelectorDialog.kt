@@ -255,7 +255,7 @@ class PlayerSelectorDialog @JvmOverloads constructor(
                                     onPause = { mpdClient.enqueueTask(server, MPDPauseTask(null)) },
                                     onStop = { mpdClient.enqueueTask(server, MPDStopTask(null)) },
                                     onVolumeDelta = { delta ->
-                                        mpdClient.enqueueTask(server, MPDChangeVolumeTask(delta, null, server))
+                                        mpdClient.enqueueTask(server, MPDChangeVolumeTask(delta, null))
                                     },
                                     onEdit = { editOrAddServer(MPDServerData(server)) },
                                     onRemove = { serversRepository.removeServer(server) }

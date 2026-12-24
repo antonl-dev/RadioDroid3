@@ -1,14 +1,11 @@
 package io.github.antonldev.radiodroid3.players.mpd.tasks
 
-import android.annotation.SuppressLint
 import io.github.antonldev.radiodroid3.players.mpd.MPDAsyncTask
-import io.github.antonldev.radiodroid3.players.mpd.MPDServerData
+import java.util.Locale
 
-@SuppressLint("DefaultLocale")
 class MPDChangeVolumeTask(
     deltaVolume: Int,
-    failureCallback: FailureCallback?,
-    server: MPDServerData?
+    failureCallback: FailureCallback?
 ) : MPDAsyncTask() {
     init {
         setStages(
@@ -25,7 +22,13 @@ class MPDChangeVolumeTask(
                 statusWriteStage(),
                 WriteStage { task, bufferedWriter ->
                     val newVolume = (task.getMpdServerData().volume + deltaVolume).coerceIn(0, 100)
-                    bufferedWriter.write(String.format("command_list_begin\nsetvol %d\nstatus\ncommand_list_end\n", newVolume))
+                    bufferedWriter.write(
+                        String.format(
+                            Locale.ROOT,
+                            "command_list_begin\nsetvol %d\nstatus\ncommand_list_end\n",
+                            newVolume
+                        )
+                    )
                     true
                 }
             ),

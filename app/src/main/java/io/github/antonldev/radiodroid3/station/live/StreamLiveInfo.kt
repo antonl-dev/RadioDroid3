@@ -34,7 +34,7 @@ class StreamLiveInfo : Parcelable {
         return artist.isNotEmpty() && track.isNotEmpty()
     }
 
-    protected constructor(`in`: Parcel) {
+    private constructor(`in`: Parcel) {
         title = `in`.readString() ?: ""
         artist = `in`.readString() ?: ""
         track = `in`.readString() ?: ""
