@@ -19,12 +19,12 @@ class StationsTabConfigTest {
         override fun getFloat(key: String?, defValue: Float): Float = data[key] as? Float ?: defValue
         override fun getBoolean(key: String?, defValue: Boolean): Boolean = data[key] as? Boolean ?: defValue
         override fun contains(key: String?): Boolean = data.containsKey(key)
-        override fun registerOnSharedPreferenceChangeListener(listener: SharedPreferences.OnSharedPreferenceChangeListener?) {}
-        override fun unregisterOnSharedPreferenceChangeListener(listener: SharedPreferences.OnSharedPreferenceChangeListener?) {}
+        override fun registerOnSharedPreferenceChangeListener(listener: SharedPreferences.OnSharedPreferenceChangeListener?) { /* No-op */ }
+        override fun unregisterOnSharedPreferenceChangeListener(listener: SharedPreferences.OnSharedPreferenceChangeListener?) { /* No-op */ }
 
         override fun edit(): SharedPreferences.Editor = object : SharedPreferences.Editor {
             override fun putString(key: String?, value: String?) = apply { if (key != null) data[key] = value }
-            override fun putStringSet(key: String?, values: MutableSet<String>?) = apply {}
+            override fun putStringSet(key: String?, values: MutableSet<String>?) = apply { /* No-op */ }
             override fun putInt(key: String?, value: Int) = apply { if (key != null) data[key] = value }
             override fun putLong(key: String?, value: Long) = apply { if (key != null) data[key] = value }
             override fun putFloat(key: String?, value: Float) = apply { if (key != null) data[key] = value }
@@ -32,7 +32,7 @@ class StationsTabConfigTest {
             override fun remove(key: String?) = apply { data.remove(key) }
             override fun clear() = apply { data.clear() }
             override fun commit(): Boolean = true
-            override fun apply() {}
+            override fun apply() { /* No-op */ }
         }
     }
 

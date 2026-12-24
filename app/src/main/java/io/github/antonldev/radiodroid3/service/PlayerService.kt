@@ -283,10 +283,12 @@ class PlayerService : JobIntentService(), RadioPlayer.PlayerListener {
 
         @Throws(RemoteException::class)
         override fun enableMPD(hostname: String?, port: Int) {
+            // No-op: legacy AIDL stub
         }
 
         @Throws(RemoteException::class)
         override fun disableMPD() {
+            // No-op: legacy AIDL stub
         }
 
         @Throws(RemoteException::class)
@@ -1030,9 +1032,11 @@ class PlayerService : JobIntentService(), RadioPlayer.PlayerListener {
                 }
 
                 override fun onBitmapFailed(errorDrawable: Drawable?) {
+                    // No-op
                 }
 
                 override fun onPrepareLoad(placeHolderDrawable: Drawable?) {
+                    // No-op
                 }
             }
         )
@@ -1163,6 +1167,7 @@ class PlayerService : JobIntentService(), RadioPlayer.PlayerListener {
     }
 
     override fun onBufferedTimeUpdate(bufferedMs: Long) {
+        // No-op
     }
 
     override fun foundShoutcastStream(bitrate: ShoutcastInfo?, isHls: Boolean) {

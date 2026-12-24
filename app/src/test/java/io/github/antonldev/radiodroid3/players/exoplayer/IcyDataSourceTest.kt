@@ -70,11 +70,11 @@ internal class IcyDataSourceTest {
             OkHttpClient(),
             TestTransferListener(),
             object : IcyDataSource.IcyDataSourceListener {
-                override fun onDataSourceConnected() {}
-                override fun onDataSourceConnectionLost() {}
-                override fun onDataSourceConnectionLostIrrecoverably() {}
-                override fun onDataSourceShoutcastInfo(shoutcastInfo: ShoutcastInfo?) {}
-                override fun onDataSourceStreamLiveInfo(streamLiveInfo: StreamLiveInfo?) {}
+                override fun onDataSourceConnected() { /* No-op */ }
+                override fun onDataSourceConnectionLost() { /* No-op */ }
+                override fun onDataSourceConnectionLostIrrecoverably() { /* No-op */ }
+                override fun onDataSourceShoutcastInfo(shoutcastInfo: ShoutcastInfo?) { /* No-op */ }
+                override fun onDataSourceStreamLiveInfo(streamLiveInfo: StreamLiveInfo?) { /* No-op */ }
                 override fun onDataSourceBytesRead(buffer: ByteArray, offset: Int, length: Int) {
                     output.append(String(buffer, offset, length))
                 }
@@ -103,21 +103,21 @@ internal class IcyDataSourceTest {
     }
 
     private class TestDataSourceListener : IcyDataSource.IcyDataSourceListener {
-        override fun onDataSourceConnected() {}
-        override fun onDataSourceConnectionLost() {}
-        override fun onDataSourceConnectionLostIrrecoverably() {}
-        override fun onDataSourceShoutcastInfo(shoutcastInfo: ShoutcastInfo?) {}
-        override fun onDataSourceStreamLiveInfo(streamLiveInfo: StreamLiveInfo?) {}
+        override fun onDataSourceConnected() { /* No-op */ }
+        override fun onDataSourceConnectionLost() { /* No-op */ }
+        override fun onDataSourceConnectionLostIrrecoverably() { /* No-op */ }
+        override fun onDataSourceShoutcastInfo(shoutcastInfo: ShoutcastInfo?) { /* No-op */ }
+        override fun onDataSourceStreamLiveInfo(streamLiveInfo: StreamLiveInfo?) { /* No-op */ }
         override fun onDataSourceBytesRead(buffer: ByteArray, offset: Int, length: Int) {
             transferredBytesWithoutMetadata.append(String(buffer, offset, length))
         }
     }
 
     private class TestTransferListener : TransferListener {
-        override fun onTransferInitializing(source: DataSource, dataSpec: DataSpec, isNetwork: Boolean) {}
-        override fun onTransferStart(source: DataSource, dataSpec: DataSpec, isNetwork: Boolean) {}
-        override fun onBytesTransferred(source: DataSource, dataSpec: DataSpec, isNetwork: Boolean, bytesTransferred: Int) {}
-        override fun onTransferEnd(source: DataSource, dataSpec: DataSpec, isNetwork: Boolean) {}
+        override fun onTransferInitializing(source: DataSource, dataSpec: DataSpec, isNetwork: Boolean) { /* No-op */ }
+        override fun onTransferStart(source: DataSource, dataSpec: DataSpec, isNetwork: Boolean) { /* No-op */ }
+        override fun onBytesTransferred(source: DataSource, dataSpec: DataSpec, isNetwork: Boolean, bytesTransferred: Int) { /* No-op */ }
+        override fun onTransferEnd(source: DataSource, dataSpec: DataSpec, isNetwork: Boolean) { /* No-op */ }
     }
 
     companion object {

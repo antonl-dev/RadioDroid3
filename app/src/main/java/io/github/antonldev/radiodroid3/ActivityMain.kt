@@ -202,7 +202,9 @@ class ActivityMain : AppCompatActivity(),
 
             // Add custom drawer listener for Android TV auto-selection
             mDrawerLayout.addDrawerListener(object : DrawerLayout.DrawerListener {
-                override fun onDrawerSlide(drawerView: View, slideOffset: Float) {}
+                override fun onDrawerSlide(drawerView: View, slideOffset: Float) {
+                    // No-op
+                }
 
                 override fun onDrawerOpened(drawerView: View) {
                     try {
@@ -227,8 +229,12 @@ class ActivityMain : AppCompatActivity(),
                     }
                 }
 
-                override fun onDrawerClosed(drawerView: View) {}
-                override fun onDrawerStateChanged(newState: Int) {}
+                override fun onDrawerClosed(drawerView: View) {
+                    // No-op
+                }
+                override fun onDrawerStateChanged(newState: Int) {
+                    // No-op
+                }
             })
 
             mDrawerToggle.syncState()

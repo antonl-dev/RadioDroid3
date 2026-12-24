@@ -266,9 +266,11 @@ class ExoPlayerWrapper :
     }
 
     override fun onDataSourceConnected() {
+        // No-op
     }
 
     override fun onDataSourceConnectionLost() {
+        // No-op
     }
 
     override fun onMetadata(metadata: Metadata) {

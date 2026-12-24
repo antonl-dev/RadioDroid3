@@ -281,18 +281,30 @@ class FragmentPlayerSmall : Fragment() {
     }
 
     inner class LifecycleCallbacks : Application.ActivityLifecycleCallbacks {
-        override fun onActivityCreated(activity: Activity, savedInstanceState: Bundle?) {}
+        override fun onActivityCreated(activity: Activity, savedInstanceState: Bundle?) {
+            // No-op
+        }
 
         override fun onActivityStarted(activity: Activity) {
             if (context == null) return
             tryPlayAtStart()
         }
 
-        override fun onActivityResumed(activity: Activity) {}
-        override fun onActivityPaused(activity: Activity) {}
-        override fun onActivityStopped(activity: Activity) {}
-        override fun onActivitySaveInstanceState(activity: Activity, outState: Bundle) {}
-        override fun onActivityDestroyed(activity: Activity) {}
+        override fun onActivityResumed(activity: Activity) {
+            // No-op
+        }
+        override fun onActivityPaused(activity: Activity) {
+            // No-op
+        }
+        override fun onActivityStopped(activity: Activity) {
+            // No-op
+        }
+        override fun onActivitySaveInstanceState(activity: Activity, outState: Bundle) {
+            // No-op
+        }
+        override fun onActivityDestroyed(activity: Activity) {
+            // No-op
+        }
     }
 
     companion object {

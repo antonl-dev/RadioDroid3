@@ -291,6 +291,7 @@ class IcyDataSource(
     override fun getResponseCode(): Int = 0
 
     override fun addTransferListener(transferListener: TransferListener) {
+        // No-op
     }
 
     companion object {

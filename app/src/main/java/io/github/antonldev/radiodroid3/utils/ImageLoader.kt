@@ -78,7 +78,9 @@ object ImageLoader {
                 onResult(ComposeArtworkState.Failed)
             }
 
-            override fun onLoadCleared(placeholder: Drawable?) {}
+            override fun onLoadCleared(placeholder: Drawable?) {
+                // No-op
+            }
         }
         Glide.with(appCtx)
             .asBitmap()
