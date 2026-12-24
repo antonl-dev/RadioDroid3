@@ -102,7 +102,8 @@ object StationDirectorySyncManager {
     ) {
         val appContext = context.applicationContext
         if (!shouldSyncNow(appContext, force)) {
-            onComplete?.invoke(false, PreferenceManager.getDefaultSharedPreferences(appContext).getInt(PREF_STATION_COUNT, 0))
+            val savedCount = PreferenceManager.getDefaultSharedPreferences(appContext).getInt(PREF_STATION_COUNT, 0)
+            onComplete?.invoke(false, savedCount)
             return
         }
         if (!syncInProgress.compareAndSet(false, true)) {

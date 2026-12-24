@@ -140,7 +140,8 @@ internal fun StationsScreen(
             text = {
                 Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                     Text(
-                        "Only ${highBitratePrompt.station.Bitrate} kbps stream is available (~${highBitratePrompt.mbPerHour} MB/hr). Play anyway?"
+                        "Only ${highBitratePrompt.station.Bitrate} kbps stream is available " +
+                            "(~${highBitratePrompt.mbPerHour} MB/hr). Play anyway?"
                     )
                     Row(
                         verticalAlignment = Alignment.CenterVertically,

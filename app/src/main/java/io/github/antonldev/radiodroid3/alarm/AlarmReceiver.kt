@@ -102,7 +102,9 @@ class AlarmReceiver : BroadcastReceiver() {
 
             val sharedPref = PreferenceManager.getDefaultSharedPreferences(radioDroidApp)
             val warnOnMetered = sharedPref.getBoolean("warn_no_wifi", false)
-            if (warnOnMetered && ConnectivityChecker.getCurrentConnectionType(radioDroidApp) == ConnectivityChecker.ConnectionType.METERED) {
+            val isMetered = ConnectivityChecker.getCurrentConnectionType(radioDroidApp) ==
+                ConnectivityChecker.ConnectionType.METERED
+            if (warnOnMetered && isMetered) {
                 playSystemAlarm(context)
             } else {
                 play(context, foundStation.StationUuid)

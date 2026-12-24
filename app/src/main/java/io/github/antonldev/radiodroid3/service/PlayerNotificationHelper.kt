@@ -40,7 +40,9 @@ internal object PlayerNotificationHelper {
         val nextIntent = Intent(context, PlayerService::class.java).apply { action = PlayerService.ACTION_SKIP_TO_NEXT }
         val pendingIntentNext = PendingIntent.getService(context, 0, nextIntent, pendingIntentFlag)
 
-        val previousIntent = Intent(context, PlayerService::class.java).apply { action = PlayerService.ACTION_SKIP_TO_PREVIOUS }
+        val previousIntent = Intent(context, PlayerService::class.java).apply {
+            action = PlayerService.ACTION_SKIP_TO_PREVIOUS
+        }
         val pendingIntentPrevious = PendingIntent.getService(context, 0, previousIntent, pendingIntentFlag)
 
         val contentIntent = PendingIntent.getActivity(

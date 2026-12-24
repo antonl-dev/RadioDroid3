@@ -108,7 +108,11 @@ internal fun EqualizerBottomSheet(
                 eqState.bands.forEach { band ->
                     val freqLabel = if (band.centerFreqHz >= 1000) {
                         val khz = band.centerFreqHz / 1000f
-                        if (khz == khz.toInt().toFloat()) "${khz.toInt()}k" else String.format(Locale.getDefault(), "%.1fk", khz)
+                        if (khz == khz.toInt().toFloat()) {
+                            "${khz.toInt()}k"
+                        } else {
+                            String.format(Locale.getDefault(), "%.1fk", khz)
+                        }
                     } else {
                         "${band.centerFreqHz}"
                     }

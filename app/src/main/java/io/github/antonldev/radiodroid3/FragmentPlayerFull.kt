@@ -229,14 +229,20 @@ class FragmentPlayerFull : Fragment() {
                                         PlayerServiceUtil.startRecording()
                                     } else {
                                         @Suppress("DEPRECATION")
-                                        requestPermissions(recordingsManager.getRequiredPermissions(), PERM_REQ_STORAGE_RECORD)
+                                        requestPermissions(
+                                            recordingsManager.getRequiredPermissions(),
+                                            PERM_REQ_STORAGE_RECORD
+                                        )
                                     }
                                 }
                                 updatePlaybackButtons(PlayerServiceUtil.isPlaying(), PlayerServiceUtil.isRecording())
                                 updateRunningRecording()
                                 mainHandler.postDelayed({
                                     if (!isAdded) return@postDelayed
-                                    updatePlaybackButtons(PlayerServiceUtil.isPlaying(), PlayerServiceUtil.isRecording())
+                                    updatePlaybackButtons(
+                                        PlayerServiceUtil.isPlaying(),
+                                        PlayerServiceUtil.isRecording()
+                                    )
                                     updateRunningRecording()
                                 }, 500)
                                 requestedBottomTab.value = 1
@@ -400,7 +406,8 @@ class FragmentPlayerFull : Fragment() {
         val showRewind = playing && !Utils.isRunningOnTV(ctx) && PlayerServiceUtil.canSeekBackward()
         val behindLive = if (showRewind) PlayerServiceUtil.isBehindLive() else false
 
-        val isBuffering = PlayerServiceUtil.getPlayerState() == io.github.antonldev.radiodroid3.players.PlayState.PrePlaying
+        val isBuffering =
+            PlayerServiceUtil.getPlayerState() == io.github.antonldev.radiodroid3.players.PlayState.PrePlaying
         uiState.update {
             it.copy(
                 isPlaying = playing,

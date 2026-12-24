@@ -76,7 +76,10 @@ class ApplicationSelectorDialog : DialogFragment() {
                                                     },
                                                     update = { iv ->
                                                         iv.setImageDrawable(
-                                                            ExternalPlayerHelper.loadAppIcon(iv.context, app.packageName)
+                                                            ExternalPlayerHelper.loadAppIcon(
+                                                                iv.context,
+                                                                app.packageName
+                                                            )
                                                         )
                                                     }
                                                 )

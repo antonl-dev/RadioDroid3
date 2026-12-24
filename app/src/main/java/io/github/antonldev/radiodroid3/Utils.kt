@@ -443,7 +443,10 @@ object Utils {
 
     @JvmStatic
     fun verifyStoragePermissions(fragment: Fragment, request_id: Int): Boolean {
-        val permission = ContextCompat.checkSelfPermission(fragment.requireContext(), Manifest.permission.WRITE_EXTERNAL_STORAGE)
+        val permission = ContextCompat.checkSelfPermission(
+            fragment.requireContext(),
+            Manifest.permission.WRITE_EXTERNAL_STORAGE
+        )
         if (permission != PackageManager.PERMISSION_GRANTED) {
             @Suppress("DEPRECATION")
             fragment.requestPermissions(PERMISSIONS_STORAGE, request_id)
@@ -568,7 +571,10 @@ object Utils {
     @JvmStatic
     fun resourceToUri(resources: Resources, resID: Int): Uri {
         return Uri.parse(
-            "${ContentResolver.SCHEME_ANDROID_RESOURCE}://${resources.getResourcePackageName(resID)}/${resources.getResourceTypeName(resID)}/${resources.getResourceEntryName(resID)}"
+            "${ContentResolver.SCHEME_ANDROID_RESOURCE}://" +
+                "${resources.getResourcePackageName(resID)}/" +
+                "${resources.getResourceTypeName(resID)}/" +
+                resources.getResourceEntryName(resID)
         )
     }
 

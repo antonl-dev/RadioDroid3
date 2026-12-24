@@ -20,7 +20,10 @@ class CastHandler {
 
     fun onResume() {}
 
-    fun getRouteItem(@Suppress("UNUSED_PARAMETER") context: Context, @Suppress("UNUSED_PARAMETER") menu: Menu): MenuItem? = null
+    fun getRouteItem(
+        @Suppress("UNUSED_PARAMETER") context: Context,
+        @Suppress("UNUSED_PARAMETER") menu: Menu
+    ): MenuItem? = null
 
     val isCastSessionAvailable: Boolean
         get() = false

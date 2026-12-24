@@ -19,7 +19,9 @@ object LocalCountryHelper {
         }
     }
 
-    fun buildCountryOptions(displayLocale: Locale = Locale.getDefault()): Pair<Array<CharSequence>, Array<CharSequence>> {
+    fun buildCountryOptions(
+        displayLocale: Locale = Locale.getDefault()
+    ): Pair<Array<CharSequence>, Array<CharSequence>> {
         val countries = Locale.getISOCountries()
             .map { code ->
                 val name = Locale.Builder().setRegion(code).build()

@@ -22,7 +22,10 @@ object RadioBrowserServerManager {
             val sharedPreferences = PreferenceManager.getDefaultSharedPreferences(context)
             val checkRadioBrowserServer = sharedPreferences.getBoolean("settings_check_radio_browser_server", false)
             if (!checkRadioBrowserServer) {
-                Log.i("DNS", "Radio Browser server checking disabled in preferences, skipping server availability check for $serverName")
+                Log.i(
+                    "DNS",
+                    "Radio Browser server checking disabled in preferences, skipping check for $serverName"
+                )
                 return true
             }
         } else {

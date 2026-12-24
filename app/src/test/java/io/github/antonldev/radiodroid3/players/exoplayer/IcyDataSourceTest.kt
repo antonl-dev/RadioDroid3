@@ -20,14 +20,20 @@ internal class IcyDataSourceTest {
 
     @Test
     fun sendToDataSourceListenersWithoutMetadata_canHandleMultipleMetadataFrames() {
-        val buffer = "OFFSETaudio1audio2\u0001METADATAMETADATAaudio3audio4audio5\u0002METADATAMETADATAMETADATAMETADATAaudio6".toByteArray()
+        val buffer = (
+            "OFFSETaudio1audio2\u0001METADATAMETADATAaudio3audio4audio5" +
+                "\u0002METADATAMETADATAMETADATAMETADATAaudio6"
+            ).toByteArray()
         val offset = 6
         icyDataSource.remainingUntilMetadata = "audioN".length * 2
         icyDataSource.shoutcastInfo!!.metadataOffset = "audioN".length * 3
         icyDataSource.metadataBytesToSkip = 0
         icyDataSource.sendToDataSourceListenersWithoutMetadata(buffer, offset, buffer.size - offset)
         assertEquals("audio1audio2audio3audio4audio5audio6", transferredBytesWithoutMetadata.toString())
-        assertEquals(icyDataSource.shoutcastInfo!!.metadataOffset - "audioN".length, icyDataSource.remainingUntilMetadata)
+        assertEquals(
+            icyDataSource.shoutcastInfo!!.metadataOffset - "audioN".length,
+            icyDataSource.remainingUntilMetadata
+        )
         assertEquals(0, icyDataSource.metadataBytesToSkip)
     }
 
@@ -41,7 +47,10 @@ internal class IcyDataSourceTest {
         icyDataSource.sendToDataSourceListenersWithoutMetadata(buffer, offset, buffer.size - offset)
         assertEquals("audio7audio8audio9audioAaudioB", transferredBytesWithoutMetadata.toString())
         assertEquals(16 - "META".length, icyDataSource.metadataBytesToSkip)
-        assertEquals(icyDataSource.shoutcastInfo!!.metadataOffset + 16 - "META".length, icyDataSource.remainingUntilMetadata)
+        assertEquals(
+            icyDataSource.shoutcastInfo!!.metadataOffset + 16 - "META".length,
+            icyDataSource.remainingUntilMetadata
+        )
     }
 
     @Test
@@ -49,7 +58,10 @@ internal class IcyDataSourceTest {
         sendToDataSourceListenersWithoutMetadata_canHandleIncompleteMetaDataFrames()
         val buffer = "DATAMETADATAaudioCaudioDaudioE\u0001METADATAMETADATAaudioF".toByteArray()
         icyDataSource.sendToDataSourceListenersWithoutMetadata(buffer, 0, buffer.size)
-        assertEquals("audio7audio8audio9audioAaudioBaudioCaudioDaudioEaudioF", transferredBytesWithoutMetadata.toString())
+        assertEquals(
+            "audio7audio8audio9audioAaudioBaudioCaudioDaudioEaudioF",
+            transferredBytesWithoutMetadata.toString()
+        )
         assertEquals(0, icyDataSource.metadataBytesToSkip)
         assertEquals("audioN".length * 2, icyDataSource.remainingUntilMetadata)
     }
@@ -116,7 +128,12 @@ internal class IcyDataSourceTest {
     private class TestTransferListener : TransferListener {
         override fun onTransferInitializing(source: DataSource, dataSpec: DataSpec, isNetwork: Boolean) { /* No-op */ }
         override fun onTransferStart(source: DataSource, dataSpec: DataSpec, isNetwork: Boolean) { /* No-op */ }
-        override fun onBytesTransferred(source: DataSource, dataSpec: DataSpec, isNetwork: Boolean, bytesTransferred: Int) { /* No-op */ }
+        override fun onBytesTransferred(
+            source: DataSource,
+            dataSpec: DataSpec,
+            isNetwork: Boolean,
+            bytesTransferred: Int
+        ) { /* No-op */ }
         override fun onTransferEnd(source: DataSource, dataSpec: DataSpec, isNetwork: Boolean) { /* No-op */ }
     }
 

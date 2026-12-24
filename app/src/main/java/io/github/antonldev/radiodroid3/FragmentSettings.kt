@@ -104,15 +104,24 @@ class FragmentSettings : PreferenceFragmentCompat(),
         val ctx = context ?: return
         val prefs = preferenceManager.sharedPreferences
         findPreference<Preference>("shareapp_package")?.summary = prefs?.getString("shareapp_package", "")
-        findPreference<Preference>("pref_category_ui")?.icon = Utils.IconicsIcon(ctx, CommunityMaterial.Icon2.cmd_monitor)
-        findPreference<Preference>("pref_category_startup")?.icon = Utils.IconicsIcon(ctx, GoogleMaterial.Icon.gmd_flight_takeoff)
-        findPreference<Preference>("pref_category_interaction")?.icon = Utils.IconicsIcon(ctx, CommunityMaterial.Icon.cmd_gesture_tap)
-        findPreference<Preference>("pref_category_player")?.icon = Utils.IconicsIcon(ctx, CommunityMaterial.Icon2.cmd_play)
-        findPreference<Preference>("pref_category_alarm")?.icon = Utils.IconicsIcon(ctx, CommunityMaterial.Icon.cmd_clock_outline)
-        findPreference<Preference>("pref_category_connectivity")?.icon = Utils.IconicsIcon(ctx, GoogleMaterial.Icon.gmd_import_export)
-        findPreference<Preference>("pref_category_recordings")?.icon = Utils.IconicsIcon(ctx, CommunityMaterial.Icon2.cmd_record_rec)
-        findPreference<Preference>("pref_category_mpd")?.icon = Utils.IconicsIcon(ctx, CommunityMaterial.Icon2.cmd_speaker_wireless)
-        findPreference<Preference>("pref_category_other")?.icon = Utils.IconicsIcon(ctx, CommunityMaterial.Icon2.cmd_information_outline)
+        findPreference<Preference>("pref_category_ui")?.icon =
+            Utils.IconicsIcon(ctx, CommunityMaterial.Icon2.cmd_monitor)
+        findPreference<Preference>("pref_category_startup")?.icon =
+            Utils.IconicsIcon(ctx, GoogleMaterial.Icon.gmd_flight_takeoff)
+        findPreference<Preference>("pref_category_interaction")?.icon =
+            Utils.IconicsIcon(ctx, CommunityMaterial.Icon.cmd_gesture_tap)
+        findPreference<Preference>("pref_category_player")?.icon =
+            Utils.IconicsIcon(ctx, CommunityMaterial.Icon2.cmd_play)
+        findPreference<Preference>("pref_category_alarm")?.icon =
+            Utils.IconicsIcon(ctx, CommunityMaterial.Icon.cmd_clock_outline)
+        findPreference<Preference>("pref_category_connectivity")?.icon =
+            Utils.IconicsIcon(ctx, GoogleMaterial.Icon.gmd_import_export)
+        findPreference<Preference>("pref_category_recordings")?.icon =
+            Utils.IconicsIcon(ctx, CommunityMaterial.Icon2.cmd_record_rec)
+        findPreference<Preference>("pref_category_mpd")?.icon =
+            Utils.IconicsIcon(ctx, CommunityMaterial.Icon2.cmd_speaker_wireless)
+        findPreference<Preference>("pref_category_other")?.icon =
+            Utils.IconicsIcon(ctx, CommunityMaterial.Icon2.cmd_information_outline)
     }
 
     private fun refreshToolbar() {
@@ -328,8 +337,10 @@ class FragmentSettings : PreferenceFragmentCompat(),
                         countryPref.value = LocalCountryHelper.VALUE_AUTO
                     }
                 }
-                val shimmerPref = findPreference<androidx.preference.CheckBoxPreference>(DevicePerformance.PREF_SHIMMER_ENABLED)
-                val fadePref = findPreference<androidx.preference.CheckBoxPreference>(DevicePerformance.PREF_FADE_ENABLED)
+                val shimmerPref =
+                    findPreference<androidx.preference.CheckBoxPreference>(DevicePerformance.PREF_SHIMMER_ENABLED)
+                val fadePref =
+                    findPreference<androidx.preference.CheckBoxPreference>(DevicePerformance.PREF_FADE_ENABLED)
                 context?.let { ctx ->
                     shimmerPref?.isChecked = DevicePerformance.isShimmerEnabled(ctx)
                     fadePref?.isChecked = DevicePerformance.isFadeEnabled(ctx)
@@ -364,7 +375,10 @@ class FragmentSettings : PreferenceFragmentCompat(),
                     val ctx = context ?: return@setOnPreferenceClickListener true
                     val prefs = preferenceManager.sharedPreferences ?: return@setOnPreferenceClickListener true
                     io.github.antonldev.radiodroid3.ui.components.showCustomizeTabsDialog(ctx, prefs) {
-                        androidx.lifecycle.ViewModelProvider(requireActivity())[io.github.antonldev.radiodroid3.station.SearchViewModel::class.java].selectedTabIndex = -1
+                        val searchVm = androidx.lifecycle.ViewModelProvider(requireActivity())[
+                            io.github.antonldev.radiodroid3.station.SearchViewModel::class.java
+                        ]
+                        searchVm.selectedTabIndex = -1
                     }
                     true
                 }

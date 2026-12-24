@@ -458,7 +458,11 @@ private fun MpdServerCard(
                         else R.drawable.ic_mpd_disconnected_24dp
                     ),
                     contentDescription = null,
-                    tint = if (server.connected) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant,
+                    tint = if (server.connected) {
+                        MaterialTheme.colorScheme.primary
+                    } else {
+                        MaterialTheme.colorScheme.onSurfaceVariant
+                    },
                     modifier = Modifier.size(20.dp)
                 )
                 Text(

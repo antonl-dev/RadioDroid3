@@ -118,7 +118,10 @@ class TagsView @JvmOverloads constructor(
         mTagBackgroundColor = a.getColor(R.styleable.TagsView_tagBackgroundColor, mTagBackgroundColor)
         mCornerRadius = a.getDimensionPixelSize(R.styleable.TagsView_cornerRadius, mCornerRadius)
         mTagHeight = a.getDimensionPixelSize(R.styleable.TagsView_tagHeight, mTagHeight)
-        mTextHorizontalPadding = a.getDimensionPixelSize(R.styleable.TagsView_textHorizontalPadding, mTextHorizontalPadding)
+        mTextHorizontalPadding = a.getDimensionPixelSize(
+            R.styleable.TagsView_textHorizontalPadding,
+            mTextHorizontalPadding
+        )
         mTextVerticalMargin = a.getDimensionPixelSize(R.styleable.TagsView_textVerticalMargin, mTextVerticalMargin)
         a.recycle()
     }

@@ -45,7 +45,10 @@ class SearchQueryParserTest {
     @Test
     fun formatPrefixedQuery_quotesOnlyWhenSpacesPresent() {
         assertEquals("tag:house ", SearchQueryParser.formatPrefixedQuery(SearchQueryParser.SearchMode.BY_TAG, "house"))
-        assertEquals("""tag:"deep house" """, SearchQueryParser.formatPrefixedQuery(SearchQueryParser.SearchMode.BY_TAG, "deep house"))
+        assertEquals(
+            """tag:"deep house" """,
+            SearchQueryParser.formatPrefixedQuery(SearchQueryParser.SearchMode.BY_TAG, "deep house")
+        )
     }
 
     @Test

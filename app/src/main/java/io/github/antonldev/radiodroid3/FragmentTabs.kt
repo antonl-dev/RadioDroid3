@@ -34,7 +34,8 @@ class FragmentTabs : Fragment(), IFragmentRefreshable, IFragmentSearchable {
     private val itsAdressWWWCountries = "json/countrycodes"
     private val itsAdressWWWLanguages = "json/languages"
 
-    private var queuedSearchQuery: String? = null // Search may be requested before onCreateView or before Search tab is created
+    // Search may be requested before onCreateView or before Search tab is created
+    private var queuedSearchQuery: String? = null
     private var queuedSearchStyle: StationsFilter.SearchStyle = StationsFilter.SearchStyle.ByName
     private var hasQueuedSearch = false
     private var previousTabBeforeSearch: Int = -1
@@ -125,7 +126,8 @@ class FragmentTabs : Fragment(), IFragmentRefreshable, IFragmentSearchable {
                 return countryCode
             }
         }
-        val localeCountry = androidx.core.os.ConfigurationCompat.getLocales(ctx.resources.configuration)[0]?.country.orEmpty()
+        val localeCountry = androidx.core.os.ConfigurationCompat
+            .getLocales(ctx.resources.configuration)[0]?.country.orEmpty()
         Log.d("MAIN", "Locale: '$localeCountry'")
         return if (localeCountry.length == 2) localeCountry else null
     }

@@ -340,7 +340,11 @@ internal fun FullPlayerScreen(
                         Icon(
                             painter = painterResource(R.drawable.ic_replay_15_circle),
                             contentDescription = stringResource(
-                                if (state.isBehindLive) R.string.description_btn_go_live else R.string.description_btn_rewind
+                                if (state.isBehindLive) {
+                                    R.string.description_btn_go_live
+                                } else {
+                                    R.string.description_btn_rewind
+                                }
                             )
                         )
                     }
@@ -466,7 +470,8 @@ internal fun FullPlayerScreen(
                                     io.github.antonldev.radiodroid3.ui.components.showMaterialConfirmDialog(
                                         context = context,
                                         title = "Change music search app?",
-                                        message = "Currently using ${resolvedProvider.first.label}. Choose another app?",
+                                        message = "Currently using ${resolvedProvider.first.label}. " +
+                                            "Choose another app?",
                                         confirmText = "Change",
                                         cancelText = cancelLabel
                                     ) {

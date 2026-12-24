@@ -44,7 +44,8 @@ class ConnectivityChecker {
                 override fun onCapabilitiesChanged(network: Network, networkCapabilities: NetworkCapabilities) {
                     val connected = networkCapabilities.hasCapability(NetworkCapabilities.NET_CAPABILITY_INTERNET)
                     val metered = !networkCapabilities.hasCapability(NetworkCapabilities.NET_CAPABILITY_NOT_METERED)
-                    onConnectivityChanged(connected, if (metered) ConnectionType.METERED else ConnectionType.NOT_METERED)
+                    val type = if (metered) ConnectionType.METERED else ConnectionType.NOT_METERED
+                    onConnectivityChanged(connected, type)
                 }
             }
             cm.registerNetworkCallback(NetworkRequest.Builder().build(), networkCallback!!)
@@ -53,7 +54,8 @@ class ConnectivityChecker {
                 override fun onReceive(context: Context, intent: Intent) {
                     val connected = !intent.hasExtra(ConnectivityManager.EXTRA_NO_CONNECTIVITY)
                     val metered = ConnectivityManagerCompat.isActiveNetworkMetered(cm)
-                    onConnectivityChanged(connected, if (metered) ConnectionType.METERED else ConnectionType.NOT_METERED)
+                    val type = if (metered) ConnectionType.METERED else ConnectionType.NOT_METERED
+                    onConnectivityChanged(connected, type)
                 }
             }
             context.registerReceiver(networkBroadcastReceiver, IntentFilter(ConnectivityManager.CONNECTIVITY_ACTION))

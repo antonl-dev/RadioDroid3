@@ -37,7 +37,10 @@ interface TrackHistoryDao {
     @Query("UPDATE track_history SET art_url = :artUrl WHERE uid = :id")
     fun setTrackArtUrl(id: Int, artUrl: String)
 
-    @Query("DELETE FROM track_history WHERE uid < (SELECT MIN(uid) FROM (SELECT uid FROM track_history ORDER BY uid DESC LIMIT :limit))")
+    @Query(
+        "DELETE FROM track_history WHERE uid < " +
+            "(SELECT MIN(uid) FROM (SELECT uid FROM track_history ORDER BY uid DESC LIMIT :limit))"
+    )
     fun truncateHistory(limit: Int)
 
     @Query("DELETE FROM track_history")

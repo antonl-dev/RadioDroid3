@@ -370,7 +370,11 @@ private fun MiniPlayerBar(
                             .size(40.dp)
                             .clip(shape),
                         useThumbnail = true,
-                        fallbackBackground = if (useCircularIcons) Color.Black else MaterialTheme.colorScheme.surfaceContainerHigh
+                        fallbackBackground = if (useCircularIcons) {
+                            Color.Black
+                        } else {
+                            MaterialTheme.colorScheme.surfaceContainerHigh
+                        }
                     )
                 }
 

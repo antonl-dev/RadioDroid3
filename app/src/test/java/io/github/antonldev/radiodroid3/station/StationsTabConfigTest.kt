@@ -19,8 +19,12 @@ class StationsTabConfigTest {
         override fun getFloat(key: String?, defValue: Float): Float = data[key] as? Float ?: defValue
         override fun getBoolean(key: String?, defValue: Boolean): Boolean = data[key] as? Boolean ?: defValue
         override fun contains(key: String?): Boolean = data.containsKey(key)
-        override fun registerOnSharedPreferenceChangeListener(listener: SharedPreferences.OnSharedPreferenceChangeListener?) { /* No-op */ }
-        override fun unregisterOnSharedPreferenceChangeListener(listener: SharedPreferences.OnSharedPreferenceChangeListener?) { /* No-op */ }
+        override fun registerOnSharedPreferenceChangeListener(
+            listener: SharedPreferences.OnSharedPreferenceChangeListener?
+        ) { /* No-op */ }
+        override fun unregisterOnSharedPreferenceChangeListener(
+            listener: SharedPreferences.OnSharedPreferenceChangeListener?
+        ) { /* No-op */ }
 
         override fun edit(): SharedPreferences.Editor = object : SharedPreferences.Editor {
             override fun putString(key: String?, value: String?) = apply { if (key != null) data[key] = value }

@@ -354,14 +354,24 @@ class ActivityMain : AppCompatActivity(),
                 if (newState == BottomSheetBehavior.STATE_EXPANDED) {
                     if (smallPlayerFragment.context == null) return
 
-                    bottomSheet.setPadding(bottomSheet.paddingLeft, statusBarTopInset, bottomSheet.paddingRight, bottomSheet.paddingBottom)
+                    bottomSheet.setPadding(
+                        bottomSheet.paddingLeft,
+                        statusBarTopInset,
+                        bottomSheet.paddingRight,
+                        bottomSheet.paddingBottom
+                    )
                     smallPlayerFragment.setRole(FragmentPlayerSmall.Role.HEADER)
 
                     mFragmentManager.findFragmentById(R.id.containerView)?.let { containerFragment ->
                         mFragmentManager.beginTransaction().hide(containerFragment).commit()
                     }
                 } else if (newState == BottomSheetBehavior.STATE_COLLAPSED) {
-                    bottomSheet.setPadding(bottomSheet.paddingLeft, 0, bottomSheet.paddingRight, bottomSheet.paddingBottom)
+                    bottomSheet.setPadding(
+                        bottomSheet.paddingLeft,
+                        0,
+                        bottomSheet.paddingRight,
+                        bottomSheet.paddingBottom
+                    )
                     smallPlayerFragment.setRole(FragmentPlayerSmall.Role.PLAYER)
                     fullPlayerFragment.resetScroll()
 
@@ -387,7 +397,12 @@ class ActivityMain : AppCompatActivity(),
                 if (statusBarTopInset > 0) {
                     val topPad = (statusBarTopInset - bottomSheet.top).coerceIn(0, statusBarTopInset)
                     if (bottomSheet.paddingTop != topPad) {
-                        bottomSheet.setPadding(bottomSheet.paddingLeft, topPad, bottomSheet.paddingRight, bottomSheet.paddingBottom)
+                        bottomSheet.setPadding(
+                            bottomSheet.paddingLeft,
+                            topPad,
+                            bottomSheet.paddingRight,
+                            bottomSheet.paddingBottom
+                        )
                     }
                 }
             }
@@ -818,7 +833,11 @@ class ActivityMain : AppCompatActivity(),
             R.id.action_open_alarm -> {
                 selectedMenuItem = R.id.nav_item_alarm
                 val f = FragmentAlarm()
-                val backStackTag = if (useBottomNavigation()) FRAGMENT_FROM_BACKSTACK.toString() else R.id.nav_item_alarm.toString()
+                val backStackTag = if (useBottomNavigation()) {
+                    FRAGMENT_FROM_BACKSTACK.toString()
+                } else {
+                    R.id.nav_item_alarm.toString()
+                }
                 mFragmentManager.beginTransaction()
                     .replace(R.id.containerView, f)
                     .addToBackStack(backStackTag)
@@ -925,7 +944,8 @@ class ActivityMain : AppCompatActivity(),
 
         when {
             startupAction == resources.getString(R.string.startup_show_history) -> selectMenuItem(R.id.nav_item_history)
-            startupAction == resources.getString(R.string.startup_show_favorites) -> selectMenuItem(R.id.nav_item_starred)
+            startupAction == resources.getString(R.string.startup_show_favorites) ->
+                selectMenuItem(R.id.nav_item_starred)
             startupAction == resources.getString(R.string.startup_show_all_stations) || selectedMenuItem < 0 ->
                 selectMenuItem(R.id.nav_item_stations)
             else -> selectMenuItem(selectedMenuItem)

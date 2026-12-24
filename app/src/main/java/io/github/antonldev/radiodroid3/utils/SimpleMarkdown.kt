@@ -149,9 +149,12 @@ object SimpleMarkdown {
             if (end <= start) continue
             when (token.kind) {
                 SpanKind.BOLD -> builder.setSpan(StyleSpan(Typeface.BOLD), start, end, Spanned.SPAN_EXCLUSIVE_EXCLUSIVE)
-                SpanKind.ITALIC -> builder.setSpan(StyleSpan(Typeface.ITALIC), start, end, Spanned.SPAN_EXCLUSIVE_EXCLUSIVE)
-                SpanKind.BOLD_ITALIC -> builder.setSpan(StyleSpan(Typeface.BOLD_ITALIC), start, end, Spanned.SPAN_EXCLUSIVE_EXCLUSIVE)
-                SpanKind.CODE -> builder.setSpan(TypefaceSpan("monospace"), start, end, Spanned.SPAN_EXCLUSIVE_EXCLUSIVE)
+                SpanKind.ITALIC ->
+                    builder.setSpan(StyleSpan(Typeface.ITALIC), start, end, Spanned.SPAN_EXCLUSIVE_EXCLUSIVE)
+                SpanKind.BOLD_ITALIC ->
+                    builder.setSpan(StyleSpan(Typeface.BOLD_ITALIC), start, end, Spanned.SPAN_EXCLUSIVE_EXCLUSIVE)
+                SpanKind.CODE ->
+                    builder.setSpan(TypefaceSpan("monospace"), start, end, Spanned.SPAN_EXCLUSIVE_EXCLUSIVE)
                 SpanKind.LINK -> token.url?.let {
                     builder.setSpan(URLSpan(it), start, end, Spanned.SPAN_EXCLUSIVE_EXCLUSIVE)
                 }

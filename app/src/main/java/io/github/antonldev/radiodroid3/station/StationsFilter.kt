@@ -82,9 +82,12 @@ class StationsFilter(
         val dao = StationDirectoryDatabase.getDatabase(context).stationDirectoryDao()
         val entities = when (style) {
             SearchStyle.ByName -> dao.searchByName(query, showBroken, StationFilterHelpers.SEARCH_RESULT_LIMIT)
-            SearchStyle.ByTagExact -> dao.searchByTag(query, localFilter, showBroken, StationFilterHelpers.SEARCH_RESULT_LIMIT)
-            SearchStyle.ByCountryCodeExact -> dao.searchByCountry(query, localFilter, showBroken, StationFilterHelpers.SEARCH_RESULT_LIMIT)
-            SearchStyle.ByLanguageExact -> dao.searchByLanguage(query, localFilter, showBroken, StationFilterHelpers.SEARCH_RESULT_LIMIT)
+            SearchStyle.ByTagExact ->
+                dao.searchByTag(query, localFilter, showBroken, StationFilterHelpers.SEARCH_RESULT_LIMIT)
+            SearchStyle.ByCountryCodeExact ->
+                dao.searchByCountry(query, localFilter, showBroken, StationFilterHelpers.SEARCH_RESULT_LIMIT)
+            SearchStyle.ByLanguageExact ->
+                dao.searchByLanguage(query, localFilter, showBroken, StationFilterHelpers.SEARCH_RESULT_LIMIT)
         }
         return entities.map { it.toDataRadioStation() }
     }

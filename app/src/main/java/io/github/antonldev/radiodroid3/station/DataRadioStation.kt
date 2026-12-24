@@ -263,7 +263,12 @@ class DataRadioStation : Parcelable {
 
         override fun onBitmapLoaded(bitmap: Bitmap) {
             if (Build.VERSION.SDK_INT >= 25) {
-                val playByUUIDintent = Intent(MediaSessionCallback.ACTION_PLAY_STATION_BY_UUID, null, ctx, ActivityMain::class.java)
+                val playByUUIDintent = Intent(
+                    MediaSessionCallback.ACTION_PLAY_STATION_BY_UUID,
+                    null,
+                    ctx,
+                    ActivityMain::class.java
+                )
                     .putExtra(MediaSessionCallback.EXTRA_STATION_UUID, station.StationUuid)
                 val shortcut = ShortcutInfo.Builder(ctx.applicationContext, ctx.packageName + "/" + station.StationUuid)
                     .setShortLabel(formatShortcutLabel(station.Name))

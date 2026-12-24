@@ -260,63 +260,6 @@
     <ID>MagicNumber:Utils.kt$Utils$65535</ID>
     <ID>MatchingDeclarationName:FullPlayerScreen.kt$FullPlayerUiState</ID>
     <ID>MatchingDeclarationName:MusicSearchDialog.kt$MusicSearchProvider</ID>
-    <ID>MaxLineLength:ActivityMain.kt$ActivityMain$startupAction == resources.getString(R.string.startup_show_favorites) -&gt; selectMenuItem(R.id.nav_item_starred)</ID>
-    <ID>MaxLineLength:ActivityMain.kt$ActivityMain$val backStackTag = if (useBottomNavigation()) FRAGMENT_FROM_BACKSTACK.toString() else R.id.nav_item_alarm.toString()</ID>
-    <ID>MaxLineLength:ActivityMain.kt$ActivityMain.&lt;no name provided&gt;$bottomSheet.setPadding(bottomSheet.paddingLeft, 0, bottomSheet.paddingRight, bottomSheet.paddingBottom)</ID>
-    <ID>MaxLineLength:ActivityMain.kt$ActivityMain.&lt;no name provided&gt;$bottomSheet.setPadding(bottomSheet.paddingLeft, statusBarTopInset, bottomSheet.paddingRight, bottomSheet.paddingBottom)</ID>
-    <ID>MaxLineLength:ActivityMain.kt$ActivityMain.&lt;no name provided&gt;$bottomSheet.setPadding(bottomSheet.paddingLeft, topPad, bottomSheet.paddingRight, bottomSheet.paddingBottom)</ID>
-    <ID>MaxLineLength:AlarmReceiver.kt$AlarmReceiver$if</ID>
-    <ID>MaxLineLength:ApplicationSelectorDialog.kt$ApplicationSelectorDialog$ExternalPlayerHelper.loadAppIcon(iv.context, app.packageName)</ID>
-    <ID>MaxLineLength:ConnectivityChecker.kt$ConnectivityChecker.&lt;no name provided&gt;$onConnectivityChanged(connected, if (metered) ConnectionType.METERED else ConnectionType.NOT_METERED)</ID>
-    <ID>MaxLineLength:DataRadioStation.kt$DataRadioStation.RadioIconTarget$val</ID>
-    <ID>MaxLineLength:EqualizerSheet.kt$if (khz == khz.toInt().toFloat()) "${khz.toInt()}k" else String.format(Locale.getDefault(), "%.1fk", khz)</ID>
-    <ID>MaxLineLength:FavouriteManager.kt$FavouriteManager.SetDynamicAppLauncherShortcuts$inner</ID>
-    <ID>MaxLineLength:FragmentPlayerFull.kt$FragmentPlayerFull$requestPermissions(recordingsManager.getRequiredPermissions(), PERM_REQ_STORAGE_RECORD)</ID>
-    <ID>MaxLineLength:FragmentPlayerFull.kt$FragmentPlayerFull$updatePlaybackButtons(PlayerServiceUtil.isPlaying(), PlayerServiceUtil.isRecording())</ID>
-    <ID>MaxLineLength:FragmentPlayerFull.kt$FragmentPlayerFull$val isBuffering = PlayerServiceUtil.getPlayerState() == io.github.antonldev.radiodroid3.players.PlayState.PrePlaying</ID>
-    <ID>MaxLineLength:FragmentPlayerSmall.kt$fallbackBackground = if (useCircularIcons) Color.Black else MaterialTheme.colorScheme.surfaceContainerHigh</ID>
-    <ID>MaxLineLength:FragmentSettings.kt$FragmentSettings$androidx.lifecycle.ViewModelProvider(requireActivity())[io.github.antonldev.radiodroid3.station.SearchViewModel::class.java].selectedTabIndex = -1</ID>
-    <ID>MaxLineLength:FragmentSettings.kt$FragmentSettings$findPreference&lt;Preference&gt;("pref_category_alarm")?.icon = Utils.IconicsIcon(ctx, CommunityMaterial.Icon.cmd_clock_outline)</ID>
-    <ID>MaxLineLength:FragmentSettings.kt$FragmentSettings$findPreference&lt;Preference&gt;("pref_category_connectivity")?.icon = Utils.IconicsIcon(ctx, GoogleMaterial.Icon.gmd_import_export)</ID>
-    <ID>MaxLineLength:FragmentSettings.kt$FragmentSettings$findPreference&lt;Preference&gt;("pref_category_interaction")?.icon = Utils.IconicsIcon(ctx, CommunityMaterial.Icon.cmd_gesture_tap)</ID>
-    <ID>MaxLineLength:FragmentSettings.kt$FragmentSettings$findPreference&lt;Preference&gt;("pref_category_mpd")?.icon = Utils.IconicsIcon(ctx, CommunityMaterial.Icon2.cmd_speaker_wireless)</ID>
-    <ID>MaxLineLength:FragmentSettings.kt$FragmentSettings$findPreference&lt;Preference&gt;("pref_category_other")?.icon = Utils.IconicsIcon(ctx, CommunityMaterial.Icon2.cmd_information_outline)</ID>
-    <ID>MaxLineLength:FragmentSettings.kt$FragmentSettings$findPreference&lt;Preference&gt;("pref_category_player")?.icon = Utils.IconicsIcon(ctx, CommunityMaterial.Icon2.cmd_play)</ID>
-    <ID>MaxLineLength:FragmentSettings.kt$FragmentSettings$findPreference&lt;Preference&gt;("pref_category_recordings")?.icon = Utils.IconicsIcon(ctx, CommunityMaterial.Icon2.cmd_record_rec)</ID>
-    <ID>MaxLineLength:FragmentSettings.kt$FragmentSettings$findPreference&lt;Preference&gt;("pref_category_startup")?.icon = Utils.IconicsIcon(ctx, GoogleMaterial.Icon.gmd_flight_takeoff)</ID>
-    <ID>MaxLineLength:FragmentSettings.kt$FragmentSettings$findPreference&lt;Preference&gt;("pref_category_ui")?.icon = Utils.IconicsIcon(ctx, CommunityMaterial.Icon2.cmd_monitor)</ID>
-    <ID>MaxLineLength:FragmentSettings.kt$FragmentSettings$val fadePref = findPreference&lt;androidx.preference.CheckBoxPreference&gt;(DevicePerformance.PREF_FADE_ENABLED)</ID>
-    <ID>MaxLineLength:FragmentSettings.kt$FragmentSettings$val shimmerPref = findPreference&lt;androidx.preference.CheckBoxPreference&gt;(DevicePerformance.PREF_SHIMMER_ENABLED)</ID>
-    <ID>MaxLineLength:FragmentTabs.kt$FragmentTabs$private var queuedSearchQuery: String? = null // Search may be requested before onCreateView or before Search tab is created</ID>
-    <ID>MaxLineLength:FragmentTabs.kt$FragmentTabs$val localeCountry = androidx.core.os.ConfigurationCompat.getLocales(ctx.resources.configuration)[0]?.country.orEmpty()</ID>
-    <ID>MaxLineLength:FullPlayerScreen.kt$if (state.isBehindLive) R.string.description_btn_go_live else R.string.description_btn_rewind</ID>
-    <ID>MaxLineLength:FullPlayerScreen.kt$message = "Currently using ${resolvedProvider.first.label}. Choose another app?"</ID>
-    <ID>MaxLineLength:IcyDataSourceTest.kt$IcyDataSourceTest$assertEquals("audio7audio8audio9audioAaudioBaudioCaudioDaudioEaudioF", transferredBytesWithoutMetadata.toString())</ID>
-    <ID>MaxLineLength:IcyDataSourceTest.kt$IcyDataSourceTest$assertEquals(icyDataSource.shoutcastInfo!!.metadataOffset + 16 - "META".length, icyDataSource.remainingUntilMetadata)</ID>
-    <ID>MaxLineLength:IcyDataSourceTest.kt$IcyDataSourceTest$assertEquals(icyDataSource.shoutcastInfo!!.metadataOffset - "audioN".length, icyDataSource.remainingUntilMetadata)</ID>
-    <ID>MaxLineLength:IcyDataSourceTest.kt$IcyDataSourceTest$val buffer = "OFFSETaudio1audio2\u0001METADATAMETADATAaudio3audio4audio5\u0002METADATAMETADATAMETADATAMETADATAaudio6".toByteArray()</ID>
-    <ID>MaxLineLength:IcyDataSourceTest.kt$IcyDataSourceTest.TestTransferListener$override fun onBytesTransferred(source: DataSource, dataSpec: DataSpec, isNetwork: Boolean, bytesTransferred: Int)</ID>
-    <ID>MaxLineLength:LocalCountryHelper.kt$LocalCountryHelper$fun</ID>
-    <ID>MaxLineLength:PlaybackHelper.kt$PlaybackHelper$if</ID>
-    <ID>MaxLineLength:PlayerNotificationHelper.kt$PlayerNotificationHelper$val previousIntent = Intent(context, PlayerService::class.java).apply { action = PlayerService.ACTION_SKIP_TO_PREVIOUS }</ID>
-    <ID>MaxLineLength:PlayerSelectorDialog.kt$tint = if (server.connected) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant</ID>
-    <ID>MaxLineLength:RadioBrowserServerManager.kt$RadioBrowserServerManager$Log.i("DNS", "Radio Browser server checking disabled in preferences, skipping server availability check for $serverName")</ID>
-    <ID>MaxLineLength:SearchQueryParserTest.kt$SearchQueryParserTest$assertEquals("""tag:"deep house" """, SearchQueryParser.formatPrefixedQuery(SearchQueryParser.SearchMode.BY_TAG, "deep house"))</ID>
-    <ID>MaxLineLength:SimpleMarkdown.kt$SimpleMarkdown$SpanKind.BOLD_ITALIC -&gt; builder.setSpan(StyleSpan(Typeface.BOLD_ITALIC), start, end, Spanned.SPAN_EXCLUSIVE_EXCLUSIVE)</ID>
-    <ID>MaxLineLength:SimpleMarkdown.kt$SimpleMarkdown$SpanKind.CODE -&gt; builder.setSpan(TypefaceSpan("monospace"), start, end, Spanned.SPAN_EXCLUSIVE_EXCLUSIVE)</ID>
-    <ID>MaxLineLength:SimpleMarkdown.kt$SimpleMarkdown$SpanKind.ITALIC -&gt; builder.setSpan(StyleSpan(Typeface.ITALIC), start, end, Spanned.SPAN_EXCLUSIVE_EXCLUSIVE)</ID>
-    <ID>MaxLineLength:StationDirectoryDao.kt$StationDirectoryDao$fun</ID>
-    <ID>MaxLineLength:StationDirectorySyncManager.kt$StationDirectorySyncManager$onComplete?.invoke(false, PreferenceManager.getDefaultSharedPreferences(appContext).getInt(PREF_STATION_COUNT, 0))</ID>
-    <ID>MaxLineLength:StationsFilter.kt$StationsFilter$SearchStyle.ByCountryCodeExact -&gt; dao.searchByCountry(query, localFilter, showBroken, StationFilterHelpers.SEARCH_RESULT_LIMIT)</ID>
-    <ID>MaxLineLength:StationsFilter.kt$StationsFilter$SearchStyle.ByLanguageExact -&gt; dao.searchByLanguage(query, localFilter, showBroken, StationFilterHelpers.SEARCH_RESULT_LIMIT)</ID>
-    <ID>MaxLineLength:StationsFilter.kt$StationsFilter$SearchStyle.ByTagExact -&gt; dao.searchByTag(query, localFilter, showBroken, StationFilterHelpers.SEARCH_RESULT_LIMIT)</ID>
-    <ID>MaxLineLength:StationsScreen.kt$"Only ${highBitratePrompt.station.Bitrate} kbps stream is available (~${highBitratePrompt.mbPerHour} MB/hr). Play anyway?"</ID>
-    <ID>MaxLineLength:StationsTabConfigTest.kt$StationsTabConfigTest.InMemoryPrefs$override fun registerOnSharedPreferenceChangeListener(listener: SharedPreferences.OnSharedPreferenceChangeListener?)</ID>
-    <ID>MaxLineLength:StationsTabConfigTest.kt$StationsTabConfigTest.InMemoryPrefs$override fun unregisterOnSharedPreferenceChangeListener(listener: SharedPreferences.OnSharedPreferenceChangeListener?)</ID>
-    <ID>MaxLineLength:TagsView.kt$TagsView$mTextHorizontalPadding = a.getDimensionPixelSize(R.styleable.TagsView_textHorizontalPadding, mTextHorizontalPadding)</ID>
-    <ID>MaxLineLength:TrackHistoryDao.kt$TrackHistoryDao$@Query("DELETE FROM track_history WHERE uid &lt; (SELECT MIN(uid) FROM (SELECT uid FROM track_history ORDER BY uid DESC LIMIT :limit))")</ID>
-    <ID>MaxLineLength:Utils.kt$Utils$"${ContentResolver.SCHEME_ANDROID_RESOURCE}://${resources.getResourcePackageName(resID)}/${resources.getResourceTypeName(resID)}/${resources.getResourceEntryName(resID)}"</ID>
-    <ID>MaxLineLength:Utils.kt$Utils$val permission = ContextCompat.checkSelfPermission(fragment.requireContext(), Manifest.permission.WRITE_EXTERNAL_STORAGE)</ID>
     <ID>NestedBlockDepth:ActivityMain.kt$ActivityMain$override fun onCreate(savedInstanceState: Bundle?)</ID>
     <ID>NestedBlockDepth:DataRadioStation.kt$DataRadioStation.Companion$@JvmStatic fun DecodeJson(result: String?): List&lt;DataRadioStation&gt;</ID>
     <ID>NestedBlockDepth:DataRadioStation.kt$DataRadioStation.Companion$@JvmStatic fun DecodeJsonSingle(result: String?): DataRadioStation?</ID>

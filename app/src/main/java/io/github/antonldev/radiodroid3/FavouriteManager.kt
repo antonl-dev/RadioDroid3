@@ -46,7 +46,9 @@ class FavouriteManager(ctx: Context) : StationSaveManager(ctx) {
     }
 
     @TargetApi(25)
-    inner class SetDynamicAppLauncherShortcuts(private val expectedNumber: Int) : DataRadioStation.ShortcutReadyListener {
+    inner class SetDynamicAppLauncherShortcuts(
+        private val expectedNumber: Int
+    ) : DataRadioStation.ShortcutReadyListener {
         private val shortcuts = ArrayList<ShortcutInfo>(expectedNumber)
 
         override fun onShortcutReadyListener(shortcut: ShortcutInfo) {

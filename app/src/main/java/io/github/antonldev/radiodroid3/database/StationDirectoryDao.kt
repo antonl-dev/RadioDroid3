@@ -37,7 +37,12 @@ interface StationDirectoryDao {
         LIMIT :limit
         """
     )
-    fun searchByTag(tagExact: String, nameLike: String, showBroken: Boolean, limit: Int = 500): List<DirectoryStationEntity>
+    fun searchByTag(
+        tagExact: String,
+        nameLike: String,
+        showBroken: Boolean,
+        limit: Int = 500
+    ): List<DirectoryStationEntity>
 
     @Query(
         """
@@ -49,7 +54,12 @@ interface StationDirectoryDao {
         LIMIT :limit
         """
     )
-    fun searchByCountry(countryCode: String, nameLike: String, showBroken: Boolean, limit: Int = 500): List<DirectoryStationEntity>
+    fun searchByCountry(
+        countryCode: String,
+        nameLike: String,
+        showBroken: Boolean,
+        limit: Int = 500
+    ): List<DirectoryStationEntity>
 
     @Query(
         """
@@ -64,5 +74,10 @@ interface StationDirectoryDao {
         LIMIT :limit
         """
     )
-    fun searchByLanguage(language: String, nameLike: String, showBroken: Boolean, limit: Int = 500): List<DirectoryStationEntity>
+    fun searchByLanguage(
+        language: String,
+        nameLike: String,
+        showBroken: Boolean,
+        limit: Int = 500
+    ): List<DirectoryStationEntity>
 }
