@@ -3,8 +3,11 @@ package io.github.antonldev.radiodroid3.utils
 import android.content.Context
 import android.graphics.Bitmap
 import android.graphics.drawable.Drawable
+import android.util.LruCache
 import android.util.TypedValue
 import android.widget.ImageView
+import androidx.compose.ui.graphics.ImageBitmap
+import androidx.compose.ui.graphics.asImageBitmap
 import com.bumptech.glide.Glide
 import com.bumptech.glide.load.DataSource
 import com.bumptech.glide.load.engine.DiskCacheStrategy
@@ -28,6 +31,62 @@ import kotlin.math.roundToInt
  * Replaces the deprecated Picasso implementation.
  */
 object ImageLoader {
+
+    sealed class ComposeArtworkState {
+        data class Loaded(val bitmap: ImageBitmap, val isTiny: Boolean) : ComposeArtworkState()
+        data object Failed : ComposeArtworkState()
+    }
+
+    private val composeArtworkCache = LruCache<String, ComposeArtworkState>(128)
+
+    fun getCachedComposeArtwork(cacheKey: String): ComposeArtworkState? =
+        composeArtworkCache.get(cacheKey)
+
+    fun loadComposeArtwork(
+        context: Context,
+        url: String,
+        cacheKey: String,
+        useThumbnail: Boolean,
+        forceFresh: Boolean,
+        onResult: (ComposeArtworkState) -> Unit
+    ): CustomTarget<Bitmap> {
+        val appCtx = context.applicationContext
+        val minFullBleedPx = if (useThumbnail) 96 else 128
+        var options = RequestOptions().downsample(DownsampleStrategy.CENTER_INSIDE)
+        if (useThumbnail) {
+            val targetPx = (42f * appCtx.resources.displayMetrics.density).roundToInt().coerceIn(96, 180)
+            options = options.override(targetPx, targetPx)
+        }
+        if (forceFresh) {
+            options = options.diskCacheStrategy(DiskCacheStrategy.NONE).skipMemoryCache(true)
+        }
+        val target = object : CustomTarget<Bitmap>() {
+            override fun onResourceReady(resource: Bitmap, transition: Transition<in Bitmap>?) {
+                val minDim = min(resource.width, resource.height)
+                val state = ComposeArtworkState.Loaded(
+                    bitmap = resource.asImageBitmap(),
+                    isTiny = minDim in 1 until minFullBleedPx
+                )
+                composeArtworkCache.put(cacheKey, state)
+                onResult(state)
+            }
+
+            override fun onLoadFailed(errorDrawable: Drawable?) {
+                if (!forceFresh) {
+                    composeArtworkCache.put(cacheKey, ComposeArtworkState.Failed)
+                }
+                onResult(ComposeArtworkState.Failed)
+            }
+
+            override fun onLoadCleared(placeholder: Drawable?) {}
+        }
+        Glide.with(appCtx)
+            .asBitmap()
+            .load(url)
+            .apply(options)
+            .into(target)
+        return target
+    }
 
     /**
      * Interface for bitmap loading callbacks.

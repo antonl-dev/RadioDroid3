@@ -8,6 +8,7 @@ import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.infiniteRepeatable
 import androidx.compose.animation.core.rememberInfiniteTransition
 import androidx.compose.animation.core.tween
+import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -24,6 +25,7 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.ElevatedCard
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -35,9 +37,10 @@ import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.viewinterop.AndroidView
 import io.github.antonldev.radiodroid3.R
 import io.github.antonldev.radiodroid3.utils.DevicePerformance
 import io.github.antonldev.radiodroid3.utils.ImageLoader
@@ -75,27 +78,64 @@ fun StationArtworkBox(
     modifier: Modifier = Modifier,
     useThumbnail: Boolean = true,
     forceFresh: Boolean = false,
+    @Suppress("UNUSED_PARAMETER")
     defaultScaleType: ImageView.ScaleType = ImageView.ScaleType.CENTER_CROP,
     fallbackBackground: Color = MaterialTheme.colorScheme.surfaceContainerHigh,
+    @Suppress("UNUSED_PARAMETER")
     enableReset: Boolean = false
 ) {
     val context = LocalContext.current
-    val isLowMemory = remember(context) { DevicePerformance.isLowMemoryDevice(context) }
-    val targetTag = remember(url, forceFresh) {
-        when {
-            url.isNullOrBlank() -> "fallback"
-            forceFresh -> "${url}_fresh"
-            else -> url
+    val appContext = context.applicationContext
+    val isLowMemory = remember(appContext) { DevicePerformance.isLowMemoryDevice(appContext) }
+    val cleanUrl = url?.takeIf { it.isNotBlank() }
+
+    if (cleanUrl == null) {
+        Box(modifier = modifier.background(fallbackBackground)) {
+            Image(
+                painter = painterResource(R.drawable.ic_launcher),
+                contentDescription = null,
+                contentScale = ContentScale.Crop,
+                modifier = Modifier.fillMaxSize()
+            )
+        }
+        return
+    }
+
+    val cacheKey = remember(cleanUrl, useThumbnail) { "$cleanUrl|thumb=$useThumbnail" }
+    val initialCached = remember(cacheKey, forceFresh) {
+        if (forceFresh) null else ImageLoader.getCachedComposeArtwork(cacheKey)
+    }
+    var artworkState by remember(cacheKey, forceFresh) { mutableStateOf(initialCached) }
+    val wasInitiallyCached = initialCached != null
+
+    DisposableEffect(cacheKey, forceFresh) {
+        if (!forceFresh && artworkState != null) {
+            onDispose { }
+        } else {
+            val target = ImageLoader.loadComposeArtwork(
+                context = appContext,
+                url = cleanUrl,
+                cacheKey = cacheKey,
+                useThumbnail = useThumbnail,
+                forceFresh = forceFresh,
+                onResult = { result -> artworkState = result }
+            )
+            onDispose {
+                ImageLoader.cancelRequest(appContext, target)
+            }
         }
     }
-    var isImageLoading by remember(targetTag) { mutableStateOf(!url.isNullOrBlank()) }
+
+    val isLoading = artworkState == null
     val imageAlpha by animateFloatAsState(
-        targetValue = if (isImageLoading) 0f else 1f,
-        animationSpec = tween(durationMillis = if (isLowMemory) 1 else 220),
+        targetValue = if (isLoading) 0f else 1f,
+        animationSpec = tween(
+            durationMillis = if (isLowMemory || wasInitiallyCached) 0 else 200
+        ),
         label = "artworkFade"
     )
 
-    val shimmerBrush = if (!isLowMemory && (isImageLoading || imageAlpha < 0.99f)) {
+    val shimmerBrush = if (!isLowMemory && (isLoading || imageAlpha < 0.99f)) {
         rememberShimmerBrush(
             baseColor = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.08f),
             highlightColor = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.22f)
@@ -110,39 +150,30 @@ fun StationArtworkBox(
             else mod.background(fallbackBackground)
         }
     ) {
-        AndroidView(
-            modifier = Modifier
-                .fillMaxSize()
-                .graphicsLayer { alpha = imageAlpha },
-            factory = { ctx ->
-                ImageView(ctx).apply {
-                    scaleType = defaultScaleType
-                }
-            },
-            onReset = if (enableReset) {
-                { iv -> ImageLoader.clear(context, iv) }
-            } else {
-                null
-            },
-            update = { iv ->
-                if (iv.tag == targetTag) return@AndroidView
-                iv.tag = targetTag
-                if (!url.isNullOrBlank()) {
-                    isImageLoading = true
-                    val onDone = { isImageLoading = false }
-                    when {
-                        forceFresh -> ImageLoader.loadImageFresh(context, url, iv, onFinished = onDone)
-                        useThumbnail -> ImageLoader.loadStationThumbnail(context, url, iv, onFinished = onDone)
-                        else -> ImageLoader.loadImage(context, url, iv, onFinished = onDone)
-                    }
+        when (val state = artworkState) {
+            is ImageLoader.ComposeArtworkState.Loaded -> {
+                val layerModifier = if (!wasInitiallyCached && !isLowMemory && imageAlpha < 0.99f) {
+                    Modifier.fillMaxSize().graphicsLayer { alpha = imageAlpha }
                 } else {
-                    isImageLoading = false
-                    iv.setPadding(0, 0, 0, 0)
-                    iv.scaleType = defaultScaleType
-                    iv.setImageResource(R.drawable.ic_launcher)
+                    Modifier.fillMaxSize()
                 }
+                Image(
+                    bitmap = state.bitmap,
+                    contentDescription = null,
+                    contentScale = if (state.isTiny) ContentScale.Inside else ContentScale.Crop,
+                    modifier = layerModifier
+                )
             }
-        )
+            ImageLoader.ComposeArtworkState.Failed -> {
+                Image(
+                    painter = painterResource(R.drawable.ic_launcher),
+                    contentDescription = null,
+                    contentScale = ContentScale.Crop,
+                    modifier = Modifier.fillMaxSize()
+                )
+            }
+            null -> Unit
+        }
     }
 }
 

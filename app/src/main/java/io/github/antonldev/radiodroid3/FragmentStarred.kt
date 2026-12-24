@@ -323,7 +323,7 @@ private fun StarredScreen(
                             ) {
                                 itemsIndexed(
                                     items = filteredStations,
-                                    key = { index, item -> "${item.StationUuid}_$index" }
+                                    key = { index, item -> item.StationUuid.ifBlank { "custom_$index" } }
                                 ) { _, station ->
                                     StarredIconTile(
                                         station = station,
@@ -340,7 +340,7 @@ private fun StarredScreen(
                             ) {
                                 itemsIndexed(
                                     items = filteredStations,
-                                    key = { index, item -> "${item.StationUuid}_$index" }
+                                    key = { index, item -> item.StationUuid.ifBlank { "custom_$index" } }
                                 ) { _, station ->
                                     SwipeableStationRowCard(
                                         station = station,
