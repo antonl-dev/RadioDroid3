@@ -2,6 +2,7 @@ apply plugin: 'com.android.application'
 apply plugin: 'org.jetbrains.kotlin.plugin.compose'
 apply plugin: 'com.google.devtools.ksp'
 apply plugin: "de.undercouch.download"
+apply plugin: 'io.gitlab.arturbosch.detekt'
 
 buildscript {
     repositories {
@@ -336,5 +337,12 @@ androidComponents {
             output.outputFileName.set(appName)
         }
     }
+}
+
+detekt {
+    buildUponDefaultConfig = true
+    allRules = false
+    config.setFrom(files("$rootDir/config/detekt/detekt.yml"))
+    baseline = file("$rootDir/config/detekt/baseline.xml")
 }
 
