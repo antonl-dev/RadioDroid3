@@ -151,6 +151,7 @@ internal object MainActivityDialogs {
         showMaterialSleepTimerDialog(
             context = activity,
             initialMinutes = currentTimerMinutes,
+            activeSeconds = currentTimerSeconds,
             onApply = { minutes ->
                 PlayerServiceUtil.clearTimer()
                 PlayerServiceUtil.addTimer(minutes * 60)

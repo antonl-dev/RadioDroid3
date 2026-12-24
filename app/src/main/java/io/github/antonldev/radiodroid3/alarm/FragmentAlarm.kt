@@ -149,6 +149,7 @@ class FragmentAlarm : Fragment(), TimePickerDialog.OnTimeSetListener {
         showMaterialSleepTimerDialog(
             context = ctx,
             initialMinutes = initialMinutes,
+            activeSeconds = currentSeconds,
             onApply = { minutes ->
                 PlayerServiceUtil.clearTimer()
                 PlayerServiceUtil.addTimer(minutes * 60)
