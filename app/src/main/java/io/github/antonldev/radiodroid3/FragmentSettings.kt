@@ -34,6 +34,9 @@ import io.github.antonldev.radiodroid3.ui.components.showMaterialEditTextPrefere
 import io.github.antonldev.radiodroid3.ui.components.showMaterialListPreferenceDialog
 import io.github.antonldev.radiodroid3.utils.BackupManager
 import io.github.antonldev.radiodroid3.utils.LocalCountryHelper
+import android.text.method.LinkMovementMethod
+import android.widget.TextView
+import io.github.antonldev.radiodroid3.utils.SimpleMarkdown
 import io.github.antonldev.radiodroid3.utils.UpdateChecker
 
 class FragmentSettings : PreferenceFragmentCompat(),
@@ -456,19 +459,21 @@ class FragmentSettings : PreferenceFragmentCompat(),
                 ).show()
                 return@launch
             }
-            val message = if (release.notes.isNotEmpty()) {
+            val rawMessage = if (release.notes.isNotEmpty()) {
                 "New version ${release.tagName} is available.\n\n${release.notes}"
             } else {
                 "New version ${release.tagName} is available."
             }
-            com.google.android.material.dialog.MaterialAlertDialogBuilder(currentCtx)
+            val dialog = com.google.android.material.dialog.MaterialAlertDialogBuilder(currentCtx)
                 .setTitle("Update available")
-                .setMessage(message)
+                .setMessage(SimpleMarkdown.toSpanned(rawMessage))
                 .setPositiveButton("Open release") { _, _ ->
                     startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(release.htmlUrl)))
                 }
                 .setNegativeButton(R.string.action_cancel, null)
                 .show()
+            dialog.findViewById<TextView>(android.R.id.message)?.movementMethod =
+                LinkMovementMethod.getInstance()
         }
     }
 
