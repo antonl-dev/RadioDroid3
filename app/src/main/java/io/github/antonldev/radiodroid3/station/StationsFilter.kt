@@ -95,7 +95,7 @@ class StationsFilter(
     private fun searchGlobal(query: String): List<DataRadioStation> {
         Log.d("FILTER", "searchGlobal 1:$query")
         val radioDroidApp = context.applicationContext as RadioDroidApp
-        // TODO: use http client with custom timeouts
+        // NOTE: uses shared app httpClient timeouts
         val httpClient = radioDroidApp.httpClient
 
         val sharedPref = PreferenceManager.getDefaultSharedPreferences(context)

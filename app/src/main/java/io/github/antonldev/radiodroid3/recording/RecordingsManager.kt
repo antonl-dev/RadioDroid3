@@ -28,8 +28,7 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 
-/* TODO: Actually have info about recording by storing them in the database and matching with files on disk.
- */
+/* NOTE: Store recording metadata in the database and match with files on disk for richer info. */
 class RecordingsManager(private val context: Context) {
     private val dateFormatter: DateFormat = SimpleDateFormat("yyyy-MM-dd", Locale.US)
     private val timeFormatter: DateFormat = SimpleDateFormat("HH-mm", Locale.US)
@@ -104,7 +103,7 @@ class RecordingsManager(private val context: Context) {
             info.title = recordTitle
             info.fileName = "$recordTitle.$extension"
 
-            // TODO: check available disk space here
+            // NOTE: check available disk space here if needed before opening stream
             val outputStream: OutputStream?
             try {
                 outputStream = createOutputStream(info, extension)

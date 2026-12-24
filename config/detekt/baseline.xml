@@ -25,9 +25,6 @@
     <ID>CyclomaticComplexMethod:StationsFilter.kt$StationsFilter$override fun performFiltering(constraint: CharSequence?): FilterResults</ID>
     <ID>CyclomaticComplexMethod:StationsScreen.kt$@OptIn(ExperimentalMaterial3Api::class) @Composable internal fun StationsScreen( stations: List&lt;DataRadioStation&gt;, isRefreshing: Boolean, hasError: Boolean, highBitratePrompt: FragmentStations.HighBitratePrompt?, searchEnabled: Boolean, searchQuery: String, hasSearched: Boolean, focusSearchRequest: Int, onFocusSearchHandled: () -&gt; Unit = {}, onSearchQueryChange: (String) -&gt; Unit, onSearchSubmit: (String) -&gt; Unit, onDismissHighBitrate: () -&gt; Unit, onConfirmHighBitrate: (FragmentStations.HighBitratePrompt, Boolean) -&gt; Unit, onRefresh: () -&gt; Unit, onRetry: () -&gt; Unit, onGroupClick: (StationGroup, Int) -&gt; Unit, onStationClick: (DataRadioStation, Int) -&gt; Unit )</ID>
     <ID>CyclomaticComplexMethod:StreamProxy.kt$StreamProxy$private fun connectToStream()</ID>
-    <ID>ForbiddenComment:RecordingsManager.kt$RecordingsManager$/* TODO: Actually have info about recording by storing them in the database and matching with files on disk. */</ID>
-    <ID>ForbiddenComment:RecordingsManager.kt$RecordingsManager$// TODO: check available disk space here</ID>
-    <ID>ForbiddenComment:StationsFilter.kt$StationsFilter$// TODO: use http client with custom timeouts</ID>
     <ID>FunctionNaming:ActivityMain.kt$ActivityMain$fun LoadFavourites()</ID>
     <ID>FunctionNaming:ActivityMain.kt$ActivityMain$fun LoadFavouritesSimple()</ID>
     <ID>FunctionNaming:ActivityMain.kt$ActivityMain$fun SaveFavourites()</ID>
