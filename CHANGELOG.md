@@ -3,6 +3,15 @@ All notable changes to this project will be documented in this file.
 
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 
+## [Unreleased]
+
+### Fixed
+
+- Android Auto: the History tab has a history icon instead of the Favourites star
+- Android Auto: station lists show the country and first tags under each name
+- Now playing (Android Auto, lock screen) no longer repeats the station name as title and subtitle when the stream sends no track title
+- French translation of the "Rewind 15 seconds" and "Go to live" actions
+
 ## Development snapshot [0.86.905-morckx] - 2026-09-06
 
 ### Added

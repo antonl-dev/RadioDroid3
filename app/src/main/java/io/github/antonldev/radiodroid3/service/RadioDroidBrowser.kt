@@ -111,7 +111,7 @@ class RadioDroidBrowser(private val radioDroidApp: RadioDroidApp) {
                 val mediaItem = MediaDescriptionCompat.Builder()
                     .setMediaId("$MEDIA_ID_MUSICS_HISTORY$LEAF_SEPARATOR${station.StationUuid}")
                     .setTitle(station.Name)
-                    .setDescription("${station.Country} ${station.TagsAll}".trim())
+                    .setSubtitle(StationDisplayText.subtitle(station))
                     .setExtras(extras)
 
                 if (!station.IconUrl.isNullOrEmpty()) {
@@ -203,7 +203,7 @@ class RadioDroidBrowser(private val radioDroidApp: RadioDroidApp) {
                 MediaDescriptionCompat.Builder()
                     .setMediaId(MEDIA_ID_MUSICS_HISTORY)
                     .setTitle(resources.getString(R.string.nav_item_history))
-                    .setIconUri(resourceToUri(resources, R.drawable.ic_star_white_24))
+                    .setIconUri(resourceToUri(resources, R.drawable.ic_restore_white_24))
                     .build(),
                 MediaBrowserCompat.MediaItem.FLAG_BROWSABLE
             )
