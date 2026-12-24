@@ -16,6 +16,7 @@ import io.github.antonldev.radiodroid3.station.live.StreamLiveInfo
 import okhttp3.HttpUrl.Companion.toHttpUrlOrNull
 import okhttp3.OkHttpClient
 import okhttp3.Request
+import okhttp3.Response
 import okhttp3.ResponseBody
 import java.io.IOException
 import java.util.Locale
@@ -111,10 +112,7 @@ class IcyDataSource(
     }
 
     @Throws(IOException::class)
-    private fun connect(): Long {
-        val currentDataSpec = dataSpec!!
-        val currentRequest = request!!
-
+    private fun executeHttpCall(currentRequest: Request, currentDataSpec: DataSpec): Response {
         val response = try {
             httpClient.newCall(currentRequest).execute()
         } catch (e: IOException) {
@@ -125,14 +123,11 @@ class IcyDataSource(
                 HttpDataSourceException.TYPE_OPEN
             )
         }
-
-        val responseCode = response.code
-
         if (!response.isSuccessful) {
             val headers = currentRequest.headers.toMultimap()
             val errorBody = response.body.bytes()
             throw InvalidResponseCodeException(
-                responseCode,
+                response.code,
                 response.message,
                 null,
                 headers,
@@ -140,6 +135,14 @@ class IcyDataSource(
                 errorBody
             )
         }
+        return response
+    }
+
+    @Throws(IOException::class)
+    private fun connect(): Long {
+        val currentDataSpec = dataSpec!!
+        val currentRequest = request!!
+        val response = executeHttpCall(currentRequest, currentDataSpec)
 
         val body = response.body
         responseBody = body

@@ -317,7 +317,6 @@
     <ID>ReturnCount:Utils.kt$Utils$@JvmStatic fun setOkHttpProxy(builder: OkHttpClient.Builder, proxySettings: ProxySettings): Boolean</ID>
     <ID>ReturnCount:Utils.kt$Utils$@JvmStatic fun shouldLoadIcons(context: Context): Boolean</ID>
     <ID>ReturnCount:Utils.kt$Utils$private fun downloadFeed( httpClient: OkHttpClient, ctx: Context, theURI: String, forceUpdate: Boolean, dictParams: Map&lt;String, String&gt;? ): String?</ID>
-    <ID>ThrowsCount:IcyDataSource.kt$IcyDataSource$@Throws(IOException::class) private fun connect(): Long</ID>
     <ID>TooGenericExceptionCaught:ActivityMain.kt$ActivityMain$e: Exception</ID>
     <ID>TooGenericExceptionCaught:ActivityMain.kt$ActivityMain.&lt;no name provided&gt;$e: Exception</ID>
     <ID>TooGenericExceptionCaught:AlarmReceiver.kt$AlarmReceiver$e: Exception</ID>
