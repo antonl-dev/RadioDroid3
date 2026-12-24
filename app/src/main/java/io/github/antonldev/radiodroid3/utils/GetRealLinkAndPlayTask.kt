@@ -19,7 +19,8 @@ import java.lang.ref.WeakReference
 class GetRealLinkAndPlayTask(
     context: Context,
     private val station: DataRadioStation,
-    playerService: IPlayerService?
+    playerService: IPlayerService?,
+    private val onFailure: (() -> Unit)? = null
 ) {
     private val contextRef = WeakReference(context)
     private val playerServiceRef = WeakReference(playerService)
@@ -39,14 +40,18 @@ class GetRealLinkAndPlayTask(
             }
 
             val playerService = playerServiceRef.get()
-            if (result != null && playerService != null && isActive) {
+            if (!isActive) return@launch
+            if (result != null && playerService != null) {
                 try {
                     station.playableUrl = result
                     playerService.SetStation(station)
                     playerService.Play(false)
                 } catch (e: RemoteException) {
                     Log.e("GetRealLinkAndPlayTask", "Failed to start playback on service", e)
+                    onFailure?.invoke()
                 }
+            } else {
+                onFailure?.invoke()
             }
         }
     }

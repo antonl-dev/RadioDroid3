@@ -422,7 +422,7 @@ class PlayerService : JobIntentService(), RadioPlayer.PlayerListener {
             it.setPlayerListener(this)
         }
 
-        mediaSessionCallback = MediaSessionCallback(this, itsBinder)
+        mediaSessionCallback = MediaSessionCallback(this, itsBinder, ::reportPlayRequestFailed)
         mediaSession = MediaSessionCompat(baseContext, baseContext.packageName).apply {
             setCallback(mediaSessionCallback)
             val startActivityIntent = Intent(itsContext.applicationContext, ActivityMain::class.java)
@@ -765,7 +765,7 @@ class PlayerService : JobIntentService(), RadioPlayer.PlayerListener {
         stopMeteredConnectionListener()
     }
 
-    private fun setMediaPlaybackState(state: Int) {
+    private fun setMediaPlaybackState(state: Int, playRequestError: Int = -1) {
         val session = mediaSession ?: return
         session.setPlaybackState(
             PlayerMediaSessionHelper.buildPlaybackState(
@@ -773,9 +773,26 @@ class PlayerService : JobIntentService(), RadioPlayer.PlayerListener {
                 state = state,
                 player = radioPlayer,
                 pauseReason = pauseReason,
-                lastErrorFromPlayer = lastErrorFromPlayer
+                lastErrorFromPlayer = lastErrorFromPlayer,
+                playRequestError = playRequestError
             )
         )
+    }
+
+    /**
+     * Reports a play request from a media controller (e.g. Android Auto) that could not start.
+     * A station that is already playing keeps playing and the reason is shown alongside it;
+     * otherwise the session goes to the error state so the controller stops waiting.
+     */
+    fun reportPlayRequestFailed(messageId: Int) {
+        handler.post {
+            if (radioPlayer?.isPlaying() == true) {
+                setMediaPlaybackState(PlaybackStateCompat.STATE_PLAYING, playRequestError = messageId)
+            } else {
+                lastErrorFromPlayer = messageId
+                setMediaPlaybackState(PlaybackStateCompat.STATE_ERROR)
+            }
+        }
     }
 
     private fun enableMediaSession() {

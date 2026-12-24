@@ -11,13 +11,15 @@ import android.view.KeyEvent
 import androidx.core.content.IntentCompat
 import androidx.preference.PreferenceManager
 import io.github.antonldev.radiodroid3.IPlayerService
+import io.github.antonldev.radiodroid3.R
 import io.github.antonldev.radiodroid3.RadioDroidApp
 import io.github.antonldev.radiodroid3.station.DataRadioStation
 import io.github.antonldev.radiodroid3.utils.GetRealLinkAndPlayTask
 
 class MediaSessionCallback(
     private val context: Context,
-    private val playerService: IPlayerService
+    private val playerService: IPlayerService,
+    private val onPlayRequestFailed: (messageId: Int) -> Unit = {}
 ) : MediaSessionCompat.Callback() {
 
     private var playTask: GetRealLinkAndPlayTask? = null
@@ -125,6 +127,8 @@ class MediaSessionCallback(
         val station = RadioDroidBrowser.findStation(mediaId, app.favouriteManager, app.historyManager)
         if (station != null) {
             play(station)
+        } else {
+            onPlayRequestFailed(R.string.error_station_not_found)
         }
     }
 
@@ -139,13 +143,17 @@ class MediaSessionCallback(
 
         if (station != null) {
             play(station)
+        } else {
+            onPlayRequestFailed(R.string.error_station_not_found)
         }
     }
 
     private fun play(station: DataRadioStation) {
         // A newer request replaces one whose stream URL is still being resolved.
         playTask?.cancel()
-        playTask = GetRealLinkAndPlayTask(context, station, playerService).also { it.execute() }
+        playTask = GetRealLinkAndPlayTask(context, station, playerService) {
+            onPlayRequestFailed(R.string.error_station_load)
+        }.also { it.execute() }
     }
 
     companion object {

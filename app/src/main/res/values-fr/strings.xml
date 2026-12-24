@@ -48,6 +48,7 @@
     <string name="action_lyrics">Paroles</string>
     <string name="action_copy_info">Copier les informations</string>
     <string name="error_station_load">Impossible de se connecter à la station</string>
+    <string name="error_station_not_found">Station introuvable</string>
     <string name="error_list_update">Impossible de se connecter au navigateur du serveur radio</string>
 
     <string name="share_action">Partager le lien de la station avec...</string>
