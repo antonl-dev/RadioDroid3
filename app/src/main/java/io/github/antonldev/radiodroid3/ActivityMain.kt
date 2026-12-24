@@ -25,6 +25,7 @@ import android.widget.TimePicker
 import android.widget.Toast
 import androidx.activity.BackEventCompat
 import androidx.activity.OnBackPressedCallback
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.appcompat.app.ActionBarDrawerToggle
 import androidx.appcompat.app.AlertDialog
 import androidx.appcompat.app.AppCompatActivity
@@ -119,6 +120,22 @@ class ActivityMain : AppCompatActivity(),
     private var selectedMenuItem = 0
     private var instanceStateWasSaved = false
     private var meteredConnectionAlertDialog: android.app.Dialog? = null
+
+    private val savePlaylistLauncher = registerForActivityResult(
+        ActivityResultContracts.CreateDocument("audio/x-mpegurl")
+    ) { uri ->
+        if (uri != null) {
+            MainActivityDialogs.savePlaylistToUri(this, uri, selectedMenuItem)
+        }
+    }
+
+    private val loadPlaylistLauncher = registerForActivityResult(
+        ActivityResultContracts.OpenDocument()
+    ) { uri ->
+        if (uri != null) {
+            MainActivityDialogs.loadPlaylistFromUri(this, uri)
+        }
+    }
 
     override fun onCreate(savedInstanceState: Bundle?) {
         Iconics.init(this)
@@ -735,13 +752,6 @@ class ActivityMain : AppCompatActivity(),
         }
     }
 
-    @Deprecated("Deprecated in Java")
-    override fun onActivityResult(requestCode: Int, resultCode: Int, resultData: Intent?) {
-        @Suppress("DEPRECATION")
-        super.onActivityResult(requestCode, resultCode, resultData)
-        MainActivityDialogs.handleBackupActivityResult(this, requestCode, resultCode, resultData, selectedMenuItem)
-    }
-
     override fun onFileSelected(dialog: FileDialog, file: File) {
         MainActivityDialogs.handleFileSelected(this, dialog, file, selectedMenuItem)
     }
@@ -756,13 +766,7 @@ class ActivityMain : AppCompatActivity(),
     }
 
     fun SaveFavouritesSimple() {
-        val intent = Intent(Intent.ACTION_CREATE_DOCUMENT).apply {
-            addCategory(Intent.CATEGORY_OPENABLE)
-            type = "audio/x-mpegurl"
-            putExtra(Intent.EXTRA_TITLE, "RadioDroid3_Favorites.m3u")
-        }
-        @Suppress("DEPRECATION")
-        startActivityForResult(intent, ACTION_SAVE_FILE)
+        savePlaylistLauncher.launch("RadioDroid3_Favorites.m3u")
     }
 
     fun LoadFavourites() {
@@ -770,13 +774,7 @@ class ActivityMain : AppCompatActivity(),
     }
 
     fun LoadFavouritesSimple() {
-        val intent = Intent(Intent.ACTION_OPEN_DOCUMENT).apply {
-            addCategory(Intent.CATEGORY_OPENABLE)
-            type = "audio/x-mpegurl"
-            putExtra(Intent.EXTRA_TITLE, "RadioDroid3_Favorites.m3u")
-        }
-        @Suppress("DEPRECATION")
-        startActivityForResult(intent, ACTION_LOAD_FILE)
+        loadPlaylistLauncher.launch(arrayOf("audio/x-mpegurl", "audio/mpegurl", "*/*"))
     }
 
     override fun onOptionsItemSelected(menuItem: MenuItem): Boolean {
@@ -1116,7 +1114,5 @@ class ActivityMain : AppCompatActivity(),
         const val PERM_REQ_STORAGE_FAV_SAVE = 1
         const val PERM_REQ_STORAGE_FAV_LOAD = 2
         private const val TAG = "RadioDroid"
-        internal const val ACTION_SAVE_FILE = 1
-        internal const val ACTION_LOAD_FILE = 2
     }
 }

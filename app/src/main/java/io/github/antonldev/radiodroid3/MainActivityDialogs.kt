@@ -1,8 +1,7 @@
 package io.github.antonldev.radiodroid3
 
-import android.app.Activity
-import android.content.Intent
 import android.content.SharedPreferences
+import android.net.Uri
 import android.provider.OpenableColumns
 import android.util.Log
 import android.widget.Toast
@@ -22,58 +21,56 @@ import java.io.OutputStreamWriter
 internal object MainActivityDialogs {
     private const val TAG = "MainActivityDialogs"
 
-    fun handleBackupActivityResult(
+    fun savePlaylistToUri(
         activity: ActivityMain,
-        requestCode: Int,
-        resultCode: Int,
-        resultData: Intent?,
+        uri: Uri,
         selectedMenuItem: Int
     ) {
-        if (requestCode == ActivityMain.ACTION_SAVE_FILE && resultCode == Activity.RESULT_OK) {
-            val uri = resultData?.data ?: return
-            Log.d(TAG, "Chosen save path: $uri")
-            val radioDroidApp = activity.application as RadioDroidApp
-            val favouriteManager = radioDroidApp.favouriteManager
-            val historyManager = radioDroidApp.historyManager
-            try {
-                activity.contentResolver.openOutputStream(uri)?.let { os ->
-                    val writer = OutputStreamWriter(os)
-                    if (selectedMenuItem == R.id.nav_item_starred) {
-                        favouriteManager.SaveM3UWriter(writer)
-                    } else if (selectedMenuItem == R.id.nav_item_history) {
-                        historyManager.SaveM3UWriter(writer)
-                    }
+        Log.d(TAG, "Chosen save path: $uri")
+        val radioDroidApp = activity.application as RadioDroidApp
+        val favouriteManager = radioDroidApp.favouriteManager
+        val historyManager = radioDroidApp.historyManager
+        try {
+            activity.contentResolver.openOutputStream(uri)?.let { os ->
+                val writer = OutputStreamWriter(os)
+                if (selectedMenuItem == R.id.nav_item_starred) {
+                    favouriteManager.SaveM3UWriter(writer)
+                } else if (selectedMenuItem == R.id.nav_item_history) {
+                    historyManager.SaveM3UWriter(writer)
                 }
-            } catch (e: Exception) {
-                Log.e(TAG, "Unable to write to file $e")
             }
+        } catch (e: Exception) {
+            Log.e(TAG, "Unable to write to file $e")
         }
-        if (requestCode == ActivityMain.ACTION_LOAD_FILE && resultCode == Activity.RESULT_OK) {
-            val uri = resultData?.data ?: return
-            Log.d(TAG, "Chosen load path: $uri")
-            val radioDroidApp = activity.application as RadioDroidApp
-            val favouriteManager = radioDroidApp.favouriteManager
-            try {
-                activity.contentResolver.openInputStream(uri)?.let { isStream ->
-                    val reader = InputStreamReader(isStream)
-                    var displayName = ""
-                    try {
-                        activity.contentResolver.query(uri, null, null, null, null)?.use { cursor ->
-                            if (cursor.moveToFirst()) {
-                                val nameIndex = cursor.getColumnIndex(OpenableColumns.DISPLAY_NAME)
-                                if (nameIndex >= 0) {
-                                    displayName = cursor.getString(nameIndex) ?: ""
-                                }
+    }
+
+    fun loadPlaylistFromUri(
+        activity: ActivityMain,
+        uri: Uri
+    ) {
+        Log.d(TAG, "Chosen load path: $uri")
+        val radioDroidApp = activity.application as RadioDroidApp
+        val favouriteManager = radioDroidApp.favouriteManager
+        try {
+            activity.contentResolver.openInputStream(uri)?.let { isStream ->
+                val reader = InputStreamReader(isStream)
+                var displayName = ""
+                try {
+                    activity.contentResolver.query(uri, null, null, null, null)?.use { cursor ->
+                        if (cursor.moveToFirst()) {
+                            val nameIndex = cursor.getColumnIndex(OpenableColumns.DISPLAY_NAME)
+                            if (nameIndex >= 0) {
+                                displayName = cursor.getString(nameIndex) ?: ""
                             }
                         }
-                    } catch (e: Exception) {
-                        Log.e(TAG, "Unable to get display name from SAF Uri", e)
                     }
-                    favouriteManager.LoadM3USimple(reader, displayName)
+                } catch (e: Exception) {
+                    Log.e(TAG, "Unable to get display name from SAF Uri", e)
                 }
-            } catch (e: Exception) {
-                Log.e(TAG, "Unable to load from file $e")
+                favouriteManager.LoadM3USimple(reader, displayName)
             }
+        } catch (e: Exception) {
+            Log.e(TAG, "Unable to load from file $e")
         }
     }
 
