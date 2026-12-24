@@ -82,7 +82,8 @@ object StationDirectorySyncManager {
         val wifiOnly = prefs.getBoolean(PREF_SYNC_WIFI_ONLY, true)
         val isMetered =
             ConnectivityChecker.getCurrentConnectionType(context) == ConnectivityChecker.ConnectionType.METERED
-        if (!force && (frequency == "off" || (wifiOnly && isMetered))) {
+        val blockedByPrefs = frequency == "off" || (wifiOnly && isMetered)
+        if (!force && blockedByPrefs) {
             return false
         }
 

@@ -2,7 +2,6 @@
 <SmellBaseline>
   <ManuallySuppressedIssues/>
   <CurrentIssues>
-    <ID>ComplexCondition:StationDirectorySyncManager.kt$StationDirectorySyncManager$!force &amp;&amp; (frequency == "off" || (wifiOnly &amp;&amp; isMetered))</ID>
     <ID>ConstructorParameterNaming:DataCategory.kt$DataCategory$@JvmField var Icon: Drawable? = null</ID>
     <ID>ConstructorParameterNaming:DataCategory.kt$DataCategory$@JvmField var Label: String? = null</ID>
     <ID>ConstructorParameterNaming:DataCategory.kt$DataCategory$@JvmField var Name: String = ""</ID>
