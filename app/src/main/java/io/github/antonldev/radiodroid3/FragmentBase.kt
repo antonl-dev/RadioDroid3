@@ -9,6 +9,7 @@ import androidx.fragment.app.Fragment
 import androidx.lifecycle.lifecycleScope
 import androidx.localbroadcastmanager.content.LocalBroadcastManager
 import androidx.preference.PreferenceManager
+import kotlinx.coroutines.CoroutineStart
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.launch
@@ -66,7 +67,8 @@ open class FragmentBase : Fragment() {
             val radioDroidApp = act.application as RadioDroidApp
             val httpClient = radioDroidApp.httpClient
 
-            downloadJob = lifecycleScope.launch {
+            var job: Job? = null
+            job = lifecycleScope.launch(start = CoroutineStart.LAZY) {
                 isDownloading = true
                 DownloadStarted()
                 var showedLoading = false
@@ -125,13 +127,14 @@ open class FragmentBase : Fragment() {
                         }
                     }
                 } finally {
-                    isDownloading = false
-                    DownloadFinished()
-                    if (showedLoading) {
+                    if (downloadJob === job) {
+                        downloadJob = null
+                        isDownloading = false
+                        DownloadFinished()
                         val tabsParent = parentFragment as? FragmentTabs
                         if (tabsParent != null) {
                             tabsParent.syncCurrentTabLoading()
-                        } else {
+                        } else if (showedLoading) {
                             context?.let { currentCtx ->
                                 LocalBroadcastManager.getInstance(currentCtx)
                                     .sendBroadcast(Intent(ActivityMain.ACTION_HIDE_LOADING))
@@ -140,6 +143,8 @@ open class FragmentBase : Fragment() {
                     }
                 }
             }
+            downloadJob = job
+            job.start()
         } else {
             RefreshListGui()
         }
