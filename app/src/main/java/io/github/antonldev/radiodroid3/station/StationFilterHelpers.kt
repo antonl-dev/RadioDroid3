@@ -65,6 +65,33 @@ object StationFilterHelpers {
             lastResultCount < resultLimit
     }
 
+    private fun stationHasTag(station: DataRadioStation, tag: String): Boolean =
+        station.TagsAll.split(',').any { it.trim().equals(tag, ignoreCase = true) }
+
+    private fun stationMatchesCountry(station: DataRadioStation, country: String): Boolean =
+        station.CountryCode.equals(country, ignoreCase = true) ||
+            station.Country.contains(country, ignoreCase = true)
+
+    private fun stationMatchesLanguage(station: DataRadioStation, language: String): Boolean =
+        station.Language.split(',').any { it.trim().equals(language, ignoreCase = true) } ||
+            station.Language.contains(language, ignoreCase = true)
+
+    fun matchesExtraFilters(
+        station: DataRadioStation,
+        parsed: SearchQueryParser.ParsedQuery
+    ): Boolean {
+        if (parsed.extraTags.isNotEmpty() && !parsed.extraTags.all { stationHasTag(station, it) }) {
+            return false
+        }
+        if (parsed.extraCountries.isNotEmpty() && !parsed.extraCountries.all { stationMatchesCountry(station, it) }) {
+            return false
+        }
+        if (parsed.extraLanguages.isNotEmpty() && !parsed.extraLanguages.all { stationMatchesLanguage(station, it) }) {
+            return false
+        }
+        return true
+    }
+
     /**
      * Filters a local station list using plain name substring matching or
      * Google-style `tag:`, `country:`, and `lang:` prefixes via [SearchQueryParser].
@@ -79,25 +106,13 @@ object StationFilterHelpers {
             filter.isEmpty() || station.Name.contains(filter, ignoreCase = true)
         }
 
-        return when (parsed.mode) {
+        val primaryMatches = when (parsed.mode) {
             SearchQueryParser.SearchMode.BY_NAME -> nameMatches(remote)
-            SearchQueryParser.SearchMode.BY_TAG -> {
-                val hasTag = station.TagsAll.split(',')
-                    .any { it.trim().equals(remote, ignoreCase = true) }
-                hasTag && nameMatches(local)
-            }
-            SearchQueryParser.SearchMode.BY_COUNTRY -> {
-                val hasCountry = station.CountryCode.equals(remote, ignoreCase = true) ||
-                    station.Country.contains(remote, ignoreCase = true)
-                hasCountry && nameMatches(local)
-            }
-            SearchQueryParser.SearchMode.BY_LANGUAGE -> {
-                val hasLang = station.Language.split(',')
-                    .any { it.trim().equals(remote, ignoreCase = true) } ||
-                    station.Language.contains(remote, ignoreCase = true)
-                hasLang && nameMatches(local)
-            }
+            SearchQueryParser.SearchMode.BY_TAG -> stationHasTag(station, remote) && nameMatches(local)
+            SearchQueryParser.SearchMode.BY_COUNTRY -> stationMatchesCountry(station, remote) && nameMatches(local)
+            SearchQueryParser.SearchMode.BY_LANGUAGE -> stationMatchesLanguage(station, remote) && nameMatches(local)
         }
+        return primaryMatches && matchesExtraFilters(station, parsed)
     }
 
     fun filterLocalStations(

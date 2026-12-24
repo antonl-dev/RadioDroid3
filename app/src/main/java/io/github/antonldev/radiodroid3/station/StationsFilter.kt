@@ -181,7 +181,7 @@ class StationsFilter(
             unfilteredRemoteStations = emptyList()
         } else {
             Log.d("FILTER", "performFiltering() 3 $query")
-            val stationsToFilter: List<DataRadioStation>
+            val baseStations: List<DataRadioStation>
             var filterQuery = query
             var needsFiltering = false
 
@@ -191,7 +191,7 @@ class StationsFilter(
                 lastRemoteSearchStatus != SearchStatus.ERROR
             ) {
                 // Same tag/country/language query: reuse unfiltered remote list and apply localFilter if any.
-                stationsToFilter = unfilteredRemoteStations
+                baseStations = unfilteredRemoteStations
                 if (localFilter.isNotEmpty()) {
                     filterQuery = localFilter
                     needsFiltering = true
@@ -206,17 +206,17 @@ class StationsFilter(
                 )
             ) {
                 Log.d("FILTER", "performFiltering() 3a $query lastRemoteQuery=$lastRemoteQuery")
-                stationsToFilter = filteredStationsList
+                baseStations = filteredStationsList
                 needsFiltering = true
             } else {
                 Log.d("FILTER", "performFiltering() 3b $query")
                 when (filterType) {
                     FilterType.LOCAL -> {
                         if (parsed.mode == SearchQueryParser.SearchMode.BY_NAME) {
-                            stationsToFilter = dataProvider.originalStationList
+                            baseStations = dataProvider.originalStationList
                             needsFiltering = true
                         } else {
-                            stationsToFilter = StationFilterHelpers.filterLocalStations(
+                            baseStations = StationFilterHelpers.filterLocalStations(
                                 dataProvider.originalStationList,
                                 rawQuery
                             )
@@ -228,18 +228,18 @@ class StationsFilter(
                         if (StationDirectorySyncManager.isDirectoryEnabled(context) &&
                             StationDirectorySyncManager.hasSyncedData(context)
                         ) {
-                            stationsToFilter = searchLocalDirectory(effectiveStyle, query, localFilter)
+                            baseStations = searchLocalDirectory(effectiveStyle, query, localFilter)
                             lastRemoteQuery = query
                             lastRemoteSearchStyle = effectiveStyle
-                            lastRemoteResultCount = stationsToFilter.size
-                            unfilteredRemoteStations = stationsToFilter
+                            lastRemoteResultCount = baseStations.size
+                            unfilteredRemoteStations = baseStations
                             lastRemoteSearchStatus = SearchStatus.SUCCESS
                         } else {
-                            stationsToFilter = searchGlobal(query)
+                            baseStations = searchGlobal(query)
                             lastRemoteQuery = query
                             lastRemoteSearchStyle = effectiveStyle
-                            lastRemoteResultCount = stationsToFilter.size
-                            unfilteredRemoteStations = stationsToFilter
+                            lastRemoteResultCount = baseStations.size
+                            unfilteredRemoteStations = baseStations
                             if (localFilter.isNotEmpty()) {
                                 filterQuery = localFilter
                                 needsFiltering = true
@@ -247,6 +247,16 @@ class StationsFilter(
                         }
                     }
                 }
+            }
+
+            val stationsToFilter = if (
+                parsed.extraTags.isNotEmpty() ||
+                parsed.extraCountries.isNotEmpty() ||
+                parsed.extraLanguages.isNotEmpty()
+            ) {
+                baseStations.filter { StationFilterHelpers.matchesExtraFilters(it, parsed) }
+            } else {
+                baseStations
             }
 
             if (needsFiltering) {

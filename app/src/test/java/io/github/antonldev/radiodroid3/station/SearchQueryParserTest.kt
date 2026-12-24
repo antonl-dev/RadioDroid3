@@ -47,4 +47,20 @@ class SearchQueryParserTest {
         assertEquals("tag:house ", SearchQueryParser.formatPrefixedQuery(SearchQueryParser.SearchMode.BY_TAG, "house"))
         assertEquals("""tag:"deep house" """, SearchQueryParser.formatPrefixedQuery(SearchQueryParser.SearchMode.BY_TAG, "deep house"))
     }
+
+    @Test
+    fun parse_multipleTagsAndCombinedPrefixes() {
+        val multiTag = SearchQueryParser.parse("""tag:house tag:"deep house" ibiza""")
+        assertEquals(SearchQueryParser.SearchMode.BY_TAG, multiTag.mode)
+        assertEquals("house", multiTag.remoteQuery)
+        assertEquals(listOf("deep house"), multiTag.extraTags)
+        assertEquals("ibiza", multiTag.localNameFilter)
+
+        val combined = SearchQueryParser.parse("tag:electronic country:IN lang:english")
+        assertEquals(SearchQueryParser.SearchMode.BY_TAG, combined.mode)
+        assertEquals("electronic", combined.remoteQuery)
+        assertEquals(listOf("IN"), combined.extraCountries)
+        assertEquals(listOf("english"), combined.extraLanguages)
+        assertEquals("", combined.localNameFilter)
+    }
 }
