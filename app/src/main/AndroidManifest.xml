@@ -105,7 +105,7 @@
 
         <receiver
             android:name="io.github.antonldev.radiodroid3.alarm.AlarmReceiver"
-            android:exported="true"
+            android:exported="false"
             android:enabled="true">
             <intent-filter>
                 <action android:name=".AlarmReceiver" />
@@ -123,7 +123,7 @@
 
         <receiver
             android:name="io.github.antonldev.radiodroid3.BootReceiver"
-            android:exported="true"
+            android:exported="false"
             android:enabled="true">
             <intent-filter>
                 <action android:name="android.intent.action.BOOT_COMPLETED" />
