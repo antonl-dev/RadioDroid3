@@ -179,6 +179,14 @@ class FragmentTabs : Fragment(), IFragmentRefreshable, IFragmentSearchable {
         }
         pageChangeCallback = callback
         pager.registerOnPageChangeCallback(callback)
+        pager.addOnLayoutChangeListener { _, _, top, _, bottom, _, oldTop, _, oldBottom ->
+            if ((bottom - top) != (oldBottom - oldTop)) {
+                pager.post {
+                    pager.getChildAt(0)?.requestLayout()
+                    pager.requestLayout()
+                }
+            }
+        }
     }
 
     private fun createTabFragment(tab: StationsTab): Fragment {
