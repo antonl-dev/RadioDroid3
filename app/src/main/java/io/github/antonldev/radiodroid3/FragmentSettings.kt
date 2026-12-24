@@ -36,6 +36,7 @@ import io.github.antonldev.radiodroid3.utils.BackupManager
 import io.github.antonldev.radiodroid3.utils.LocalCountryHelper
 import android.text.method.LinkMovementMethod
 import android.widget.TextView
+import io.github.antonldev.radiodroid3.utils.DevicePerformance
 import io.github.antonldev.radiodroid3.utils.SimpleMarkdown
 import io.github.antonldev.radiodroid3.utils.UpdateChecker
 
@@ -325,6 +326,28 @@ class FragmentSettings : PreferenceFragmentCompat(),
                     countryPref.entryValues = values
                     if (countryPref.value == null) {
                         countryPref.value = LocalCountryHelper.VALUE_AUTO
+                    }
+                }
+                findPreference<ListPreference>(DevicePerformance.PREF_VISUAL_QUALITY)?.let { qualityPref ->
+                    val ctx = context ?: return@let
+                    val autoLabel = if (DevicePerformance.isHardwareLowMemory(ctx)) {
+                        "Auto (Smooth detected)"
+                    } else {
+                        "Auto (Full quality detected)"
+                    }
+                    qualityPref.entries = arrayOf(autoLabel, "Smooth", "Full quality")
+                    qualityPref.entryValues = arrayOf(
+                        DevicePerformance.MODE_AUTO,
+                        DevicePerformance.MODE_SMOOTH,
+                        DevicePerformance.MODE_FULL
+                    )
+                    if (qualityPref.value == null) {
+                        qualityPref.value = DevicePerformance.MODE_AUTO
+                    }
+                    qualityPref.summary = DevicePerformance.describeMode(ctx, qualityPref.value)
+                    qualityPref.setOnPreferenceChangeListener { pref, newValue ->
+                        pref.summary = DevicePerformance.describeMode(ctx, newValue as? String)
+                        true
                     }
                 }
                 findPreference<Preference>("customize_stations_tabs")?.setOnPreferenceClickListener {

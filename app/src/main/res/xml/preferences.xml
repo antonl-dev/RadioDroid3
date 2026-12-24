@@ -61,6 +61,11 @@
             android:title="Customize Stations tabs"
             android:summary="Reorder or hide tabs on the Stations screen" />
 
+        <androidx.preference.ListPreference
+            android:defaultValue="auto"
+            android:key="visual_quality_mode"
+            android:title="Visual quality" />
+
     </PreferenceScreen>
 
     <PreferenceScreen android:title="@string/settings_startup_behaviour"
