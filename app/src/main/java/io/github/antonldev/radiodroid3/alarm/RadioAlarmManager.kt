@@ -132,8 +132,8 @@ class RadioAlarmManager(private val context: Context) {
                     if (alarm.station != null) {
                         list.add(alarm)
                     }
-                } catch (e: Exception) {
-                    Log.e("ALARM", "could not decode:$id")
+                } catch (e: NumberFormatException) {
+                    Log.e("ALARM", "could not decode:$id", e)
                 }
             }
         } else {

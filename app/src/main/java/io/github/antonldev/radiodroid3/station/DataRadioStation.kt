@@ -372,7 +372,7 @@ class DataRadioStation : Parcelable {
 
                             aStation.fixStationFields()
                             list.add(aStation)
-                        } catch (e: Exception) {
+                        } catch (e: JSONException) {
                             Log.e(TAG, "DecodeJson() #2 $e")
                         }
                     }

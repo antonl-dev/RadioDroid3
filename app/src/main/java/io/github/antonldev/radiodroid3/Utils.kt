@@ -45,6 +45,7 @@ import okhttp3.RequestBody.Companion.toRequestBody
 import okhttp3.Response
 import okhttp3.Route
 import okhttp3.TlsVersion
+import org.json.JSONException
 import org.json.JSONObject
 import java.io.BufferedReader
 import java.io.File
@@ -55,6 +56,7 @@ import java.io.InputStreamReader
 import java.net.InetSocketAddress
 import java.net.Proxy
 import java.nio.charset.StandardCharsets
+import java.security.GeneralSecurityException
 import java.security.KeyStore
 import java.util.Date
 import java.util.Locale
@@ -131,7 +133,7 @@ object Utils {
                 Log.d("UTIL", "do not use cache, because too old:$theURI")
             }
             return null
-        } catch (e: Exception) {
+        } catch (e: IOException) {
             Log.e("UTIL", "getCacheFile() $e")
         }
         return null
@@ -148,8 +150,8 @@ object Utils {
             val aStream = FileOutputStream(f)
             aStream.write(content.toByteArray(StandardCharsets.UTF_8))
             aStream.close()
-        } catch (e: Exception) {
-            Log.e("UTIL", "writeFileCache() could not write to cache file for:$theURI")
+        } catch (e: IOException) {
+            Log.e("UTIL", "writeFileCache() could not write to cache file for:$theURI", e)
         }
     }
 
@@ -197,7 +199,7 @@ object Utils {
                 Log.d("UTIL", "wrote cache file for:$theURI")
             }
             return responseStr
-        } catch (e: Exception) {
+        } catch (e: IOException) {
             Log.e("UTIL", "downloadFeed() $e")
         }
 
@@ -259,7 +261,7 @@ object Utils {
             try {
                 val jsonObj = JSONObject(result)
                 return jsonObj.getString("url")
-            } catch (e: Exception) {
+            } catch (e: JSONException) {
                 Log.e("UTIL", "getRealStationLink() $e")
             }
         }
@@ -272,17 +274,11 @@ object Utils {
         Log.w("UTIL", "Search by id:$stationId")
         val result = downloadFeed(httpClient, ctx, "json/stations/byid/$stationId", true, null)
         if (result != null) {
-            try {
-                val list = DataRadioStation.DecodeJson(result)
-                if (list != null) {
-                    if (list.size == 1) {
-                        return list[0]
-                    }
-                    Log.e("UTIL", "stations by id did have length:${list.size}")
-                }
-            } catch (e: Exception) {
-                Log.e("UTIL", "getStationByid() $e")
+            val list = DataRadioStation.DecodeJson(result)
+            if (list.size == 1) {
+                return list[0]
             }
+            Log.e("UTIL", "stations by id did have length:${list.size}")
         }
         return null
     }
@@ -292,17 +288,11 @@ object Utils {
         Log.w("UTIL", "Search by uuid:$stationUuid")
         val result = downloadFeedRelative(httpClient, ctx, "json/stations/byuuid/$stationUuid", true, null)
         if (result != null) {
-            try {
-                val list = DataRadioStation.DecodeJson(result)
-                if (list != null) {
-                    if (list.size == 1) {
-                        return list[0]
-                    }
-                    Log.e("UTIL", "stations by uuid did have length:${list.size}")
-                }
-            } catch (e: Exception) {
-                Log.e("UTIL", "getStationByUuid() $e")
+            val list = DataRadioStation.DecodeJson(result)
+            if (list.size == 1) {
+                return list[0]
             }
+            Log.e("UTIL", "stations by uuid did have length:${list.size}")
         }
         return null
     }
@@ -318,16 +308,7 @@ object Utils {
         val p = hashMapOf("uuids" to uuids)
         val result = downloadFeedRelative(httpClient, ctx, "json/stations/byuuid", true, p)
         if (result != null) {
-            try {
-                val list = DataRadioStation.DecodeJson(result)
-                if (list != null) {
-                    return list
-                } else {
-                    Log.e("UTIL", "stations by uuid was null")
-                }
-            } catch (e: Exception) {
-                Log.e("UTIL", "getStationsByUuid() $e")
-            }
+            return DataRadioStation.DecodeJson(result)
         }
         return null
     }
@@ -640,7 +621,7 @@ object Utils {
                 specs.add(ConnectionSpec.COMPATIBLE_TLS)
                 specs.add(ConnectionSpec.CLEARTEXT)
                 client.connectionSpecs(specs)
-            } catch (exc: Exception) {
+            } catch (exc: GeneralSecurityException) {
                 Log.e("OkHttpTLSCompat", "Error while setting TLS 1.2", exc)
             }
         }

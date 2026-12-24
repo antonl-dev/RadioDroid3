@@ -341,8 +341,6 @@
     <ID>NestedBlockDepth:StreamProxy.kt$StreamProxy$private fun connectToStream()</ID>
     <ID>NestedBlockDepth:TvNavigationHelper.kt$TvNavigationHelper$private fun focusLastNavigationItem(navigationView: NavigationView)</ID>
     <ID>NestedBlockDepth:TvNavigationHelper.kt$TvNavigationHelper$private fun focusNavigationMenuItemByFragment(navigationView: NavigationView, menuItemId: Int)</ID>
-    <ID>NestedBlockDepth:Utils.kt$Utils$@Deprecated("Use getStationByUuid instead") @JvmStatic fun getStationById(httpClient: OkHttpClient, ctx: Context, stationId: String): DataRadioStation?</ID>
-    <ID>NestedBlockDepth:Utils.kt$Utils$@JvmStatic fun getStationByUuid(httpClient: OkHttpClient, ctx: Context, stationUuid: String): DataRadioStation?</ID>
     <ID>ReturnCount:ActivityMain.kt$ActivityMain$@Suppress("GestureBackNavigation") override fun onKeyDown(keyCode: Int, event: KeyEvent): Boolean</ID>
     <ID>ReturnCount:ActivityMain.kt$ActivityMain$override fun onOptionsItemSelected(menuItem: MenuItem): Boolean</ID>
     <ID>ReturnCount:ActivityMain.kt$ActivityMain$private fun setupStartUpFragment()</ID>
@@ -387,7 +385,6 @@
     <ID>TooGenericExceptionCaught:ActivityMain.kt$ActivityMain.&lt;no name provided&gt;$e: Exception</ID>
     <ID>TooGenericExceptionCaught:AlarmReceiver.kt$AlarmReceiver$e: Exception</ID>
     <ID>TooGenericExceptionCaught:CustomFilter.kt$CustomFilter.RequestHandler$e: Exception</ID>
-    <ID>TooGenericExceptionCaught:DataRadioStation.kt$DataRadioStation.Companion$e: Exception</ID>
     <ID>TooGenericExceptionCaught:EqualizerManager.kt$EqualizerManager$e: Exception</ID>
     <ID>TooGenericExceptionCaught:FragmentBase.kt$FragmentBase$e: Exception</ID>
     <ID>TooGenericExceptionCaught:FragmentHistory.kt$FragmentHistory$e: Exception</ID>
@@ -396,15 +393,12 @@
     <ID>TooGenericExceptionCaught:MainActivityDialogs.kt$MainActivityDialogs$e: Exception</ID>
     <ID>TooGenericExceptionCaught:MediaPlayerWrapper.kt$MediaPlayerWrapper$e: Exception</ID>
     <ID>TooGenericExceptionCaught:PlayerServiceUtil.kt$PlayerServiceUtil$e: Exception</ID>
-    <ID>TooGenericExceptionCaught:RadioAlarmManager.kt$RadioAlarmManager$e: Exception</ID>
     <ID>TooGenericExceptionCaught:RecordingsManager.kt$RecordingsManager$e: Exception</ID>
     <ID>TooGenericExceptionCaught:StationDirectorySyncManager.kt$StationDirectorySyncManager$e: Exception</ID>
     <ID>TooGenericExceptionCaught:StationSaveManager.kt$StationSaveManager$e: Exception</ID>
     <ID>TooGenericExceptionCaught:StationsFilter.kt$StationsFilter$e: Exception</ID>
     <ID>TooGenericExceptionCaught:StreamProxy.kt$StreamProxy$e: Exception</ID>
     <ID>TooGenericExceptionCaught:TvNavigationHelper.kt$TvNavigationHelper$e: Exception</ID>
-    <ID>TooGenericExceptionCaught:Utils.kt$Utils$e: Exception</ID>
-    <ID>TooGenericExceptionCaught:Utils.kt$Utils$exc: Exception</ID>
     <ID>TooManyFunctions:ActivityMain.kt$ActivityMain : AppCompatActivityOnNavigationItemSelectedListenerOnItemSelectedListenerOnFileSelectedListenerOnTimeSetListenerSearchPreferenceResultListenerCastAwareActivity</ID>
     <ID>TooManyFunctions:DataRadioStation.kt$DataRadioStation : Parcelable</ID>
     <ID>TooManyFunctions:ExoPlayerWrapper.kt$ExoPlayerWrapper : PlayerWrapperIcyDataSourceListenerListener</ID>
