@@ -12,12 +12,15 @@ import androidx.core.content.IntentCompat
 import androidx.preference.PreferenceManager
 import io.github.antonldev.radiodroid3.IPlayerService
 import io.github.antonldev.radiodroid3.RadioDroidApp
+import io.github.antonldev.radiodroid3.station.DataRadioStation
 import io.github.antonldev.radiodroid3.utils.GetRealLinkAndPlayTask
 
 class MediaSessionCallback(
     private val context: Context,
     private val playerService: IPlayerService
 ) : MediaSessionCompat.Callback() {
+
+    private var playTask: GetRealLinkAndPlayTask? = null
 
     override fun onMediaButtonEvent(mediaButtonEvent: Intent): Boolean {
         val event = IntentCompat.getParcelableExtra(
@@ -117,9 +120,11 @@ class MediaSessionCallback(
     }
 
     override fun onPlayFromMediaId(mediaId: String?, extras: Bundle?) {
-        val stationId = RadioDroidBrowser.stationIdFromMediaId(mediaId ?: return)
-        if (stationId.isNotEmpty()) {
-            PlayerEvents.notifyPlayStationFromId(stationId)
+        if (mediaId.isNullOrEmpty()) return
+        val app = context.applicationContext as RadioDroidApp
+        val station = RadioDroidBrowser.findStation(mediaId, app.favouriteManager, app.historyManager)
+        if (station != null) {
+            play(station)
         }
     }
 
@@ -133,8 +138,14 @@ class MediaSessionCallback(
             ?: app.fallbackStationsManager.getBestNameMatch(cleanQuery)
 
         if (station != null) {
-            GetRealLinkAndPlayTask(context, station, playerService).execute()
+            play(station)
         }
+    }
+
+    private fun play(station: DataRadioStation) {
+        // A newer request replaces one whose stream URL is still being resolved.
+        playTask?.cancel()
+        playTask = GetRealLinkAndPlayTask(context, station, playerService).also { it.execute() }
     }
 
     companion object {
