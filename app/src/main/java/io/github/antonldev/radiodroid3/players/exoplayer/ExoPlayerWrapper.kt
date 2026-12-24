@@ -375,11 +375,14 @@ class ExoPlayerWrapper :
     }
 
     override fun onPlayerErrorChanged(error: PlaybackException?) {
+        // Called with null when the error is cleared, e.g. on the next prepare().
+        if (error == null) return
         Log.d(TAG, "Player error: ", error)
-        if (fullStopTask != null) {
-            stop()
-            stateListener?.onPlayerError(R.string.error_play_stream)
-        }
+        // ExoPlayer is idle after an error and only resumes when asked to, so stop and report it
+        // instead of leaving the session buffering. Retryable source errors are handled by
+        // CustomLoadErrorHandlingPolicy before they reach this point.
+        stop()
+        stateListener?.onPlayerError(R.string.error_play_stream)
     }
 
     internal inner class CustomLoadErrorHandlingPolicy(ctx: Context) : DefaultLoadErrorHandlingPolicy() {
