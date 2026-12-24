@@ -5,6 +5,10 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 
 ## [Unreleased]
 
+### Added
+
+- Android Auto: search stations by name from the car; results list matching favourites and history first, then radio-browser.info stations (see [docs/android-auto.md](docs/android-auto.md))
+
 ### Changed
 
 - Android Auto: the Favourites and History lists update in the car as soon as they change on the phone (station added, removed or played); before, the car kept showing the list it had loaded when the app was opened

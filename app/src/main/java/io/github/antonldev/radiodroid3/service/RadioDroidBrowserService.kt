@@ -74,6 +74,14 @@ class RadioDroidBrowserService : MediaBrowserServiceCompat() {
         return radioDroidBrowser.onGetRoot()
     }
 
+    override fun onSearch(
+        query: String,
+        extras: Bundle?,
+        result: Result<List<MediaBrowserCompat.MediaItem>>
+    ) {
+        radioDroidBrowser.onSearch(query, result)
+    }
+
     override fun onLoadChildren(
         parentId: String,
         result: Result<List<MediaBrowserCompat.MediaItem>>

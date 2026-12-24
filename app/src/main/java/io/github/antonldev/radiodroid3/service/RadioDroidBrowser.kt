@@ -13,6 +13,7 @@ import android.support.v4.media.MediaDescriptionCompat
 import android.support.v4.media.MediaMetadataCompat
 import android.util.Log
 import androidx.media.MediaBrowserServiceCompat
+import androidx.media.utils.MediaConstants.BROWSER_SERVICE_EXTRAS_KEY_SEARCH_SUPPORTED
 import androidx.media.utils.MediaConstants.DESCRIPTION_EXTRAS_KEY_CONTENT_STYLE_BROWSABLE
 import androidx.media.utils.MediaConstants.DESCRIPTION_EXTRAS_KEY_CONTENT_STYLE_PLAYABLE
 import androidx.media.utils.MediaConstants.DESCRIPTION_EXTRAS_VALUE_CONTENT_STYLE_GRID_ITEM
@@ -144,6 +145,7 @@ class RadioDroidBrowser(private val radioDroidApp: RadioDroidApp) {
     fun onGetRoot(): MediaBrowserServiceCompat.BrowserRoot {
         val sharedPref = PreferenceManager.getDefaultSharedPreferences(radioDroidApp.applicationContext)
         val extras = Bundle().apply {
+            putBoolean(BROWSER_SERVICE_EXTRAS_KEY_SEARCH_SUPPORTED, true)
             putInt(DESCRIPTION_EXTRAS_KEY_CONTENT_STYLE_BROWSABLE, DESCRIPTION_EXTRAS_VALUE_CONTENT_STYLE_LIST_ITEM)
             if (sharedPref.getBoolean("load_icons", false) &&
                 sharedPref.getBoolean("icons_only_favorites_style", false)
@@ -184,6 +186,21 @@ class RadioDroidBrowser(private val radioDroidApp: RadioDroidApp) {
         }
     }
 
+    fun onSearch(
+        query: String,
+        result: MediaBrowserServiceCompat.Result<List<MediaBrowserCompat.MediaItem>>
+    ) {
+        result.detach()
+        scope.launch {
+            val stations = withContext(Dispatchers.IO) { AutoSearch.search(radioDroidApp, query) }
+            if (stations.isEmpty()) {
+                result.sendResult(emptyList())
+            } else {
+                retrieveStationsIconAndSendResult(MEDIA_ID_SEARCH, result, stations, radioDroidApp)
+            }
+        }
+    }
+
     private fun createBrowsableMediaItemsForRoot(resources: Resources): List<MediaBrowserCompat.MediaItem> {
         val mediaItems = ArrayList<MediaBrowserCompat.MediaItem>()
         mediaItems.add(
@@ -216,6 +233,7 @@ class RadioDroidBrowser(private val radioDroidApp: RadioDroidApp) {
         private const val MEDIA_ID_ROOT = "__ROOT__"
         internal const val MEDIA_ID_MUSICS_FAVORITE = "__FAVORITE__"
         internal const val MEDIA_ID_MUSICS_HISTORY = "__HISTORY__"
+        internal const val MEDIA_ID_SEARCH = "__SEARCH__"
         private const val MEDIA_ID_MUSICS_TOP = "__TOP__"
         private const val LEAF_SEPARATOR = '|'
         private const val IMAGE_LOAD_TIMEOUT_MS = 2000
@@ -229,14 +247,19 @@ class RadioDroidBrowser(private val radioDroidApp: RadioDroidApp) {
          *
          * Android Auto loads every tab of the browse tree, so the lookup cannot rely on the
          * last list that was browsed. The list named in the media ID is searched first, so the
-         * station keeps that list as its queue for next/previous.
+         * station keeps that list as its queue for next/previous. Search results come from
+         * [searchResults], the stations of the latest search.
          */
         fun findStation(
             mediaId: String,
             favourites: StationSaveManager,
-            history: StationSaveManager
+            history: StationSaveManager,
+            searchResults: Map<String, DataRadioStation> = emptyMap()
         ): DataRadioStation? {
             val stationId = stationIdFromMediaId(mediaId)
+            if (mediaId.startsWith("$MEDIA_ID_SEARCH$LEAF_SEPARATOR")) {
+                searchResults[stationId]?.let { return it }
+            }
             val lists = if (mediaId.startsWith("$MEDIA_ID_MUSICS_HISTORY$LEAF_SEPARATOR")) {
                 listOf(history, favourites)
             } else {
