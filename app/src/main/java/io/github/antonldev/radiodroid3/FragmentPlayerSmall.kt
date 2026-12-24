@@ -381,7 +381,7 @@ private fun MiniPlayerBar(
                         }
                         Crossfade(
                             targetState = subtitleTarget,
-                            animationSpec = tween(durationMillis = if (isLowMemory) 1 else 220),
+                            animationSpec = tween(durationMillis = 220),
                             label = "miniSubtitleFade"
                         ) { target ->
                             when {

@@ -300,7 +300,7 @@ private fun StarredScreen(
                 ) {
                     Crossfade(
                         targetState = starredState,
-                        animationSpec = tween(durationMillis = if (isLowMemory) 1 else 200),
+                        animationSpec = tween(durationMillis = 200),
                         label = "starredContentFade"
                     ) { state ->
                         when (state) {

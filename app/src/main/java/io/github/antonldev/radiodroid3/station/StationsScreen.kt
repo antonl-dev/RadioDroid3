@@ -214,12 +214,10 @@ internal fun StationsScreen(
                         )
                     },
                     trailingIcon = {
-                        val ctx = LocalContext.current
-                        val isLowMemory = remember(ctx) { DevicePerformance.isLowMemoryDevice(ctx) }
                         AnimatedVisibility(
                             visible = searchQuery.isNotEmpty(),
-                            enter = fadeIn(tween(if (isLowMemory) 1 else 150)) + scaleIn(tween(if (isLowMemory) 1 else 150), initialScale = 0.8f),
-                            exit = fadeOut(tween(if (isLowMemory) 1 else 150)) + scaleOut(tween(if (isLowMemory) 1 else 150), targetScale = 0.8f)
+                            enter = fadeIn(tween(150)) + scaleIn(tween(150), initialScale = 0.8f),
+                            exit = fadeOut(tween(150)) + scaleOut(tween(150), targetScale = 0.8f)
                         ) {
                             IconButton(onClick = {
                                 searchEditNonce++
@@ -265,7 +263,7 @@ internal fun StationsScreen(
             ) {
                 Crossfade(
                     targetState = contentState,
-                    animationSpec = tween(durationMillis = if (isLowMemory) 1 else 220),
+                    animationSpec = tween(durationMillis = 220),
                     label = "stationsContentFade"
                 ) { state ->
                     when (state) {

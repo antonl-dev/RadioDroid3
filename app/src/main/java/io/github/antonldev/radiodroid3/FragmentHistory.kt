@@ -273,7 +273,7 @@ private fun HistoryScreen(
                 ) {
                     Crossfade(
                         targetState = historyState,
-                        animationSpec = tween(durationMillis = if (isLowMemory) 1 else 200),
+                        animationSpec = tween(durationMillis = 200),
                         label = "historyContentFade"
                     ) { state ->
                         when (state) {

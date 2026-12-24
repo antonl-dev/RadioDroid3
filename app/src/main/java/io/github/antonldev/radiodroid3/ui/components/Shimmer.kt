@@ -130,7 +130,7 @@ fun StationArtworkBox(
     val imageAlpha by animateFloatAsState(
         targetValue = if (isLoading) 0f else 1f,
         animationSpec = tween(
-            durationMillis = if (isLowMemory || wasInitiallyCached) 0 else 200
+            durationMillis = if (wasInitiallyCached) 0 else 200
         ),
         label = "artworkFade"
     )
@@ -152,7 +152,7 @@ fun StationArtworkBox(
     ) {
         when (val state = artworkState) {
             is ImageLoader.ComposeArtworkState.Loaded -> {
-                val layerModifier = if (!wasInitiallyCached && !isLowMemory && imageAlpha < 0.99f) {
+                val layerModifier = if (!wasInitiallyCached && imageAlpha < 0.99f) {
                     Modifier.fillMaxSize().graphicsLayer { alpha = imageAlpha }
                 } else {
                     Modifier.fillMaxSize()
