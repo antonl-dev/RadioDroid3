@@ -60,17 +60,13 @@ import io.github.antonldev.radiodroid3.service.PlayerServiceUtil
 import io.github.antonldev.radiodroid3.ui.components.showMaterialSleepTimerDialog
 import io.github.antonldev.radiodroid3.ui.theme.RadioDroidTheme
 import java.util.Locale
-import java.util.Observer
 
 class FragmentAlarm : Fragment(), TimePickerDialog.OnTimeSetListener {
     lateinit var ram: RadioAlarmManager
         private set
 
-    private val alarmsState = MutableStateFlow<List<DataRadioStationAlarm>>(emptyList())
     private val timerSecondsState = MutableStateFlow(0L)
     private var timerReceiver: BroadcastReceiver? = null
-    @Suppress("DEPRECATION")
-    private var alarmsObserver: Observer? = null
     private var clickedAlarm: DataRadioStationAlarm? = null
 
     override fun onCreateView(
@@ -81,14 +77,11 @@ class FragmentAlarm : Fragment(), TimePickerDialog.OnTimeSetListener {
         val radioDroidApp = requireActivity().application as RadioDroidApp
         ram = radioDroidApp.alarmManager
 
-        @Suppress("DEPRECATION")
-        alarmsObserver = Observer { _, _ -> refreshListAndView() }
-
         return ComposeView(requireContext()).apply {
             setViewCompositionStrategy(ViewCompositionStrategy.DisposeOnViewTreeLifecycleDestroyed)
             setContent {
                 RadioDroidTheme {
-                    val alarms by alarmsState.collectAsStateWithLifecycle()
+                    val alarms by ram.alarmsFlow.collectAsStateWithLifecycle()
                     val timerSeconds by timerSecondsState.collectAsStateWithLifecycle()
                     AlarmsScreen(
                         alarms = alarms,
@@ -109,10 +102,7 @@ class FragmentAlarm : Fragment(), TimePickerDialog.OnTimeSetListener {
     override fun onResume() {
         super.onResume()
 
-        refreshListAndView()
         timerSecondsState.value = PlayerServiceUtil.getTimerSeconds()
-        @Suppress("DEPRECATION")
-        alarmsObserver?.let { ram.savedAlarmsObservable.addObserver(it) }
 
         val receiver = object : BroadcastReceiver() {
             override fun onReceive(context: Context, intent: Intent) {
@@ -133,8 +123,6 @@ class FragmentAlarm : Fragment(), TimePickerDialog.OnTimeSetListener {
             LocalBroadcastManager.getInstance(requireContext()).unregisterReceiver(it)
             timerReceiver = null
         }
-        @Suppress("DEPRECATION")
-        alarmsObserver?.let { ram.savedAlarmsObservable.deleteObserver(it) }
     }
 
     private fun openSleepTimerDialog() {
@@ -159,10 +147,6 @@ class FragmentAlarm : Fragment(), TimePickerDialog.OnTimeSetListener {
                 PlayerServiceUtil.clearTimer()
             }
         )
-    }
-
-    private fun refreshListAndView() {
-        alarmsState.value = ram.getList().toList()
     }
 
     private fun clickOnItem(anObject: DataRadioStationAlarm) {

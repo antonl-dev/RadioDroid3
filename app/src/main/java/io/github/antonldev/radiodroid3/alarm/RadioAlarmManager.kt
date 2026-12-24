@@ -12,19 +12,17 @@ import com.google.gson.reflect.TypeToken
 import io.github.antonldev.radiodroid3.BuildConfig
 import io.github.antonldev.radiodroid3.station.DataRadioStation
 import java.util.Calendar
-import java.util.Observable
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asStateFlow
 
 class RadioAlarmManager(private val context: Context) {
     private val list = ArrayList<DataRadioStationAlarm>()
     private val pendingIntentFlag =
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.M) PendingIntent.FLAG_IMMUTABLE else 0
 
-    private inner class AlarmsObservable : Observable() {
-        @Synchronized
-        override fun hasChanged(): Boolean = true
-    }
-
-    val savedAlarmsObservable: Observable = AlarmsObservable()
+    private val _alarmsFlow = MutableStateFlow<List<DataRadioStationAlarm>>(emptyList())
+    val alarmsFlow: StateFlow<List<DataRadioStationAlarm>> = _alarmsFlow.asStateFlow()
 
     init {
         load()
@@ -102,7 +100,7 @@ class RadioAlarmManager(private val context: Context) {
         editor.putString("alarm.ids", items)
         editor.apply()
 
-        savedAlarmsObservable.notifyObservers()
+        _alarmsFlow.value = list.toList()
     }
 
     fun load() {
@@ -141,6 +139,7 @@ class RadioAlarmManager(private val context: Context) {
         } else {
             Log.w("ALARM", "empty load() string")
         }
+        _alarmsFlow.value = list.toList()
     }
 
     fun setEnabled(alarmId: Int, enabled: Boolean) {

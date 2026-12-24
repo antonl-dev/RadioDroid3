@@ -24,7 +24,9 @@ import java.util.Calendar
 import java.util.Collections
 import java.util.Date
 import java.util.Locale
-import java.util.Observable
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asStateFlow
 
 /* TODO: Actually have info about recording by storing them in the database and matching with files on disk.
  */
@@ -32,12 +34,8 @@ class RecordingsManager(private val context: Context) {
     private val dateFormatter: DateFormat = SimpleDateFormat("yyyy-MM-dd", Locale.US)
     private val timeFormatter: DateFormat = SimpleDateFormat("HH-mm", Locale.US)
 
-    private class RecordingsObservable : Observable() {
-        @Synchronized
-        override fun hasChanged(): Boolean = true
-    }
-
-    val savedRecordingsObservable: Observable = RecordingsObservable()
+    private val _savedRecordingsFlow = MutableStateFlow<List<DataRecording>>(emptyList())
+    val savedRecordingsFlow: StateFlow<List<DataRecording>> = _savedRecordingsFlow.asStateFlow()
 
     private inner class RunningRecordableListener(
         private val runningRecordingInfo: RunningRecordingInfo
@@ -236,7 +234,7 @@ class RecordingsManager(private val context: Context) {
         savedRecordingsList.sortWith { o1, o2 ->
             (o2.Time?.time ?: 0L).compareTo(o1.Time?.time ?: 0L)
         }
-        savedRecordingsObservable.notifyObservers()
+        _savedRecordingsFlow.value = savedRecordingsList.toList()
     }
 
     @RequiresApi(api = Build.VERSION_CODES.Q)

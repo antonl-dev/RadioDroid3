@@ -100,8 +100,6 @@ import io.github.antonldev.radiodroid3.utils.ImageLoader
 import io.github.antonldev.radiodroid3.utils.RefreshHandler
 import java.io.File
 import java.lang.ref.WeakReference
-import java.util.Observable
-import java.util.Observer
 import kotlin.math.max
 
 class FragmentPlayerFull : Fragment() {
@@ -123,8 +121,6 @@ class FragmentPlayerFull : Fragment() {
     private var lastLiveInfoForTrackMetadata: StreamLiveInfo? = null
 
     private lateinit var recordingsManager: RecordingsManager
-    @Suppress("DEPRECATION")
-    private lateinit var recordingsObserver: Observer
 
     private lateinit var favouriteManager: FavouriteManager
 
@@ -144,8 +140,13 @@ class FragmentPlayerFull : Fragment() {
         val radioDroidApp = requireActivity().application as RadioDroidApp
 
         recordingsManager = radioDroidApp.recordingsManager
-        @Suppress("DEPRECATION")
-        recordingsObserver = Observer { _, _ -> updateRecordings() }
+        viewLifecycleOwner.lifecycleScope.launch {
+            viewLifecycleOwner.repeatOnLifecycle(Lifecycle.State.STARTED) {
+                recordingsManager.savedRecordingsFlow.collect {
+                    updateRecordings()
+                }
+            }
+        }
 
         favouriteManager = radioDroidApp.favouriteManager
         trackHistoryRepository = radioDroidApp.trackHistoryRepository
@@ -345,7 +346,6 @@ class FragmentPlayerFull : Fragment() {
         }
 
         LocalBroadcastManager.getInstance(requireContext()).registerReceiver(updateUIReceiver, filter)
-        recordingsManager.savedRecordingsObservable.addObserver(recordingsObserver)
     }
 
     private fun stopUpdating() {
@@ -354,7 +354,6 @@ class FragmentPlayerFull : Fragment() {
         trackMetadataCallback?.cancel()
 
         LocalBroadcastManager.getInstance(requireContext()).unregisterReceiver(updateUIReceiver)
-        recordingsManager.savedRecordingsObservable.deleteObserver(recordingsObserver)
     }
 
     fun resetScroll() {
