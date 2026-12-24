@@ -84,6 +84,11 @@
             </intent-filter>
         </activity>
 
+        <activity
+            android:name=".ui.driving.DrivingModeActivity"
+            android:exported="false"
+            android:label="@string/action_driving_mode" />
+
         <service
             android:name="io.github.antonldev.radiodroid3.service.PlayerService"
             android:exported="true"

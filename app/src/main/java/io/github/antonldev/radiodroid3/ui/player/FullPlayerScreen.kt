@@ -86,6 +86,7 @@ import io.github.antonldev.radiodroid3.recording.DataRecording
 import io.github.antonldev.radiodroid3.ui.components.EmptyStateView
 import io.github.antonldev.radiodroid3.ui.components.StationArtworkBox
 import io.github.antonldev.radiodroid3.ui.components.rememberShimmerBrush
+import io.github.antonldev.radiodroid3.ui.driving.DrivingModeActivity
 import io.github.antonldev.radiodroid3.utils.DevicePerformance
 import io.github.antonldev.radiodroid3.utils.ImageLoader
 
@@ -425,6 +426,17 @@ internal fun FullPlayerScreen(
                 AssistChip(
                     onClick = { showEqualizer = true },
                     label = { Text(stringResource(R.string.settings_equalizer)) }
+                )
+                AssistChip(
+                    onClick = { DrivingModeActivity.launch(context) },
+                    leadingIcon = {
+                        Icon(
+                            painter = painterResource(R.drawable.ic_directions_car_24dp),
+                            contentDescription = null,
+                            modifier = Modifier.size(18.dp)
+                        )
+                    },
+                    label = { Text(stringResource(R.string.action_driving_mode)) }
                 )
                 if (state.title.isNotBlank()) {
                     AssistChip(

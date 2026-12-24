@@ -306,6 +306,10 @@
     <string name="station_info_stats">Stats</string>
     <string name="station_info_stats_value">%1$d clicks • %2$d votes</string>
     <string name="station_info_website">Website</string>
+    <string name="action_driving_mode">Driving mode</string>
+    <string name="driving_mode_exit">Exit</string>
+    <string name="driving_mode_no_station">No station playing</string>
+    <string name="driving_mode_favourites">Quick favourites</string>
 
     <string name="image_button_disable">Disable</string>
     <string name="image_button_record">Record</string>

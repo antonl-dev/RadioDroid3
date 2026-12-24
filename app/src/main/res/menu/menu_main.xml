@@ -75,6 +75,12 @@
         app:showAsAction="never" />
 
     <item
+        android:id="@+id/action_driving_mode"
+        android:title="@string/action_driving_mode"
+        android:icon="@drawable/ic_directions_car_24dp"
+        app:showAsAction="never" />
+
+    <item
         android:id="@+id/action_add_custom_station"
         android:title="@string/action_add_custom_station"
         android:icon="@drawable/ic_add_24dp"

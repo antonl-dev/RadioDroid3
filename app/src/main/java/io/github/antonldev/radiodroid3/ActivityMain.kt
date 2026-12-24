@@ -78,6 +78,7 @@ import io.github.antonldev.radiodroid3.service.PlayerServiceUtil
 import io.github.antonldev.radiodroid3.station.FragmentStations
 import io.github.antonldev.radiodroid3.station.StationActions
 import io.github.antonldev.radiodroid3.station.StationsFilter
+import io.github.antonldev.radiodroid3.ui.driving.DrivingModeActivity
 import io.github.antonldev.radiodroid3.ui.components.showAddCustomStationDialog
 import io.github.antonldev.radiodroid3.ui.components.showMaterialSleepTimerDialog
 import io.github.antonldev.radiodroid3.utils.TvNavigationHelper
@@ -828,6 +829,10 @@ class ActivityMain : AppCompatActivity(),
             }
             R.id.action_set_sleep_timer -> {
                 changeTimer()
+                return true
+            }
+            R.id.action_driving_mode -> {
+                DrivingModeActivity.launch(this)
                 return true
             }
             R.id.action_open_alarm -> {
