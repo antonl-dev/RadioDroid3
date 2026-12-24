@@ -7,6 +7,8 @@ import android.view.LayoutInflater
 import android.view.View
 import android.view.ViewGroup
 import android.widget.Toast
+import androidx.compose.animation.Crossfade
+import androidx.compose.animation.core.tween
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
@@ -40,6 +42,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.ComposeView
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.ViewCompositionStrategy
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
@@ -60,6 +63,7 @@ import io.github.antonldev.radiodroid3.interfaces.IAdapterRefreshable
 import io.github.antonldev.radiodroid3.station.DataRadioStation
 import io.github.antonldev.radiodroid3.ui.components.SwipeableStationRowCard
 import io.github.antonldev.radiodroid3.ui.theme.RadioDroidTheme
+import io.github.antonldev.radiodroid3.utils.DevicePerformance
 
 class FragmentHistory : Fragment(), IAdapterRefreshable {
     private data class HistoryUiState(
@@ -275,66 +279,78 @@ private fun HistoryScreen(
                     )
                 }
 
+                val ctx = LocalContext.current
+                val isLowMemory = remember(ctx) { DevicePerformance.isLowMemoryDevice(ctx) }
+                val historyState = when {
+                    stations.isEmpty() -> 0
+                    filteredStations.isEmpty() -> 1
+                    else -> 2
+                }
                 PullToRefreshBox(
                     isRefreshing = isRefreshing && stations.isNotEmpty(),
                     onRefresh = onRefresh,
                     modifier = Modifier.weight(1f).fillMaxWidth()
                 ) {
-                    if (stations.isEmpty()) {
-                        Column(
-                            modifier = Modifier
-                                .fillMaxSize()
-                                .padding(24.dp),
-                            horizontalAlignment = Alignment.CenterHorizontally,
-                            verticalArrangement = Arrangement.Center
-                        ) {
-                            Text(
-                                text = stringResource(R.string.nav_item_history),
-                                style = MaterialTheme.typography.titleLarge,
-                                color = MaterialTheme.colorScheme.onSurface
+                    Crossfade(
+                        targetState = historyState,
+                        animationSpec = tween(durationMillis = if (isLowMemory) 1 else 200),
+                        label = "historyContentFade"
+                    ) { state ->
+                        when (state) {
+                            0 -> Column(
+                                modifier = Modifier
+                                    .fillMaxSize()
+                                    .padding(24.dp),
+                                horizontalAlignment = Alignment.CenterHorizontally,
+                                verticalArrangement = Arrangement.Center
+                            ) {
+                                Text(
+                                    text = stringResource(R.string.nav_item_history),
+                                    style = MaterialTheme.typography.titleLarge,
+                                    color = MaterialTheme.colorScheme.onSurface
+                                )
+                            }
+                            1 -> io.github.antonldev.radiodroid3.ui.components.EmptyStateView(
+                                iconRes = R.drawable.ic_search_24dp,
+                                title = "No stations found",
+                                subtitle = "Try another name, tag:, country:, or lang: filter"
                             )
-                        }
-                    } else if (filteredStations.isEmpty()) {
-                        io.github.antonldev.radiodroid3.ui.components.EmptyStateView(
-                            iconRes = R.drawable.ic_search_24dp,
-                            title = "No stations found",
-                            subtitle = "Try another name, tag:, country:, or lang: filter"
-                        )
-                    } else {
-                        LazyColumn(
-                            state = listState,
-                            modifier = Modifier.fillMaxSize(),
-                            contentPadding = PaddingValues(horizontal = 16.dp, vertical = 8.dp),
-                            verticalArrangement = Arrangement.spacedBy(10.dp)
-                        ) {
-                            itemsIndexed(
-                                items = filteredStations,
-                                key = { index, item -> item.StationUuid.ifBlank { "custom_$index" } }
-                            ) { _, station ->
-                            SwipeableStationRowCard(
-                                station = station,
-                                onClick = {
-                                    onStationClick(station)
-                                    scope.launch { listState.animateScrollToItem(0) }
-                                },
-                                onDismiss = {
-                                    val removedIdx = onRemoveStation(station)
-                                    scope.launch {
-                                        val result = snackbarHostState.showSnackbar(
-                                            message = removedMessage,
-                                            actionLabel = undoLabel,
-                                            duration = SnackbarDuration.Short
-                                        )
-                                        if (result == SnackbarResult.ActionPerformed) {
-                                            onRestoreStation(station, removedIdx)
+                            else -> LazyColumn(
+                                state = listState,
+                                modifier = Modifier.fillMaxSize(),
+                                contentPadding = PaddingValues(horizontal = 16.dp, vertical = 8.dp),
+                                verticalArrangement = Arrangement.spacedBy(10.dp)
+                            ) {
+                                itemsIndexed(
+                                    items = filteredStations,
+                                    key = { index, item -> item.StationUuid.ifBlank { "custom_$index" } }
+                                ) { _, station ->
+                                    SwipeableStationRowCard(
+                                        station = station,
+                                        modifier = if (isLowMemory) Modifier else Modifier.animateItem(),
+                                        onClick = {
+                                            onStationClick(station)
+                                            scope.launch { listState.animateScrollToItem(0) }
+                                        },
+                                        onDismiss = {
+                                            val removedIdx = onRemoveStation(station)
+                                            scope.launch {
+                                                val result = snackbarHostState.showSnackbar(
+                                                    message = removedMessage,
+                                                    actionLabel = undoLabel,
+                                                    duration = SnackbarDuration.Short
+                                                )
+                                                if (result == SnackbarResult.ActionPerformed) {
+                                                    onRestoreStation(station, removedIdx)
+                                                }
+                                            }
                                         }
-                                    }
+                                    )
                                 }
-                            )
+                            }
                         }
                     }
                 }
-            }
             }
         }
     }

@@ -334,6 +334,7 @@ private fun CategoriesScreen(
                     ) { _, category ->
                         CategoryRowCard(
                             category = category,
+                            modifier = Modifier.animateItem(),
                             onClick = { onCategoryClick(category) }
                         )
                     }
@@ -346,12 +347,13 @@ private fun CategoriesScreen(
 @Composable
 private fun CategoryRowCard(
     category: DataCategory,
+    modifier: Modifier = Modifier,
     onClick: () -> Unit
 ) {
     val displayTitle = if (!category.Label.isNullOrEmpty()) category.Label else category.Name
 
     ElevatedCard(
-        modifier = Modifier
+        modifier = modifier
             .fillMaxWidth()
             .clickable(onClick = onClick),
         shape = RoundedCornerShape(14.dp)

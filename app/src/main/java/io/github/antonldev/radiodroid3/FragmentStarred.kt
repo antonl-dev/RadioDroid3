@@ -8,6 +8,8 @@ import android.view.View
 import android.view.ViewGroup
 import android.widget.ImageView
 import android.widget.Toast
+import androidx.compose.animation.Crossfade
+import androidx.compose.animation.core.tween
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.combinedClickable
@@ -81,6 +83,7 @@ import io.github.antonldev.radiodroid3.ui.components.EmptyStateView
 import io.github.antonldev.radiodroid3.ui.components.StationArtworkBox
 import io.github.antonldev.radiodroid3.ui.components.SwipeableStationRowCard
 import io.github.antonldev.radiodroid3.ui.theme.RadioDroidTheme
+import io.github.antonldev.radiodroid3.utils.DevicePerformance
 import io.github.antonldev.radiodroid3.utils.ImageLoader
 import java.util.Observable
 import java.util.Observer
@@ -297,58 +300,71 @@ private fun StarredScreen(
                     )
                 }
 
+                val ctx = LocalContext.current
+                val isLowMemory = remember(ctx) { DevicePerformance.isLowMemoryDevice(ctx) }
+                val starredState = when {
+                    stations.isEmpty() -> 0
+                    filteredStations.isEmpty() -> 1
+                    iconsOnly -> 2
+                    else -> 3
+                }
                 PullToRefreshBox(
                     isRefreshing = isRefreshing && stations.isNotEmpty(),
                     onRefresh = onRefresh,
                     modifier = Modifier.weight(1f).fillMaxWidth()
                 ) {
-                    if (stations.isEmpty()) {
-                        EmptyStateView(
-                            iconRes = R.drawable.ic_star_border_24dp,
-                            title = stringResource(R.string.nav_item_starred),
-                            subtitle = "Tap the star on any station or + to add a custom stream"
-                        )
-                    } else if (filteredStations.isEmpty()) {
-                        EmptyStateView(
-                            iconRes = R.drawable.ic_search_24dp,
-                            title = "No stations found",
-                            subtitle = "Try another name, tag:, country:, or lang: filter"
-                        )
-                    } else if (iconsOnly) {
-                        LazyVerticalGrid(
-                            columns = GridCells.Adaptive(minSize = 104.dp),
-                            modifier = Modifier.fillMaxSize(),
-                            contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 8.dp, bottom = 88.dp),
-                            horizontalArrangement = Arrangement.spacedBy(12.dp),
-                            verticalArrangement = Arrangement.spacedBy(12.dp)
-                        ) {
-                            itemsIndexed(
-                                items = filteredStations,
-                                key = { index, item -> "${item.StationUuid}_$index" }
-                            ) { _, station ->
-                                StarredIconTile(
-                                    station = station,
-                                    onClick = { onStationClick(station) },
-                                    onRemove = { onRemoveFavourite(station) }
-                                )
+                    Crossfade(
+                        targetState = starredState,
+                        animationSpec = tween(durationMillis = if (isLowMemory) 1 else 200),
+                        label = "starredContentFade"
+                    ) { state ->
+                        when (state) {
+                            0 -> EmptyStateView(
+                                iconRes = R.drawable.ic_star_border_24dp,
+                                title = stringResource(R.string.nav_item_starred),
+                                subtitle = "Tap the star on any station or + to add a custom stream"
+                            )
+                            1 -> EmptyStateView(
+                                iconRes = R.drawable.ic_search_24dp,
+                                title = "No stations found",
+                                subtitle = "Try another name, tag:, country:, or lang: filter"
+                            )
+                            2 -> LazyVerticalGrid(
+                                columns = GridCells.Adaptive(minSize = 104.dp),
+                                modifier = Modifier.fillMaxSize(),
+                                contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 8.dp, bottom = 88.dp),
+                                horizontalArrangement = Arrangement.spacedBy(12.dp),
+                                verticalArrangement = Arrangement.spacedBy(12.dp)
+                            ) {
+                                itemsIndexed(
+                                    items = filteredStations,
+                                    key = { index, item -> "${item.StationUuid}_$index" }
+                                ) { _, station ->
+                                    StarredIconTile(
+                                        station = station,
+                                        modifier = if (isLowMemory) Modifier else Modifier.animateItem(),
+                                        onClick = { onStationClick(station) },
+                                        onRemove = { onRemoveFavourite(station) }
+                                    )
+                                }
                             }
-                        }
-                    } else {
-                        LazyColumn(
-                            modifier = Modifier.fillMaxSize(),
-                            contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 8.dp, bottom = 88.dp),
-                            verticalArrangement = Arrangement.spacedBy(10.dp)
-                        ) {
-                            itemsIndexed(
-                                items = filteredStations,
-                                key = { index, item -> "${item.StationUuid}_$index" }
-                            ) { _, station ->
-                                SwipeableStationRowCard(
-                                    station = station,
-                                    onClick = { onStationClick(station) },
-                                    onDismiss = { onRemoveFavourite(station) },
-                                    isFavourite = true
-                                )
+                            else -> LazyColumn(
+                                modifier = Modifier.fillMaxSize(),
+                                contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 8.dp, bottom = 88.dp),
+                                verticalArrangement = Arrangement.spacedBy(10.dp)
+                            ) {
+                                itemsIndexed(
+                                    items = filteredStations,
+                                    key = { index, item -> "${item.StationUuid}_$index" }
+                                ) { _, station ->
+                                    SwipeableStationRowCard(
+                                        station = station,
+                                        modifier = if (isLowMemory) Modifier else Modifier.animateItem(),
+                                        onClick = { onStationClick(station) },
+                                        onDismiss = { onRemoveFavourite(station) },
+                                        isFavourite = true
+                                    )
+                                }
                             }
                         }
                     }
@@ -384,13 +400,14 @@ private fun StarredScreen(
 @Composable
 private fun StarredIconTile(
     station: DataRadioStation,
+    modifier: Modifier = Modifier,
     onClick: () -> Unit,
     onRemove: () -> Unit
 ) {
     val context = LocalContext.current
     var showMenu by remember { mutableStateOf(false) }
 
-    Box {
+    Box(modifier = modifier) {
         ElevatedCard(
             modifier = Modifier
                 .fillMaxWidth()

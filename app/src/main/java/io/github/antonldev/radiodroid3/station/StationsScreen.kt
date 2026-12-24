@@ -1,5 +1,12 @@
 package io.github.antonldev.radiodroid3.station
 
+import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.Crossfade
+import androidx.compose.animation.core.tween
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.scaleIn
+import androidx.compose.animation.scaleOut
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
@@ -49,6 +56,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.platform.LocalSoftwareKeyboardController
 import androidx.compose.ui.res.painterResource
@@ -58,7 +66,17 @@ import io.github.antonldev.radiodroid3.R
 import io.github.antonldev.radiodroid3.ui.components.EmptyStateView
 import io.github.antonldev.radiodroid3.ui.components.StationRowCard
 import io.github.antonldev.radiodroid3.ui.components.StationRowSkeletonList
+import io.github.antonldev.radiodroid3.utils.DevicePerformance
 import kotlinx.coroutines.delay
+
+private enum class StationsContentState {
+    ERROR,
+    NO_MATCH_FILTERS,
+    LOADING_SKELETON,
+    EMPTY_SEARCH,
+    EMPTY,
+    LIST
+}
 
 private enum class StationSortOrder(val label: String) {
     DEFAULT("Default"),
@@ -228,7 +246,13 @@ internal fun StationsScreen(
                         )
                     },
                     trailingIcon = {
-                        if (searchQuery.isNotEmpty()) {
+                        val ctx = LocalContext.current
+                        val isLowMemory = remember(ctx) { DevicePerformance.isLowMemoryDevice(ctx) }
+                        AnimatedVisibility(
+                            visible = searchQuery.isNotEmpty(),
+                            enter = fadeIn(tween(if (isLowMemory) 1 else 150)) + scaleIn(tween(if (isLowMemory) 1 else 150), initialScale = 0.8f),
+                            exit = fadeOut(tween(if (isLowMemory) 1 else 150)) + scaleOut(tween(if (isLowMemory) 1 else 150), targetScale = 0.8f)
+                        ) {
                             IconButton(onClick = {
                                 searchEditNonce++
                                 onSearchQueryChange("")
@@ -369,89 +393,110 @@ internal fun StationsScreen(
                 }
             }
 
+            val ctx = LocalContext.current
+            val isLowMemory = remember(ctx) { DevicePerformance.isLowMemoryDevice(ctx) }
+            val contentState = when {
+                hasError && stations.isEmpty() -> StationsContentState.ERROR
+                filteredStations.isEmpty() && hasActiveFilters -> StationsContentState.NO_MATCH_FILTERS
+                displayGroups.isEmpty() && isRefreshing -> StationsContentState.LOADING_SKELETON
+                displayGroups.isEmpty() && searchEnabled && !hasSearched -> StationsContentState.EMPTY_SEARCH
+                displayGroups.isEmpty() -> StationsContentState.EMPTY
+                else -> StationsContentState.LIST
+            }
+
             PullToRefreshBox(
                 isRefreshing = isRefreshing && displayGroups.isNotEmpty(),
                 onRefresh = onRefresh,
                 modifier = Modifier.weight(1f).fillMaxWidth()
             ) {
-                if (hasError && stations.isEmpty()) {
-                    Column(
-                        modifier = Modifier
-                            .fillMaxSize()
-                            .verticalScroll(rememberScrollState())
-                            .padding(24.dp),
-                        horizontalAlignment = Alignment.CenterHorizontally,
-                        verticalArrangement = Arrangement.Center
-                    ) {
-                        Text(
-                            text = stringResource(R.string.error_list_update),
-                            style = MaterialTheme.typography.bodyLarge,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant
-                        )
-                        Spacer(modifier = Modifier.height(16.dp))
-                        Button(onClick = onRetry) {
-                            Text(text = stringResource(R.string.refresh))
+                Crossfade(
+                    targetState = contentState,
+                    animationSpec = tween(durationMillis = if (isLowMemory) 1 else 220),
+                    label = "stationsContentFade"
+                ) { state ->
+                    when (state) {
+                        StationsContentState.ERROR -> {
+                            Column(
+                                modifier = Modifier
+                                    .fillMaxSize()
+                                    .verticalScroll(rememberScrollState())
+                                    .padding(horizontal = 24.dp, vertical = 12.dp),
+                                horizontalAlignment = Alignment.CenterHorizontally,
+                                verticalArrangement = Arrangement.Center
+                            ) {
+                                Text(
+                                    text = stringResource(R.string.error_list_update),
+                                    style = MaterialTheme.typography.bodyLarge,
+                                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                                )
+                                Spacer(modifier = Modifier.height(12.dp))
+                                Button(onClick = onRetry) {
+                                    Text(text = stringResource(R.string.refresh))
+                                }
+                            }
                         }
-                    }
-                } else if (filteredStations.isEmpty() && hasActiveFilters) {
-                    Column(
-                        modifier = Modifier
-                            .fillMaxSize()
-                            .verticalScroll(rememberScrollState())
-                            .padding(24.dp),
-                        horizontalAlignment = Alignment.CenterHorizontally,
-                        verticalArrangement = Arrangement.Center
-                    ) {
-                        Text(
-                            text = "No stations match the selected filters",
-                            style = MaterialTheme.typography.bodyLarge,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant
-                        )
-                        Spacer(modifier = Modifier.height(12.dp))
-                        OutlinedButton(onClick = {
-                            minBitrate128 = false
-                            musicOnly = false
-                            hideExclusively = false
-                            selectedCodec = null
-                            selectedGenre = null
-                            sortOrder = StationSortOrder.DEFAULT
-                        }) {
-                            Text("Clear filters")
+                        StationsContentState.NO_MATCH_FILTERS -> {
+                            Column(
+                                modifier = Modifier
+                                    .fillMaxSize()
+                                    .verticalScroll(rememberScrollState())
+                                    .padding(horizontal = 24.dp, vertical = 12.dp),
+                                horizontalAlignment = Alignment.CenterHorizontally,
+                                verticalArrangement = Arrangement.Center
+                            ) {
+                                Text(
+                                    text = "No stations match the selected filters",
+                                    style = MaterialTheme.typography.bodyLarge,
+                                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                                )
+                                Spacer(modifier = Modifier.height(12.dp))
+                                OutlinedButton(onClick = {
+                                    minBitrate128 = false
+                                    musicOnly = false
+                                    hideExclusively = false
+                                    selectedCodec = null
+                                    selectedGenre = null
+                                    sortOrder = StationSortOrder.DEFAULT
+                                }) {
+                                    Text("Clear filters")
+                                }
+                            }
                         }
-                    }
-                } else if (displayGroups.isEmpty() && isRefreshing) {
-                    StationRowSkeletonList()
-                } else if (displayGroups.isEmpty()) {
-                    if (searchEnabled && !hasSearched) {
-                        EmptyStateView(
-                            iconRes = R.drawable.ic_search_24dp,
-                            title = "Search 30,000+ stations",
-                            subtitle = "Type a station name above or pick a Tag, Country, or Language"
-                        )
-                    } else {
-                        EmptyStateView(
-                            iconRes = R.drawable.ic_list_24dp,
-                            title = "No stations found",
-                            subtitle = "Pull down to refresh or try another category"
-                        )
-                    }
-                } else {
-                    LazyColumn(
-                        state = listState,
-                        modifier = Modifier.fillMaxSize(),
-                        contentPadding = PaddingValues(horizontal = 16.dp, vertical = 8.dp),
-                        verticalArrangement = Arrangement.spacedBy(10.dp)
-                    ) {
-                        itemsIndexed(
-                            items = displayGroups,
-                            key = { index, group -> "${group.primary.StationUuid}_$index" }
-                        ) { index, group ->
-                            StationRowCard(
-                                station = group.primary,
-                                onClick = { onGroupClick(group, index) },
-                                variants = group.variants,
-                                onSelectVariant = { variant -> onStationClick(variant, index) }
+                        StationsContentState.LOADING_SKELETON -> StationRowSkeletonList()
+                        StationsContentState.EMPTY_SEARCH -> {
+                            EmptyStateView(
+                                iconRes = R.drawable.ic_search_24dp,
+                                title = "Search 30,000+ stations",
+                                subtitle = "Type a station name above or pick a Tag, Country, or Language"
                             )
+                        }
+                        StationsContentState.EMPTY -> {
+                            EmptyStateView(
+                                iconRes = R.drawable.ic_list_24dp,
+                                title = "No stations found",
+                                subtitle = "Pull down to refresh or try another category"
+                            )
+                        }
+                        StationsContentState.LIST -> {
+                            LazyColumn(
+                                state = listState,
+                                modifier = Modifier.fillMaxSize(),
+                                contentPadding = PaddingValues(horizontal = 16.dp, vertical = 8.dp),
+                                verticalArrangement = Arrangement.spacedBy(10.dp)
+                            ) {
+                                itemsIndexed(
+                                    items = displayGroups,
+                                    key = { index, group -> "${group.primary.StationUuid}_$index" }
+                                ) { index, group ->
+                                    StationRowCard(
+                                        station = group.primary,
+                                        modifier = if (isLowMemory) Modifier else Modifier.animateItem(),
+                                        onClick = { onGroupClick(group, index) },
+                                        variants = group.variants,
+                                        onSelectVariant = { variant -> onStationClick(variant, index) }
+                                    )
+                                }
+                            }
                         }
                     }
                 }

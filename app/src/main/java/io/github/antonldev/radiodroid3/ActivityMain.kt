@@ -1031,8 +1031,21 @@ class ActivityMain : AppCompatActivity(),
     }
 
     fun setLoadingVisible(visible: Boolean) {
-        findViewById<View>(R.id.progressBarLoading)?.visibility =
-            if (visible) View.VISIBLE else View.GONE
+        val view = findViewById<View>(R.id.progressBarLoading) ?: return
+        view.animate().cancel()
+        if (visible) {
+            if (view.visibility != View.VISIBLE) {
+                view.alpha = 0f
+                view.visibility = View.VISIBLE
+            }
+            view.animate().alpha(1f).setDuration(180L).withEndAction(null).start()
+        } else if (view.visibility == View.VISIBLE) {
+            view.animate()
+                .alpha(0f)
+                .setDuration(180L)
+                .withEndAction { view.visibility = View.GONE }
+                .start()
+        }
     }
 
     private fun showLoadingIcon() {
