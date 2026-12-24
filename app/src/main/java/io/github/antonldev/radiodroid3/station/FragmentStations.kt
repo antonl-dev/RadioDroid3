@@ -107,9 +107,7 @@ class FragmentStations : FragmentBase(), IFragmentSearchable, StationsFilter.Dat
     private var lastSearchStyle = StationsFilter.SearchStyle.ByName
     private var lastQuery: String? = ""
     private var unFilteredStations: List<DataRadioStation> = emptyList()
-    private var parsedRawResult: String? = null
-    private var parsedAllStations: List<DataRadioStation> = emptyList()
-    private var parsedFilteredStations: List<DataRadioStation> = emptyList()
+    private var feedViewModel: StationsFeedViewModel? = null
     private var queue: StationSaveManager? = null
 
     override val originalStationList: List<DataRadioStation>
@@ -148,39 +146,11 @@ class FragmentStations : FragmentBase(), IFragmentSearchable, StationsFilter.Dat
 
     private fun onGroupClick(group: StationGroup, pos: Int) {
         val ctx = context ?: return
-        val prefs = PreferenceManager.getDefaultSharedPreferences(ctx)
-        val saveData = prefs.getBoolean("data_saver_auto_bitrate", true)
-        val isRestricted = ConnectivityChecker.isDataSaverActive(ctx) ||
-            ConnectivityChecker.getCurrentConnectionType(ctx) == ConnectivityChecker.ConnectionType.METERED
-
-        if (!saveData || !isRestricted) {
-            onStationClick(group.primary, pos)
-            return
-        }
-
-        val maxBitrate = prefs.getString("data_saver_max_bitrate", "128")?.toIntOrNull() ?: 128
-        if (group.primary.Bitrate in 1..maxBitrate) {
-            onStationClick(group.primary, pos)
-            return
-        }
-
-        val lowerVariant = StationAggregator.selectVariantForLimit(group.variants, maxBitrate)
-        if (lowerVariant != null) {
-            Toast.makeText(
-                ctx,
-                "Data Saver: switched to ${lowerVariant.Bitrate} kbps",
-                Toast.LENGTH_SHORT
-            ).show()
-            onStationClick(lowerVariant, pos)
-        } else if (group.primary.Bitrate > maxBitrate &&
-            prefs.getBoolean(PREF_DATA_SAVER_WARN_HIGH_BITRATE, true)
-        ) {
-            val mbPerHour = (group.primary.Bitrate * 3600) / 8 / 1024
-            uiState.update {
-                it.copy(highBitratePrompt = HighBitratePrompt(group.primary, pos, mbPerHour))
+        when (val action = StationPlaybackHelper.resolveGroupClick(ctx, group, pos)) {
+            is StationGroupClickAction.Play -> onStationClick(action.station, action.pos)
+            is StationGroupClickAction.PromptHighBitrate -> {
+                uiState.update { it.copy(highBitratePrompt = action.prompt) }
             }
-        } else {
-            onStationClick(group.primary, pos)
         }
     }
 
@@ -190,16 +160,10 @@ class FragmentStations : FragmentBase(), IFragmentSearchable, StationsFilter.Dat
             sharedPref = it
         }
         val showBroken = prefs.getBoolean("show_broken", false)
-        val radioStations = DataRadioStation.DecodeJson(rawResult)
-        val filtered = ArrayList<DataRadioStation>(radioStations.size)
-        for (station in radioStations) {
-            if (showBroken || (station.Working && !station.SslError)) {
-                filtered.add(station)
-            }
+        val vm = feedViewModel ?: ViewModelProvider(this)[StationsFeedViewModel::class.java].also {
+            feedViewModel = it
         }
-        parsedAllStations = radioStations
-        parsedFilteredStations = filtered
-        parsedRawResult = rawResult
+        vm.parseOrGetCached(rawResult, showBroken)
     }
 
     override fun RefreshListGui() {
@@ -211,38 +175,25 @@ class FragmentStations : FragmentBase(), IFragmentSearchable, StationsFilter.Dat
 
         val ctx = context ?: return
         val raw = getUrlResult() ?: return
-        if (sharedPref == null) {
-            sharedPref = PreferenceManager.getDefaultSharedPreferences(ctx)
+        val prefs = sharedPref ?: PreferenceManager.getDefaultSharedPreferences(ctx).also {
+            sharedPref = it
         }
-
-        val radioStations: List<DataRadioStation>
-        val filteredStationsList: List<DataRadioStation>
-        if (parsedRawResult === raw) {
-            radioStations = parsedAllStations
-            filteredStationsList = parsedFilteredStations
-        } else {
-            val showBroken = sharedPref?.getBoolean("show_broken", false) ?: false
-            val decoded = DataRadioStation.DecodeJson(raw)
-            val filtered = ArrayList<DataRadioStation>(decoded.size)
-            for (station in decoded) {
-                if (showBroken || (station.Working && !station.SslError)) {
-                    filtered.add(station)
-                }
-            }
-            radioStations = decoded
-            filteredStationsList = filtered
+        val showBroken = prefs.getBoolean("show_broken", false)
+        val vm = feedViewModel ?: ViewModelProvider(this)[StationsFeedViewModel::class.java].also {
+            feedViewModel = it
         }
+        val parsed = vm.parseOrGetCached(raw, showBroken)
 
         if (queue == null) {
             context?.let { queue = StationSaveManager(it) }
         }
         queue?.clear()
-        queue?.addAll(radioStations)
+        queue?.addAll(parsed.allStations)
 
-        if (BuildConfig.DEBUG) Log.d(TAG, "station count:${radioStations.size}")
+        if (BuildConfig.DEBUG) Log.d(TAG, "station count:${parsed.allStations.size}")
 
-        unFilteredStations = filteredStationsList
-        uiState.update { it.copy(stations = filteredStationsList, hasError = false) }
+        unFilteredStations = parsed.filteredStations
+        uiState.update { it.copy(stations = parsed.filteredStations, hasError = false) }
         if (searchEnabled) {
             stationsFilter?.filter("")
         }
