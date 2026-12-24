@@ -40,13 +40,15 @@
                     android:layout_height="48dp"
                     android:background="?attr/colorSurface">
 
-                    <ProgressBar
+                    <com.google.android.material.loadingindicator.LoadingIndicator
                         android:id="@+id/progressBarLoading"
-                        android:layout_width="28dp"
-                        android:layout_height="28dp"
-                        android:layout_marginStart="16dp"
-                        android:layout_marginLeft="16dp"
-                        android:indeterminate="true"
+                        android:layout_width="22dp"
+                        android:layout_height="22dp"
+                        android:layout_marginStart="14dp"
+                        android:layout_marginLeft="14dp"
+                        app:containerHeight="22dp"
+                        app:containerWidth="22dp"
+                        app:indicatorSize="18dp"
                         android:visibility="gone" />
                 </com.google.android.material.appbar.MaterialToolbar>
 
