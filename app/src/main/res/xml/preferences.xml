@@ -201,6 +201,13 @@
             android:title="@string/settings_pause_when_noisy" />
 
         <CheckBoxPreference
+            android:defaultValue="true"
+            android:key="stop_on_task_removed"
+            android:summaryOff="Keep playing in the background when closed from Recents"
+            android:summaryOn="Stop playback when closed from Recents"
+            android:title="Stop playback on Recents swipe" />
+
+        <CheckBoxPreference
             android:defaultValue="false"
             android:key="auto_resume_on_wired_headset_connection"
             android:summaryOff="@string/settings_auto_resume_do_not_resume"

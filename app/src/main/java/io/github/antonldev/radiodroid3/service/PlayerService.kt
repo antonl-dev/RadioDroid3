@@ -458,6 +458,17 @@ class PlayerService : JobIntentService(), RadioPlayer.PlayerListener {
         }
     }
 
+    override fun onTaskRemoved(rootIntent: Intent?) {
+        val prefs = PreferenceManager.getDefaultSharedPreferences(this)
+        val stopOnTaskRemoved = prefs.getBoolean("stop_on_task_removed", true)
+        val isPlaying = radioPlayer?.isPlaying() == true
+        if (stopOnTaskRemoved || !isPlaying) {
+            stop()
+            stopSelf()
+        }
+        super.onTaskRemoved(rootIntent)
+    }
+
     override fun onDestroy() {
         if (BuildConfig.DEBUG) Log.d(TAG, "PlayService should be destroyed.")
         stop()
@@ -546,7 +557,7 @@ class PlayerService : JobIntentService(), RadioPlayer.PlayerListener {
             }
         }
 
-        return super.onStartCommand(intent, flags, startId)
+        return START_NOT_STICKY
     }
 
     private fun playWithoutWarnings(station: DataRadioStation) {

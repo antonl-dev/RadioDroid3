@@ -1,5 +1,6 @@
 package io.github.antonldev.radiodroid3
 
+import android.app.ActivityManager
 import android.app.TimePickerDialog
 import android.app.UiModeManager
 import android.content.BroadcastReceiver
@@ -515,6 +516,15 @@ class ActivityMain : AppCompatActivity(),
 
     override fun onDestroy() {
         super.onDestroy()
+
+        val stopOnTaskRemoved = sharedPref.getBoolean("stop_on_task_removed", true)
+        val am = getSystemService(ACTIVITY_SERVICE) as? ActivityManager
+        val taskGone = am?.appTasks.isNullOrEmpty()
+        if (!isChangingConfigurations && (isFinishing || taskGone) && (stopOnTaskRemoved || !PlayerServiceUtil.isPlaying())) {
+            PlayerServiceUtil.stop()
+            PlayerServiceUtil.shutdownService()
+            return
+        }
 
         if (!PlayerServiceUtil.isNotificationActive()) {
             /* If at this point if for whatever reason we have the service without a notification,
