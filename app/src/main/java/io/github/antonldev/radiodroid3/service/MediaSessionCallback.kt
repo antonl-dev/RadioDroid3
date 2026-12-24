@@ -124,7 +124,12 @@ class MediaSessionCallback(
     override fun onPlayFromMediaId(mediaId: String?, extras: Bundle?) {
         if (mediaId.isNullOrEmpty()) return
         val app = context.applicationContext as RadioDroidApp
-        val station = RadioDroidBrowser.findStation(mediaId, app.favouriteManager, app.historyManager)
+        val station = RadioDroidBrowser.findStation(
+            mediaId,
+            app.favouriteManager,
+            app.historyManager,
+            AutoSearch.latestResults
+        )
         if (station != null) {
             play(station)
         } else {
