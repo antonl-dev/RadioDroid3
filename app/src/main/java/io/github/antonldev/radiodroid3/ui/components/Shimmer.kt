@@ -89,7 +89,8 @@ fun StationArtworkBox(
     defaultScaleType: ImageView.ScaleType = ImageView.ScaleType.CENTER_CROP,
     fallbackBackground: Color = MaterialTheme.colorScheme.surfaceContainerHigh,
     @Suppress("UNUSED_PARAMETER")
-    enableReset: Boolean = false
+    enableReset: Boolean = false,
+    fillBounds: Boolean = false
 ) {
     val context = LocalContext.current
     val appContext = context.applicationContext
@@ -99,40 +100,17 @@ fun StationArtworkBox(
 
     if (cleanUrl == null) {
         Box(modifier = modifier.background(fallbackBackground)) {
-            Image(
-                painter = painterResource(R.drawable.ic_launcher),
-                contentDescription = null,
-                contentScale = ContentScale.Crop,
-                modifier = Modifier.fillMaxSize()
-            )
+            StationArtworkFallback()
         }
         return
     }
 
-    val cacheKey = remember(cleanUrl, useThumbnail) { "$cleanUrl|thumb=$useThumbnail" }
-    val initialCached = remember(cacheKey, forceFresh) {
-        if (forceFresh) null else ImageLoader.getCachedComposeArtwork(cacheKey)
-    }
-    var artworkState by remember(cacheKey, forceFresh) { mutableStateOf(initialCached) }
-    val wasInitiallyCached = initialCached != null
-
-    DisposableEffect(cacheKey, forceFresh) {
-        if (!forceFresh && artworkState != null) {
-            onDispose { }
-        } else {
-            val target = ImageLoader.loadComposeArtwork(
-                context = appContext,
-                url = cleanUrl,
-                cacheKey = cacheKey,
-                useThumbnail = useThumbnail,
-                forceFresh = forceFresh,
-                onResult = { result -> artworkState = result }
-            )
-            onDispose {
-                ImageLoader.cancelRequest(appContext, target)
-            }
-        }
-    }
+    val (artworkState, wasInitiallyCached) = rememberStationArtworkState(
+        appContext = appContext,
+        cleanUrl = cleanUrl,
+        useThumbnail = useThumbnail,
+        forceFresh = forceFresh
+    )
 
     val isLoading = artworkState == null
     val imageAlpha by animateFloatAsState(
@@ -168,21 +146,54 @@ fun StationArtworkBox(
                 Image(
                     bitmap = state.bitmap,
                     contentDescription = null,
-                    contentScale = if (state.isTiny) ContentScale.Inside else ContentScale.Crop,
+                    contentScale = if (state.isTiny && !fillBounds) ContentScale.Inside else ContentScale.Crop,
                     modifier = layerModifier
                 )
             }
-            ImageLoader.ComposeArtworkState.Failed -> {
-                Image(
-                    painter = painterResource(R.drawable.ic_launcher),
-                    contentDescription = null,
-                    contentScale = ContentScale.Crop,
-                    modifier = Modifier.fillMaxSize()
-                )
-            }
+            ImageLoader.ComposeArtworkState.Failed -> StationArtworkFallback()
             null -> Unit
         }
     }
+}
+
+@Composable
+private fun rememberStationArtworkState(
+    appContext: android.content.Context,
+    cleanUrl: String,
+    useThumbnail: Boolean,
+    forceFresh: Boolean
+): Pair<ImageLoader.ComposeArtworkState?, Boolean> {
+    val cacheKey = remember(cleanUrl, useThumbnail) { "$cleanUrl|thumb=$useThumbnail" }
+    val initialCached = remember(cacheKey, forceFresh) {
+        if (forceFresh) null else ImageLoader.getCachedComposeArtwork(cacheKey)
+    }
+    var artworkState by remember(cacheKey, forceFresh) { mutableStateOf(initialCached) }
+    DisposableEffect(cacheKey, forceFresh) {
+        if (!forceFresh && artworkState != null) {
+            onDispose { }
+        } else {
+            val target = ImageLoader.loadComposeArtwork(
+                context = appContext,
+                url = cleanUrl,
+                cacheKey = cacheKey,
+                useThumbnail = useThumbnail,
+                forceFresh = forceFresh,
+                onResult = { result -> artworkState = result }
+            )
+            onDispose { ImageLoader.cancelRequest(appContext, target) }
+        }
+    }
+    return artworkState to (initialCached != null)
+}
+
+@Composable
+private fun StationArtworkFallback() {
+    Image(
+        painter = painterResource(R.drawable.ic_launcher),
+        contentDescription = null,
+        contentScale = ContentScale.Crop,
+        modifier = Modifier.fillMaxSize()
+    )
 }
 
 @Composable
