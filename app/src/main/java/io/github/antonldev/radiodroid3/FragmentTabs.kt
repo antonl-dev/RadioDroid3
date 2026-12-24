@@ -8,20 +8,20 @@ import android.view.LayoutInflater
 import android.view.View
 import android.view.ViewGroup
 import androidx.fragment.app.Fragment
-import androidx.fragment.app.FragmentManager
-import androidx.fragment.app.FragmentPagerAdapter
 import androidx.lifecycle.ViewModelProvider
 import androidx.preference.PreferenceManager
-import androidx.viewpager.widget.ViewPager
+import androidx.viewpager2.adapter.FragmentStateAdapter
+import androidx.viewpager2.widget.ViewPager2
 import com.google.android.material.tabs.TabLayout
+import com.google.android.material.tabs.TabLayoutMediator
 import io.github.antonldev.radiodroid3.interfaces.IFragmentRefreshable
 import io.github.antonldev.radiodroid3.interfaces.IFragmentSearchable
 import io.github.antonldev.radiodroid3.station.FragmentStations
 import io.github.antonldev.radiodroid3.station.SearchViewModel
 import io.github.antonldev.radiodroid3.station.StationsFilter
-import io.github.antonldev.radiodroid3.utils.LoadingState
 import io.github.antonldev.radiodroid3.station.StationsTab
 import io.github.antonldev.radiodroid3.station.StationsTabConfig
+import io.github.antonldev.radiodroid3.utils.LoadingState
 import io.github.antonldev.radiodroid3.utils.LocalCountryHelper
 
 class FragmentTabs : Fragment(), IFragmentRefreshable, IFragmentSearchable {
@@ -34,25 +34,18 @@ class FragmentTabs : Fragment(), IFragmentRefreshable, IFragmentSearchable {
     private val itsAdressWWWCountries = "json/countrycodes"
     private val itsAdressWWWLanguages = "json/languages"
 
-    private var queuedSearchQuery: String? = null // Search may be requested before onCreateView
+    private var queuedSearchQuery: String? = null // Search may be requested before onCreateView or before Search tab is created
     private var queuedSearchStyle: StationsFilter.SearchStyle = StationsFilter.SearchStyle.ByName
+    private var hasQueuedSearch = false
     private var previousTabBeforeSearch: Int = -1
 
-    private val fragments = arrayOfNulls<Fragment>(9)
-    private var activeFragments: List<Fragment> = emptyList()
+    private var viewPager: ViewPager2? = null
+    private var tabLayoutMediator: TabLayoutMediator? = null
+    private var pageChangeCallback: ViewPager2.OnPageChangeCallback? = null
+    private var activeTabs: List<StationsTab> = emptyList()
     private var localAdapterIndex: Int = -1
     private var searchAdapterIndex: Int = -1
-    private val addresses = arrayOf(
-        itsAdressWWWLocal,
-        itsAdressWWWTopClick,
-        itsAdressWWWTopVote,
-        itsAdressWWWChangedLately,
-        itsAdressWWWCurrentlyHeard,
-        itsAdressWWWTags,
-        itsAdressWWWCountries,
-        itsAdressWWWLanguages,
-        ""
-    )
+    private var localTabUrl: String = itsAdressWWWLocal
 
     override fun onCreateView(
         inflater: LayoutInflater,
@@ -61,48 +54,38 @@ class FragmentTabs : Fragment(), IFragmentRefreshable, IFragmentSearchable {
     ): View? {
         val x = inflater.inflate(R.layout.layout_tabs, container, false)
         val tabLayout = requireActivity().findViewById<TabLayout>(R.id.tabs)
-        val pager = x.findViewById<ViewPager>(R.id.viewpager)
+        val pager = x.findViewById<ViewPager2>(R.id.viewpager)
         viewPager = pager
 
-        setupViewPager(pager)
+        setupViewPager(pager, tabLayout)
 
         val searchViewModel = ViewModelProvider(requireActivity())[SearchViewModel::class.java]
-        val queuedQuery = queuedSearchQuery
-        if (queuedQuery != null) {
-            Log.d("TABS", "do queued search by name:$queuedQuery")
-            Search(queuedSearchStyle, queuedQuery)
-            queuedSearchQuery = null
-            queuedSearchStyle = StationsFilter.SearchStyle.ByName
+        if (hasQueuedSearch) {
+            Log.d("TABS", "do queued search by name:$queuedSearchQuery")
+            Search(queuedSearchStyle, queuedSearchQuery)
         } else {
             val savedTab = searchViewModel.selectedTabIndex
-            val count = pager.adapter?.count ?: 0
-            if (savedTab in 0 until count) {
+            if (savedTab in activeTabs.indices) {
                 pager.setCurrentItem(savedTab, false)
             }
         }
 
-        /*
-         * Now , this is a workaround ,
-         * The setupWithViewPager doesn't works without the runnable .
-         * Maybe a Support Library Bug .
-         */
-        tabLayout.post {
-            val ctx = context
-            if (ctx != null) {
-                tabLayout.isInlineLabel = true
-                tabLayout.tabIconTint = null
-                tabLayout.setupWithViewPager(pager)
-                updateLocalTabFlag(tabLayout, ctx)
-                val targetTab = searchViewModel.selectedTabIndex
-                val count = pager.adapter?.count ?: 0
-                if (queuedQuery == null && targetTab in 0 until count) {
-                    pager.setCurrentItem(targetTab, false)
-                    tabLayout.getTabAt(targetTab)?.select()
-                }
-            }
+        context?.let { ctx ->
+            tabLayout.isInlineLabel = true
+            tabLayout.tabIconTint = null
+            updateLocalTabFlag(tabLayout, ctx)
         }
 
         return x
+    }
+
+    override fun onDestroyView() {
+        tabLayoutMediator?.detach()
+        tabLayoutMediator = null
+        pageChangeCallback?.let { viewPager?.unregisterOnPageChangeCallback(it) }
+        pageChangeCallback = null
+        viewPager = null
+        super.onDestroyView()
     }
 
     private fun updateLocalTabFlag(tabLayout: TabLayout, ctx: Context) {
@@ -149,92 +132,109 @@ class FragmentTabs : Fragment(), IFragmentRefreshable, IFragmentSearchable {
 
     private fun getCountryCode(): String? {
         val ctx = context ?: return null
-        addresses[IDX_LOCAL] = "json/stations/bycountrycodeexact/?order=clickcount&reverse=true"
+        localTabUrl = "json/stations/bycountrycodeexact/?order=clickcount&reverse=true"
         val prefValue = PreferenceManager.getDefaultSharedPreferences(ctx)
             .getString(LocalCountryHelper.PREF_KEY, LocalCountryHelper.VALUE_AUTO)
         return LocalCountryHelper.resolveCountryCode(prefValue, getAutoDetectedCountryCode(ctx))
     }
 
-    private fun setupViewPager(pager: ViewPager) {
+    private fun setupViewPager(pager: ViewPager2, tabLayout: TabLayout) {
         val countryCode = getCountryCode()
         if (countryCode != null) {
-            addresses[IDX_LOCAL] =
-                "json/stations/bycountrycodeexact/$countryCode?order=clickcount&reverse=true"
+            localTabUrl = "json/stations/bycountrycodeexact/$countryCode?order=clickcount&reverse=true"
         }
-
-        fragments[IDX_LOCAL] = FragmentStations()
-        fragments[IDX_TOP_CLICK] = FragmentStations()
-        fragments[IDX_TOP_VOTE] = FragmentStations()
-        fragments[IDX_CHANGED_LATELY] = FragmentStations()
-        fragments[IDX_CURRENTLY_HEARD] = FragmentStations()
-        fragments[IDX_TAGS] = FragmentCategories()
-        fragments[IDX_COUNTRIES] = FragmentCategories()
-        fragments[IDX_LANGUAGES] = FragmentCategories()
-        fragments[IDX_SEARCH] = FragmentStations()
-
-        val ctx = context
-        val isTv = ctx != null && Utils.isRunningOnTV(ctx)
-
-        for (i in fragments.indices) {
-            val bundle = Bundle().apply {
-                putString("url", addresses[i])
-                if (i == IDX_SEARCH) {
-                    putBoolean(FragmentStations.KEY_SEARCH_ENABLED, true)
-                } else if (fragments[i] is FragmentStations && isTv) {
-                    putBoolean(FragmentStations.KEY_SEARCH_ENABLED, true)
-                }
-            }
-            fragments[i]?.arguments = bundle
-        }
-
-        (fragments[IDX_TAGS] as FragmentCategories).apply {
-            EnableSingleUseFilter(true)
-            SetBaseSearchLink(StationsFilter.SearchStyle.ByTagExact)
-        }
-        (fragments[IDX_COUNTRIES] as FragmentCategories)
-            .SetBaseSearchLink(StationsFilter.SearchStyle.ByCountryCodeExact)
-        (fragments[IDX_LANGUAGES] as FragmentCategories)
-            .SetBaseSearchLink(StationsFilter.SearchStyle.ByLanguageExact)
 
         val prefs = PreferenceManager.getDefaultSharedPreferences(requireContext())
         val enabledTabs = StationsTabConfig.activeTabs(prefs, countryCode != null)
-        val tabToSlot = mapOf(
-            StationsTab.LOCAL to IDX_LOCAL,
-            StationsTab.TOP_CLICK to IDX_TOP_CLICK,
-            StationsTab.TOP_VOTE to IDX_TOP_VOTE,
-            StationsTab.CHANGED_LATELY to IDX_CHANGED_LATELY,
-            StationsTab.CURRENTLY_HEARD to IDX_CURRENTLY_HEARD,
-            StationsTab.TAGS to IDX_TAGS,
-            StationsTab.COUNTRIES to IDX_COUNTRIES,
-            StationsTab.LANGUAGES to IDX_LANGUAGES,
-            StationsTab.SEARCH to IDX_SEARCH
-        )
-
-        val adapter = ViewPagerAdapter(childFragmentManager)
-        val orderedFragments = ArrayList<Fragment>(enabledTabs.size)
-        for (tab in enabledTabs) {
-            val slot = tabToSlot[tab] ?: continue
-            val fragment = fragments[slot] ?: continue
-            adapter.addFragment(fragment, tab.titleRes)
-            orderedFragments.add(fragment)
-        }
-        activeFragments = orderedFragments
+        activeTabs = enabledTabs
         localAdapterIndex = enabledTabs.indexOf(StationsTab.LOCAL)
         searchAdapterIndex = enabledTabs.indexOf(StationsTab.SEARCH)
 
-        pager.adapter = adapter
-        pager.addOnPageChangeListener(object : androidx.viewpager.widget.ViewPager.SimpleOnPageChangeListener() {
+        pager.adapter = TabsPagerAdapter(enabledTabs)
+        tabLayoutMediator = TabLayoutMediator(tabLayout, pager) { tab, position ->
+            tab.setText(enabledTabs[position].titleRes)
+        }.also { it.attach() }
+
+        val callback = object : ViewPager2.OnPageChangeCallback() {
             override fun onPageSelected(position: Int) {
                 if (isAdded) {
                     ViewModelProvider(requireActivity())[SearchViewModel::class.java].selectedTabIndex = position
                 }
                 if (position != searchAdapterIndex) {
                     previousTabBeforeSearch = -1
+                } else if (hasQueuedSearch) {
+                    val searchFrag = findFragmentAt(position) as? IFragmentSearchable
+                    if (searchFrag != null) {
+                        val query = queuedSearchQuery
+                        val style = queuedSearchStyle
+                        hasQueuedSearch = false
+                        queuedSearchQuery = null
+                        queuedSearchStyle = StationsFilter.SearchStyle.ByName
+                        searchFrag.Search(style, query)
+                    }
                 }
                 (activity as? ActivityMain)?.updateBackPressedCallbackState()
                 syncCurrentTabLoading()
             }
-        })
+        }
+        pageChangeCallback = callback
+        pager.registerOnPageChangeCallback(callback)
+    }
+
+    private fun createTabFragment(tab: StationsTab): Fragment {
+        val ctx = context
+        val isTv = ctx != null && Utils.isRunningOnTV(ctx)
+
+        return when (tab) {
+            StationsTab.TAGS -> FragmentCategories().apply {
+                arguments = Bundle().apply { putString("url", itsAdressWWWTags) }
+                EnableSingleUseFilter(true)
+                SetBaseSearchLink(StationsFilter.SearchStyle.ByTagExact)
+            }
+            StationsTab.COUNTRIES -> FragmentCategories().apply {
+                arguments = Bundle().apply { putString("url", itsAdressWWWCountries) }
+                SetBaseSearchLink(StationsFilter.SearchStyle.ByCountryCodeExact)
+            }
+            StationsTab.LANGUAGES -> FragmentCategories().apply {
+                arguments = Bundle().apply { putString("url", itsAdressWWWLanguages) }
+                SetBaseSearchLink(StationsFilter.SearchStyle.ByLanguageExact)
+            }
+            StationsTab.SEARCH -> FragmentStations().apply {
+                arguments = Bundle().apply {
+                    putString("url", "")
+                    putBoolean(FragmentStations.KEY_SEARCH_ENABLED, true)
+                }
+                if (hasQueuedSearch) {
+                    val query = queuedSearchQuery
+                    val style = queuedSearchStyle
+                    hasQueuedSearch = false
+                    queuedSearchQuery = null
+                    queuedSearchStyle = StationsFilter.SearchStyle.ByName
+                    Search(style, query)
+                }
+            }
+            else -> {
+                val url = when (tab) {
+                    StationsTab.LOCAL -> localTabUrl
+                    StationsTab.TOP_CLICK -> itsAdressWWWTopClick
+                    StationsTab.TOP_VOTE -> itsAdressWWWTopVote
+                    StationsTab.CHANGED_LATELY -> itsAdressWWWChangedLately
+                    StationsTab.CURRENTLY_HEARD -> itsAdressWWWCurrentlyHeard
+                    else -> ""
+                }
+                FragmentStations().apply {
+                    arguments = Bundle().apply {
+                        putString("url", url)
+                        if (isTv) putBoolean(FragmentStations.KEY_SEARCH_ENABLED, true)
+                    }
+                }
+            }
+        }
+    }
+
+    private fun findFragmentAt(position: Int): Fragment? {
+        if (!isAdded || position !in activeTabs.indices) return null
+        return childFragmentManager.findFragmentByTag("f$position")
     }
 
     override fun Search(searchStyle: StationsFilter.SearchStyle, query: String?) {
@@ -246,12 +246,22 @@ class FragmentTabs : Fragment(), IFragmentRefreshable, IFragmentSearchable {
                 previousTabBeforeSearch = pager.currentItem
             }
             pager.setCurrentItem(searchAdapterIndex, false)
-            (activeFragments.getOrNull(searchAdapterIndex) as? IFragmentSearchable)?.Search(searchStyle, query)
+            val searchFrag = findFragmentAt(searchAdapterIndex) as? IFragmentSearchable
+            if (searchFrag != null) {
+                hasQueuedSearch = false
+                queuedSearchQuery = null
+                searchFrag.Search(searchStyle, query)
+            } else {
+                queuedSearchQuery = query
+                queuedSearchStyle = searchStyle
+                hasQueuedSearch = true
+            }
             (activity as? ActivityMain)?.updateBackPressedCallbackState()
         } else {
             Log.d("TABS", "b Search = $query")
             queuedSearchQuery = query
             queuedSearchStyle = searchStyle
+            hasQueuedSearch = true
         }
     }
 
@@ -259,14 +269,14 @@ class FragmentTabs : Fragment(), IFragmentRefreshable, IFragmentSearchable {
         val pager = viewPager ?: return false
         return searchAdapterIndex >= 0 &&
             pager.currentItem == searchAdapterIndex &&
-            previousTabBeforeSearch in activeFragments.indices
+            previousTabBeforeSearch in activeTabs.indices
     }
 
     fun navigateBackFromSearch(): Boolean {
         val pager = viewPager ?: return false
         if (searchAdapterIndex >= 0 &&
             pager.currentItem == searchAdapterIndex &&
-            previousTabBeforeSearch in activeFragments.indices
+            previousTabBeforeSearch in activeTabs.indices
         ) {
             val target = previousTabBeforeSearch
             previousTabBeforeSearch = -1
@@ -277,8 +287,7 @@ class FragmentTabs : Fragment(), IFragmentRefreshable, IFragmentSearchable {
     }
 
     override fun Refresh() {
-        val pager = viewPager ?: return
-        val fragment = activeFragments.getOrNull(pager.currentItem)
+        val fragment = getCurrentFragment()
         if (fragment is FragmentBase) {
             fragment.DownloadUrl(true)
         }
@@ -289,7 +298,7 @@ class FragmentTabs : Fragment(), IFragmentRefreshable, IFragmentSearchable {
      */
     fun getCurrentFragment(): Fragment? {
         val pager = viewPager ?: return null
-        return activeFragments.getOrNull(pager.currentItem)
+        return findFragmentAt(pager.currentItem)
     }
 
     fun syncCurrentTabLoading() {
@@ -297,38 +306,14 @@ class FragmentTabs : Fragment(), IFragmentRefreshable, IFragmentSearchable {
         LoadingState.setActive(KEY_TAB_DOWNLOAD, loading)
     }
 
-    inner class ViewPagerAdapter(manager: FragmentManager) :
-        FragmentPagerAdapter(manager, BEHAVIOR_RESUME_ONLY_CURRENT_FRAGMENT) {
-
-        private val mFragmentList = ArrayList<Fragment>()
-        private val mFragmentTitleList = ArrayList<Int>()
-
-        override fun getItem(position: Int): Fragment = mFragmentList[position]
-
-        override fun getCount(): Int = mFragmentList.size
-
-        fun addFragment(fragment: Fragment, title: Int) {
-            mFragmentList.add(fragment)
-            mFragmentTitleList.add(title)
-        }
-
-        override fun getPageTitle(position: Int): CharSequence =
-            resources.getString(mFragmentTitleList[position])
+    private inner class TabsPagerAdapter(
+        private val tabs: List<StationsTab>
+    ) : FragmentStateAdapter(this) {
+        override fun getItemCount(): Int = tabs.size
+        override fun createFragment(position: Int): Fragment = createTabFragment(tabs[position])
     }
 
     companion object {
         private const val KEY_TAB_DOWNLOAD = "tabs_current_download"
-        private const val IDX_LOCAL = 0
-        private const val IDX_TOP_CLICK = 1
-        private const val IDX_TOP_VOTE = 2
-        private const val IDX_CHANGED_LATELY = 3
-        private const val IDX_CURRENTLY_HEARD = 4
-        private const val IDX_TAGS = 5
-        private const val IDX_COUNTRIES = 6
-        private const val IDX_LANGUAGES = 7
-        private const val IDX_SEARCH = 8
-
-        @JvmField
-        var viewPager: ViewPager? = null
     }
 }
