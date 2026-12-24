@@ -1,0 +1,4 @@
+- Loading & UI: skeleton rows, shimmer fade-ins, smooth list transitions, and Material 3 toolbar indicator
+- Search: combined search prefixes, multiple tags, tappable player tag chips, and cleaner keyboard handling
+- Local Tab & Timer: toggleable inline country flag on Local tab and live sleep timer countdown with cancel
+- Playback & Fixes: stop on Recents swipe, smooth History reorder, Markdown update notes, and ~6.5 MB R8 APK
