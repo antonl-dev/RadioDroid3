@@ -47,7 +47,7 @@ class RecordingsManager(private val context: Context) {
                 runningRecordingInfo.outputStream?.write(buffer, offset, length)
                 runningRecordingInfo.bytesWritten += length
             } catch (e: IOException) {
-                e.printStackTrace()
+                Log.e(TAG, "Error writing recording bytes", e)
                 runningRecordingInfo.recordable?.stopRecording()
             }
         }
@@ -62,7 +62,7 @@ class RecordingsManager(private val context: Context) {
             try {
                 runningRecordingInfo.outputStream?.close()
             } catch (e: IOException) {
-                e.printStackTrace()
+                Log.e(TAG, "Error closing recording output stream", e)
             }
 
             runningRecordingInfo.recordable?.let { stopRecording(it) }

@@ -1,6 +1,7 @@
 package io.github.antonldev.radiodroid3.data
 
 import android.text.TextUtils
+import android.util.Log
 import org.json.JSONException
 import org.json.JSONObject
 
@@ -9,6 +10,8 @@ data class DataStatistics(
     @JvmField var Value: String = ""
 ) {
     companion object {
+        private const val TAG = "DataStatistics"
+
         @JvmStatic
         fun DecodeJson(result: String?): Array<DataStatistics> {
             val list = ArrayList<DataStatistics>()
@@ -25,7 +28,7 @@ data class DataStatistics(
                         list.add(aData)
                     }
                 } catch (e: JSONException) {
-                    e.printStackTrace()
+                    Log.e(TAG, "Failed to decode statistics JSON", e)
                 }
             }
             return list.toTypedArray()

@@ -7,6 +7,7 @@ import android.content.ServiceConnection
 import android.os.Bundle
 import android.os.IBinder
 import android.os.RemoteException
+import android.util.Log
 import android.support.v4.media.MediaBrowserCompat
 import androidx.media.MediaBrowserServiceCompat
 import io.github.antonldev.radiodroid3.IPlayerService
@@ -50,7 +51,7 @@ class RadioDroidBrowserService : MediaBrowserServiceCompat() {
                 try {
                     sessionToken = service.mediaSessionToken
                 } catch (e: RemoteException) {
-                    e.printStackTrace()
+                    Log.e("RadioDroidBrowserSvc", "Failed to read media session token", e)
                 }
             }
 

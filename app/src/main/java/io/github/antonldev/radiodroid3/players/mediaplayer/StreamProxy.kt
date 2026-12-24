@@ -156,7 +156,7 @@ internal class StreamProxy(
             try {
                 proxyServer = ServerSocket(0, 1, InetAddress.getLocalHost())
             } catch (e: IOException) {
-                e.printStackTrace()
+                Log.e(TAG, "Failed to open local proxy socket", e)
                 return
             }
 

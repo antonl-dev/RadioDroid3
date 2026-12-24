@@ -6,6 +6,7 @@ import android.os.Bundle
 import android.os.PowerManager
 import android.os.RemoteException
 import android.support.v4.media.session.MediaSessionCompat
+import android.util.Log
 import android.view.KeyEvent
 import androidx.core.content.IntentCompat
 import androidx.preference.PreferenceManager
@@ -34,7 +35,7 @@ class MediaSessionCallback(
                         playerService.Resume()
                     }
                 } catch (e: RemoteException) {
-                    e.printStackTrace()
+                    Log.e(TAG, "RemoteException handling media button event", e)
                 }
             }
             true
@@ -47,7 +48,7 @@ class MediaSessionCallback(
         try {
             playerService.Pause(PauseReason.USER)
         } catch (e: RemoteException) {
-            e.printStackTrace()
+            Log.e(TAG, "RemoteException in onPause", e)
         }
     }
 
@@ -55,7 +56,7 @@ class MediaSessionCallback(
         try {
             playerService.Resume()
         } catch (e: RemoteException) {
-            e.printStackTrace()
+            Log.e(TAG, "RemoteException in onPlay", e)
         }
     }
 
@@ -72,7 +73,7 @@ class MediaSessionCallback(
         try {
             playerService.SkipToNext()
         } catch (e: RemoteException) {
-            e.printStackTrace()
+            Log.e(TAG, "RemoteException in onSkipToNext", e)
         }
     }
 
@@ -81,7 +82,7 @@ class MediaSessionCallback(
         try {
             playerService.SkipToPrevious()
         } catch (e: RemoteException) {
-            e.printStackTrace()
+            Log.e(TAG, "RemoteException in onSkipToPrevious", e)
         }
     }
 
@@ -89,7 +90,7 @@ class MediaSessionCallback(
         try {
             playerService.Stop()
         } catch (e: RemoteException) {
-            e.printStackTrace()
+            Log.e(TAG, "RemoteException in onStop", e)
         }
     }
 
@@ -98,7 +99,7 @@ class MediaSessionCallback(
         try {
             playerService.SeekBackward(15000)
         } catch (e: RemoteException) {
-            e.printStackTrace()
+            Log.e(TAG, "RemoteException in onRewind", e)
         }
     }
 
@@ -111,7 +112,7 @@ class MediaSessionCallback(
                 PlayerService.CUSTOM_ACTION_GO_LIVE -> playerService.SeekToLive()
             }
         } catch (e: RemoteException) {
-            e.printStackTrace()
+            Log.e(TAG, "RemoteException in onCustomAction", e)
         }
     }
 
@@ -137,6 +138,7 @@ class MediaSessionCallback(
     }
 
     companion object {
+        private const val TAG = "MediaSessionCallback"
         const val BROADCAST_PLAY_STATION_BY_ID = "PLAY_STATION_BY_ID"
         const val EXTRA_STATION_ID = "STATION_ID"
         const val ACTION_PLAY_STATION_BY_UUID = "PLAY_STATION_BY_UUID"

@@ -368,13 +368,6 @@
     <ID>NestedBlockDepth:TvNavigationHelper.kt$TvNavigationHelper$private fun focusNavigationMenuItemByFragment(navigationView: NavigationView, menuItemId: Int)</ID>
     <ID>NestedBlockDepth:Utils.kt$Utils$@Deprecated("Use getStationByUuid instead") @JvmStatic fun getStationById(httpClient: OkHttpClient, ctx: Context, stationId: String): DataRadioStation?</ID>
     <ID>NestedBlockDepth:Utils.kt$Utils$@JvmStatic fun getStationByUuid(httpClient: OkHttpClient, ctx: Context, stationUuid: String): DataRadioStation?</ID>
-    <ID>PrintStackTrace:DataCategory.kt$DataCategory.Companion$e</ID>
-    <ID>PrintStackTrace:DataStatistics.kt$DataStatistics.Companion$e</ID>
-    <ID>PrintStackTrace:MediaSessionCallback.kt$MediaSessionCallback$e</ID>
-    <ID>PrintStackTrace:RadioBrowserServerManager.kt$RadioBrowserServerManager$e</ID>
-    <ID>PrintStackTrace:RadioDroidBrowserService.kt$RadioDroidBrowserService.&lt;no name provided&gt;$e</ID>
-    <ID>PrintStackTrace:RecordingsManager.kt$RecordingsManager.RunningRecordableListener$e</ID>
-    <ID>PrintStackTrace:StreamProxy.kt$StreamProxy$e</ID>
     <ID>ReturnCount:ActivityMain.kt$ActivityMain$@Suppress("GestureBackNavigation") override fun onKeyDown(keyCode: Int, event: KeyEvent): Boolean</ID>
     <ID>ReturnCount:ActivityMain.kt$ActivityMain$override fun onOptionsItemSelected(menuItem: MenuItem): Boolean</ID>
     <ID>ReturnCount:ActivityMain.kt$ActivityMain$private fun setupStartUpFragment()</ID>

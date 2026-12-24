@@ -73,7 +73,7 @@ object RadioBrowserServerManager {
                 }
             }
         } catch (e: UnknownHostException) {
-            e.printStackTrace()
+            Log.w("DNS", "DNS lookup failed for all.api.radio-browser.info", e)
         }
 
         if (listResult.isEmpty()) {

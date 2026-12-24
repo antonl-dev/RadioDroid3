@@ -2,6 +2,7 @@ package io.github.antonldev.radiodroid3.data
 
 import android.graphics.drawable.Drawable
 import android.text.TextUtils
+import android.util.Log
 import org.json.JSONArray
 import org.json.JSONException
 
@@ -21,6 +22,8 @@ data class DataCategory(
     }
 
     companion object {
+        private const val TAG = "DataCategory"
+
         @JvmStatic
         fun DecodeJson(result: String?): Array<DataCategory> {
             val list = ArrayList<DataCategory>()
@@ -36,7 +39,7 @@ data class DataCategory(
                         list.add(aData)
                     }
                 } catch (e: JSONException) {
-                    e.printStackTrace()
+                    Log.e(TAG, "Failed to decode category JSON", e)
                 }
             }
             return list.toTypedArray()

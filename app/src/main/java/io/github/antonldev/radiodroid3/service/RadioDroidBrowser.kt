@@ -90,7 +90,8 @@ class RadioDroidBrowser(private val radioDroidApp: RadioDroidApp) {
                 try {
                     countDownLatch.await(IMAGE_LOAD_TIMEOUT_MS.toLong(), TimeUnit.MILLISECONDS)
                 } catch (e: InterruptedException) {
-                    e.printStackTrace()
+                    Thread.currentThread().interrupt()
+                    Log.w(TAG, "Interrupted while waiting for station icons", e)
                 }
             }
 

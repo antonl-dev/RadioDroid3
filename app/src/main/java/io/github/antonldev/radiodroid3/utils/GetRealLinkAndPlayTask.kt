@@ -2,6 +2,7 @@ package io.github.antonldev.radiodroid3.utils
 
 import android.content.Context
 import android.os.RemoteException
+import android.util.Log
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
@@ -44,7 +45,7 @@ class GetRealLinkAndPlayTask(
                     playerService.SetStation(station)
                     playerService.Play(false)
                 } catch (e: RemoteException) {
-                    e.printStackTrace()
+                    Log.e("GetRealLinkAndPlayTask", "Failed to start playback on service", e)
                 }
             }
         }
