@@ -41,7 +41,9 @@ import androidx.drawerlayout.widget.DrawerLayout
 import androidx.fragment.app.DialogFragment
 import androidx.fragment.app.Fragment
 import androidx.fragment.app.FragmentManager
+import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.lifecycleScope
+import androidx.lifecycle.repeatOnLifecycle
 import androidx.localbroadcastmanager.content.LocalBroadcastManager
 import androidx.preference.PreferenceManager
 import com.bytehamster.lib.preferencesearch.SearchPreferenceFragment
@@ -51,6 +53,7 @@ import com.google.android.material.appbar.AppBarLayout
 import com.google.android.material.bottomnavigation.BottomNavigationView
 import com.google.android.material.bottomsheet.BottomSheetBehavior
 import com.google.android.material.color.DynamicColors
+import io.github.antonldev.radiodroid3.utils.LoadingState
 import io.github.antonldev.radiodroid3.ui.theme.AccentColorConfig
 import com.google.android.material.navigation.NavigationBarView
 import com.google.android.material.navigation.NavigationView
@@ -390,8 +393,7 @@ class ActivityMain : AppCompatActivity(),
             }
         }
 
-        // User selected a menuItem. Let's hide progressBar
-        setLoadingVisible(false)
+        // User selected a menuItem.
         invalidateOptionsMenu()
         checkMenuItems()
 
@@ -600,6 +602,13 @@ class ActivityMain : AppCompatActivity(),
         }
 
         setupBroadcastReceiver()
+        lifecycleScope.launch {
+            repeatOnLifecycle(Lifecycle.State.STARTED) {
+                LoadingState.isLoading.collect { visible ->
+                    setLoadingVisible(visible)
+                }
+            }
+        }
 
         PlayerServiceUtil.startService(applicationContext)
         val castHandler = (application as RadioDroidApp).castHandler
@@ -979,16 +988,12 @@ class ActivityMain : AppCompatActivity(),
 
     private fun setupBroadcastReceiver() {
         val filter = IntentFilter().apply {
-            addAction(ACTION_HIDE_LOADING)
-            addAction(ACTION_SHOW_LOADING)
             addAction(PlayerService.PLAYER_SERVICE_STATE_CHANGE)
             addAction(PlayerService.PLAYER_SERVICE_METERED_CONNECTION)
         }
         val receiver = object : BroadcastReceiver() {
             override fun onReceive(context: Context, intent: Intent) {
                 when (intent.action) {
-                    ACTION_HIDE_LOADING -> hideLoadingIcon()
-                    ACTION_SHOW_LOADING -> showLoadingIcon()
                     PlayerService.PLAYER_SERVICE_METERED_CONNECTION -> {
                         meteredConnectionAlertDialog?.cancel()
                         meteredConnectionAlertDialog = null
@@ -1046,14 +1051,6 @@ class ActivityMain : AppCompatActivity(),
                 .withEndAction { view.visibility = View.GONE }
                 .start()
         }
-    }
-
-    private fun showLoadingIcon() {
-        setLoadingVisible(true)
-    }
-
-    private fun hideLoadingIcon() {
-        setLoadingVisible(false)
     }
 
     @JvmOverloads
@@ -1135,8 +1132,6 @@ class ActivityMain : AppCompatActivity(),
         const val LAUNCH_EQUALIZER_REQUEST = 1
         const val MAX_DYNAMIC_LAUNCHER_SHORTCUTS = 4
         const val FRAGMENT_FROM_BACKSTACK = 777
-        const val ACTION_SHOW_LOADING = "io.github.antonldev.radiodroid3.show_loading"
-        const val ACTION_HIDE_LOADING = "io.github.antonldev.radiodroid3.hide_loading"
         const val PERM_REQ_STORAGE_FAV_SAVE = 1
         const val PERM_REQ_STORAGE_FAV_LOAD = 2
         private const val TAG = "RadioDroid"

@@ -10,7 +10,7 @@ import android.util.Log
 import android.view.View
 import android.widget.Toast
 import androidx.fragment.app.FragmentActivity
-import androidx.localbroadcastmanager.content.LocalBroadcastManager
+import io.github.antonldev.radiodroid3.utils.LoadingState
 import com.google.android.material.snackbar.Snackbar
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -29,6 +29,7 @@ import java.lang.ref.WeakReference
 object StationActions {
     private const val TAG = "StationActions"
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Main)
+    private const val KEY_STATION_ACTION = "station_action"
 
     @JvmStatic
     fun setAsAlarm(activity: FragmentActivity, station: DataRadioStation) {
@@ -72,19 +73,22 @@ object StationActions {
     }
 
     private fun retrieveAndCopyStreamUrlToClipboard(context: Context, station: DataRadioStation) {
-        LocalBroadcastManager.getInstance(context).sendBroadcast(Intent(ActivityMain.ACTION_SHOW_LOADING))
+        LoadingState.setActive(KEY_STATION_ACTION, true)
         val contextRef = WeakReference(context)
 
         scope.launch {
-            val result = withContext(Dispatchers.IO) {
-                val ctx = contextRef.get() ?: return@withContext null
-                val radioDroidApp = ctx.applicationContext as RadioDroidApp
-                val httpClient = radioDroidApp.httpClient
-                Utils.resolvePlayableStreamUrl(httpClient, radioDroidApp, station)
+            val result = try {
+                withContext(Dispatchers.IO) {
+                    val ctx = contextRef.get() ?: return@withContext null
+                    val radioDroidApp = ctx.applicationContext as RadioDroidApp
+                    val httpClient = radioDroidApp.httpClient
+                    Utils.resolvePlayableStreamUrl(httpClient, radioDroidApp, station)
+                }
+            } finally {
+                LoadingState.setActive(KEY_STATION_ACTION, false)
             }
 
             val ctx = contextRef.get() ?: return@launch
-            LocalBroadcastManager.getInstance(ctx).sendBroadcast(Intent(ActivityMain.ACTION_HIDE_LOADING))
 
             if (result != null) {
                 val clipboard = ctx.getSystemService(Context.CLIPBOARD_SERVICE) as? ClipboardManager
@@ -137,19 +141,22 @@ object StationActions {
 
     @JvmStatic
     fun share(context: Context, station: DataRadioStation) {
-        LocalBroadcastManager.getInstance(context).sendBroadcast(Intent(ActivityMain.ACTION_SHOW_LOADING))
+        LoadingState.setActive(KEY_STATION_ACTION, true)
         val contextRef = WeakReference(context)
 
         scope.launch {
-            val result = withContext(Dispatchers.IO) {
-                val ctx = contextRef.get() ?: return@withContext null
-                val radioDroidApp = ctx.applicationContext as RadioDroidApp
-                val httpClient = radioDroidApp.httpClient
-                Utils.resolvePlayableStreamUrl(httpClient, radioDroidApp, station)
+            val result = try {
+                withContext(Dispatchers.IO) {
+                    val ctx = contextRef.get() ?: return@withContext null
+                    val radioDroidApp = ctx.applicationContext as RadioDroidApp
+                    val httpClient = radioDroidApp.httpClient
+                    Utils.resolvePlayableStreamUrl(httpClient, radioDroidApp, station)
+                }
+            } finally {
+                LoadingState.setActive(KEY_STATION_ACTION, false)
             }
 
             val ctx = contextRef.get() ?: return@launch
-            LocalBroadcastManager.getInstance(ctx).sendBroadcast(Intent(ActivityMain.ACTION_HIDE_LOADING))
 
             if (result != null) {
                 val shareIntent = Intent(Intent.ACTION_SEND).apply {

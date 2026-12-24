@@ -40,7 +40,7 @@ import androidx.compose.ui.unit.dp
 import androidx.fragment.app.Fragment
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.lifecycleScope
-import androidx.localbroadcastmanager.content.LocalBroadcastManager
+import io.github.antonldev.radiodroid3.utils.LoadingState
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.update
@@ -83,22 +83,20 @@ class FragmentServerInfo : Fragment(), IFragmentRefreshable {
     }
 
     internal fun Download(forceUpdate: Boolean) {
-        val ctx = context ?: return
         val act = activity ?: return
         uiState.update { it.copy(isLoading = true, hasError = false) }
-        LocalBroadcastManager.getInstance(ctx).sendBroadcast(Intent(ActivityMain.ACTION_SHOW_LOADING))
+        LoadingState.setActive(KEY_SERVER_INFO, true)
 
         val radioDroidApp = act.application as RadioDroidApp
         val httpClient = radioDroidApp.httpClient
 
         lifecycleScope.launch {
-            val result = withContext(Dispatchers.IO) {
-                Utils.downloadFeedRelative(httpClient, act, "json/stats", forceUpdate, null)
-            }
-
-            context?.let { currentCtx ->
-                LocalBroadcastManager.getInstance(currentCtx)
-                    .sendBroadcast(Intent(ActivityMain.ACTION_HIDE_LOADING))
+            val result = try {
+                withContext(Dispatchers.IO) {
+                    Utils.downloadFeedRelative(httpClient, act, "json/stats", forceUpdate, null)
+                }
+            } finally {
+                LoadingState.setActive(KEY_SERVER_INFO, false)
             }
 
             if (result != null) {
@@ -121,6 +119,10 @@ class FragmentServerInfo : Fragment(), IFragmentRefreshable {
 
     override fun Refresh() {
         Download(true)
+    }
+
+    companion object {
+        private const val KEY_SERVER_INFO = "server_info"
     }
 }
 

@@ -143,10 +143,6 @@ class FragmentHistory : Fragment(), IAdapterRefreshable {
             }
 
             DownloadFinished()
-            context?.let { ctx ->
-                LocalBroadcastManager.getInstance(ctx)
-                    .sendBroadcast(Intent(ActivityMain.ACTION_HIDE_LOADING))
-            }
             if (result != null) {
                 Log.d(TAG, "Found items: ${result.size}")
                 SyncList(result)

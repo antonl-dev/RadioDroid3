@@ -3,15 +3,14 @@ package io.github.antonldev.radiodroid3
 import android.content.ContentUris
 import android.content.ContentValues
 import android.content.Context
-import android.content.Intent
 import android.media.MediaScannerConnection
 import android.os.Build
 import android.os.Environment
 import android.provider.MediaStore
 import android.util.Log
 import android.widget.Toast
-import androidx.localbroadcastmanager.content.LocalBroadcastManager
 import androidx.preference.PreferenceManager
+import io.github.antonldev.radiodroid3.utils.LoadingState
 import info.debatty.java.stringsimilarity.Cosine
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -229,23 +228,25 @@ open class StationSaveManager(@JvmField protected val context: Context) {
     private fun refreshStationsFromServer() {
         val radioDroidApp = context.applicationContext as RadioDroidApp
         val httpClient = radioDroidApp.httpClient
-        LocalBroadcastManager.getInstance(context).sendBroadcast(Intent(ActivityMain.ACTION_SHOW_LOADING))
+        LoadingState.setActive(KEY_REFRESH_SAVED, true)
 
         val savedStations = ArrayList(listStations)
         scope.launch {
-            val stationsToRemove = withContext(Dispatchers.IO) {
-                savedStations.filter { station ->
-                    !station.refresh(httpClient, context) &&
-                        !station.hasValidUuid() &&
-                        station.RefreshRetryCount > DataRadioStation.MAX_REFRESH_RETRIES
+            try {
+                val stationsToRemove = withContext(Dispatchers.IO) {
+                    savedStations.filter { station ->
+                        !station.refresh(httpClient, context) &&
+                            !station.hasValidUuid() &&
+                            station.RefreshRetryCount > DataRadioStation.MAX_REFRESH_RETRIES
+                    }
                 }
-            }
 
-            listStations.removeAll(stationsToRemove.toSet())
-            Save()
-            notifyStationsChanged()
-            LocalBroadcastManager.getInstance(context)
-                .sendBroadcast(Intent(ActivityMain.ACTION_HIDE_LOADING))
+                listStations.removeAll(stationsToRemove.toSet())
+                Save()
+                notifyStationsChanged()
+            } finally {
+                LoadingState.setActive(KEY_REFRESH_SAVED, false)
+            }
         }
     }
 
@@ -574,6 +575,8 @@ open class StationSaveManager(@JvmField protected val context: Context) {
     }
 
     companion object {
+        private const val KEY_REFRESH_SAVED = "station_save_manager_refresh"
+
         @JvmStatic
         fun getSaveDir(): String? {
             return if (BuildConfig.DEBUG || Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {

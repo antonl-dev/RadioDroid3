@@ -19,6 +19,7 @@ import io.github.antonldev.radiodroid3.interfaces.IFragmentSearchable
 import io.github.antonldev.radiodroid3.station.FragmentStations
 import io.github.antonldev.radiodroid3.station.SearchViewModel
 import io.github.antonldev.radiodroid3.station.StationsFilter
+import io.github.antonldev.radiodroid3.utils.LoadingState
 import io.github.antonldev.radiodroid3.station.StationsTab
 import io.github.antonldev.radiodroid3.station.StationsTabConfig
 import io.github.antonldev.radiodroid3.utils.LocalCountryHelper
@@ -124,6 +125,7 @@ class FragmentTabs : Fragment(), IFragmentRefreshable, IFragmentSearchable {
     override fun onPause() {
         super.onPause()
         requireActivity().findViewById<TabLayout>(R.id.tabs).visibility = View.GONE
+        LoadingState.setActive(KEY_TAB_DOWNLOAD, false)
     }
 
     private fun getAutoDetectedCountryCode(ctx: Context): String? {
@@ -292,7 +294,7 @@ class FragmentTabs : Fragment(), IFragmentRefreshable, IFragmentSearchable {
 
     fun syncCurrentTabLoading() {
         val loading = (getCurrentFragment() as? FragmentBase)?.isDownloading == true
-        (activity as? ActivityMain)?.setLoadingVisible(loading)
+        LoadingState.setActive(KEY_TAB_DOWNLOAD, loading)
     }
 
     inner class ViewPagerAdapter(manager: FragmentManager) :
@@ -315,6 +317,7 @@ class FragmentTabs : Fragment(), IFragmentRefreshable, IFragmentSearchable {
     }
 
     companion object {
+        private const val KEY_TAB_DOWNLOAD = "tabs_current_download"
         private const val IDX_LOCAL = 0
         private const val IDX_TOP_CLICK = 1
         private const val IDX_TOP_VOTE = 2

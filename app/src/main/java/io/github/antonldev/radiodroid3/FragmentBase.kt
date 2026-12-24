@@ -1,14 +1,13 @@
 package io.github.antonldev.radiodroid3
 
-import android.content.Intent
 import android.os.Bundle
 import android.text.TextUtils
 import android.util.Log
 import android.widget.Toast
 import androidx.fragment.app.Fragment
 import androidx.lifecycle.lifecycleScope
-import androidx.localbroadcastmanager.content.LocalBroadcastManager
 import androidx.preference.PreferenceManager
+import io.github.antonldev.radiodroid3.utils.LoadingState
 import kotlinx.coroutines.CoroutineStart
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
@@ -67,6 +66,7 @@ open class FragmentBase : Fragment() {
             val radioDroidApp = act.application as RadioDroidApp
             val httpClient = radioDroidApp.httpClient
 
+            val loadingKey = "fragment_base_${hashCode()}"
             var job: Job? = null
             job = lifecycleScope.launch(start = CoroutineStart.LAZY) {
                 isDownloading = true
@@ -90,10 +90,7 @@ open class FragmentBase : Fragment() {
                             if (tabsParent != null) {
                                 tabsParent.syncCurrentTabLoading()
                             } else {
-                                context?.let { currentCtx ->
-                                    LocalBroadcastManager.getInstance(currentCtx)
-                                        .sendBroadcast(Intent(ActivityMain.ACTION_SHOW_LOADING))
-                                }
+                                LoadingState.setActive(loadingKey, true)
                             }
                         }
 
@@ -135,10 +132,7 @@ open class FragmentBase : Fragment() {
                         if (tabsParent != null) {
                             tabsParent.syncCurrentTabLoading()
                         } else if (showedLoading) {
-                            context?.let { currentCtx ->
-                                LocalBroadcastManager.getInstance(currentCtx)
-                                    .sendBroadcast(Intent(ActivityMain.ACTION_HIDE_LOADING))
-                            }
+                            LoadingState.setActive(loadingKey, false)
                         }
                     }
                 }

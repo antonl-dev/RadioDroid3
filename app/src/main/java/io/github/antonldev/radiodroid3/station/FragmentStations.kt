@@ -61,8 +61,8 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.ViewModelProvider
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
-import androidx.localbroadcastmanager.content.LocalBroadcastManager
 import androidx.preference.PreferenceManager
+import io.github.antonldev.radiodroid3.utils.LoadingState
 import androidx.recyclerview.widget.RecyclerView
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -138,9 +138,7 @@ class FragmentStations : FragmentBase(), IFragmentSearchable, StationsFilter.Dat
                 hasError = hasError
             )
         }
-        context?.let {
-            LocalBroadcastManager.getInstance(it).sendBroadcast(Intent(ActivityMain.ACTION_HIDE_LOADING))
-        }
+        LoadingState.setActive(KEY_SEARCH_LOADING, false)
     }
 
     fun onStationClick(theStation: DataRadioStation, @Suppress("UNUSED_PARAMETER") pos: Int) {
@@ -406,9 +404,7 @@ class FragmentStations : FragmentBase(), IFragmentSearchable, StationsFilter.Dat
         }
         if (searchEnabled && stationsFilter != null) {
             if (trimmed.isNotEmpty()) {
-                context?.let {
-                    LocalBroadcastManager.getInstance(it).sendBroadcast(Intent(ActivityMain.ACTION_SHOW_LOADING))
-                }
+                LoadingState.setActive(KEY_SEARCH_LOADING, true)
             }
             stationsFilter?.setSearchStyle(searchStyle)
             stationsFilter?.filter(query)
@@ -454,6 +450,7 @@ class FragmentStations : FragmentBase(), IFragmentSearchable, StationsFilter.Dat
 
     companion object {
         private const val TAG = "FragmentStations"
+        private const val KEY_SEARCH_LOADING = "stations_search"
         const val KEY_SEARCH_ENABLED = "SEARCH_ENABLED"
         private const val PREF_DATA_SAVER_WARN_HIGH_BITRATE = "data_saver_warn_high_bitrate"
     }

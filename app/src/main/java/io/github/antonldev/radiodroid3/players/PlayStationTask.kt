@@ -1,11 +1,10 @@
 package io.github.antonldev.radiodroid3.players
 
 import android.content.Context
-import android.content.Intent
 import android.net.Uri
 import android.widget.Toast
-import androidx.localbroadcastmanager.content.LocalBroadcastManager
 import androidx.preference.PreferenceManager
+import io.github.antonldev.radiodroid3.utils.LoadingState
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
@@ -48,7 +47,7 @@ class PlayStationTask(
         job?.cancel()
         val ctx = contextWeakReference.get() ?: return
 
-        LocalBroadcastManager.getInstance(ctx).sendBroadcast(Intent(ActivityMain.ACTION_SHOW_LOADING))
+        LoadingState.setActive(KEY_PLAY_STATION, true)
 
         val radioDroidApp = ctx.applicationContext as RadioDroidApp
         val historyManager = radioDroidApp.historyManager
@@ -66,27 +65,30 @@ class PlayStationTask(
         }
 
         job = CoroutineScope(Dispatchers.Main).launch {
-            val result = withContext(Dispatchers.IO) {
-                val bgCtx = contextWeakReference.get() ?: return@withContext null
-                val app = bgCtx.applicationContext as RadioDroidApp
+            val result = try {
+                withContext(Dispatchers.IO) {
+                    val bgCtx = contextWeakReference.get() ?: return@withContext null
+                    val app = bgCtx.applicationContext as RadioDroidApp
 
-                if (!stationToPlay.hasValidUuid()) {
-                    if (!stationToPlay.refresh(app.httpClient, bgCtx)) {
+                    if (!stationToPlay.hasValidUuid()) {
+                        if (!stationToPlay.refresh(app.httpClient, bgCtx)) {
+                            return@withContext null
+                        }
+                    }
+
+                    if (!isActive) {
                         return@withContext null
                     }
-                }
 
-                if (!isActive) {
-                    return@withContext null
+                    Utils.resolvePlayableStreamUrl(app.httpClient, bgCtx.applicationContext, stationToPlay)
                 }
-
-                Utils.resolvePlayableStreamUrl(app.httpClient, bgCtx.applicationContext, stationToPlay)
+            } finally {
+                LoadingState.setActive(KEY_PLAY_STATION, false)
             }
 
             if (!isActive) return@launch
 
             val postCtx = contextWeakReference.get() ?: return@launch
-            LocalBroadcastManager.getInstance(postCtx).sendBroadcast(Intent(ActivityMain.ACTION_HIDE_LOADING))
 
             if (result != null) {
                 stationToPlay.playableUrl = result
@@ -110,6 +112,8 @@ class PlayStationTask(
     }
 
     companion object {
+        private const val KEY_PLAY_STATION = "play_station_task"
+
         @JvmStatic
         fun playMPD(
             mpdClient: MPDClient,
