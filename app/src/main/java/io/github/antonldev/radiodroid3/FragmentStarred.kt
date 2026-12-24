@@ -85,11 +85,8 @@ import io.github.antonldev.radiodroid3.ui.components.SwipeableStationRowCard
 import io.github.antonldev.radiodroid3.ui.theme.RadioDroidTheme
 import io.github.antonldev.radiodroid3.utils.DevicePerformance
 import io.github.antonldev.radiodroid3.utils.ImageLoader
-import java.util.Observable
-import java.util.Observer
 
-@Suppress("DEPRECATION")
-class FragmentStarred : Fragment(), IAdapterRefreshable, Observer {
+class FragmentStarred : Fragment(), IAdapterRefreshable {
     private data class StarredUiState(
         val stations: List<DataRadioStation> = emptyList(),
         val isRefreshing: Boolean = false,
@@ -122,7 +119,6 @@ class FragmentStarred : Fragment(), IAdapterRefreshable, Observer {
         val act = requireActivity()
         val radioDroidApp = act.application as RadioDroidApp
         favouriteManager = radioDroidApp.favouriteManager
-        favouriteManager.addObserver(this)
 
         val sharedPref = PreferenceManager.getDefaultSharedPreferences(requireContext())
         val iconsOnly = sharedPref.getBoolean("load_icons", false) &&
@@ -136,8 +132,9 @@ class FragmentStarred : Fragment(), IAdapterRefreshable, Observer {
             setContent {
                 RadioDroidTheme {
                     val state by uiState.collectAsStateWithLifecycle()
+                    val stations by favouriteManager.stationsFlow.collectAsStateWithLifecycle()
                     StarredScreen(
-                        stations = state.stations,
+                        stations = stations,
                         iconsOnly = state.iconsOnly,
                         isRefreshing = state.isRefreshing,
                         onRefresh = { RefreshDownloadList() },
@@ -234,14 +231,6 @@ class FragmentStarred : Fragment(), IAdapterRefreshable, Observer {
     override fun onDestroyView() {
         refreshJob?.cancel()
         super.onDestroyView()
-
-        val radioDroidApp = requireActivity().application as RadioDroidApp
-        favouriteManager = radioDroidApp.favouriteManager
-        favouriteManager.deleteObserver(this)
-    }
-
-    override fun update(o: Observable?, arg: Any?) {
-        RefreshListGui()
     }
 
     fun getRecyclerView(): RecyclerView? = null

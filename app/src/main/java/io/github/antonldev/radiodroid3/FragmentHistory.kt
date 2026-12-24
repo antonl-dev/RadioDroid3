@@ -58,7 +58,6 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
-import java.util.Observer
 import io.github.antonldev.radiodroid3.interfaces.IAdapterRefreshable
 import io.github.antonldev.radiodroid3.station.DataRadioStation
 import io.github.antonldev.radiodroid3.ui.components.SwipeableStationRowCard
@@ -74,22 +73,6 @@ class FragmentHistory : Fragment(), IAdapterRefreshable {
     private val uiState = MutableStateFlow(HistoryUiState())
     private var refreshJob: Job? = null
     private lateinit var historyManager: HistoryManager
-    private val historyObserver = Observer { _, _ -> RefreshListGui() }
-
-    override fun onStart() {
-        super.onStart()
-        if (::historyManager.isInitialized) {
-            historyManager.addObserver(historyObserver)
-            RefreshListGui()
-        }
-    }
-
-    override fun onStop() {
-        if (::historyManager.isInitialized) {
-            historyManager.deleteObserver(historyObserver)
-        }
-        super.onStop()
-    }
 
     internal fun onStationClick(theStation: DataRadioStation) {
         val act = activity ?: return
@@ -122,8 +105,9 @@ class FragmentHistory : Fragment(), IAdapterRefreshable {
             setContent {
                 RadioDroidTheme {
                     val state by uiState.collectAsStateWithLifecycle()
+                    val stations by historyManager.stationsFlow.collectAsStateWithLifecycle()
                     HistoryScreen(
-                        stations = state.stations,
+                        stations = stations,
                         isRefreshing = state.isRefreshing,
                         onRefresh = { RefreshDownloadList() },
                         onStationClick = { onStationClick(it) },

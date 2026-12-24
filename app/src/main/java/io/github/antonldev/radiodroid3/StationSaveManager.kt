@@ -36,11 +36,10 @@ import java.io.OutputStreamWriter
 import java.io.Reader
 import java.io.Writer
 import java.util.Collections
-import java.util.Observable
 import kotlin.math.max
 import kotlin.math.min
 
-open class StationSaveManager(@JvmField protected val context: Context) : Observable() {
+open class StationSaveManager(@JvmField protected val context: Context) {
 
     protected fun interface StationStatusListener {
         fun onStationStatusChanged(station: DataRadioStation, favourite: Boolean)
@@ -53,6 +52,9 @@ open class StationSaveManager(@JvmField protected val context: Context) : Observ
     protected var stationStatusListener: StationStatusListener? = null
 
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Main)
+
+    private val _stationsFlow = MutableStateFlow<List<DataRadioStation>>(emptyList())
+    val stationsFlow: StateFlow<List<DataRadioStation>> = _stationsFlow.asStateFlow()
 
     private val _stationUuidsFlow = MutableStateFlow<Set<String>>(emptySet())
     val stationUuidsFlow: StateFlow<Set<String>> = _stationUuidsFlow.asStateFlow()
@@ -75,14 +77,14 @@ open class StationSaveManager(@JvmField protected val context: Context) : Observ
         }
         listStations.add(station)
         Save()
-        notifyObservers()
+        notifyStationsChanged()
         stationStatusListener?.onStationStatusChanged(station, true)
     }
 
     fun addMultiple(stations: List<DataRadioStation>) {
         listStations.addAll(stations)
         Save()
-        notifyObservers()
+        notifyStationsChanged()
     }
 
     fun replaceList(stationsNew: List<DataRadioStation>) {
@@ -95,7 +97,7 @@ open class StationSaveManager(@JvmField protected val context: Context) : Observ
             }
         }
         Save()
-        notifyObservers()
+        notifyStationsChanged()
     }
 
     fun addFront(station: DataRadioStation) {
@@ -104,7 +106,7 @@ open class StationSaveManager(@JvmField protected val context: Context) : Observ
         }
         listStations.add(0, station)
         Save()
-        notifyObservers()
+        notifyStationsChanged()
         stationStatusListener?.onStationStatusChanged(station, true)
     }
 
@@ -154,7 +156,7 @@ open class StationSaveManager(@JvmField protected val context: Context) : Observ
 
     fun move(fromPos: Int, toPos: Int) {
         moveWithoutNotify(fromPos, toPos)
-        notifyObservers()
+        notifyStationsChanged()
     }
 
     fun getBestNameMatch(query: String): DataRadioStation? {
@@ -180,7 +182,7 @@ open class StationSaveManager(@JvmField protected val context: Context) : Observ
             if (station.StationUuid == id) {
                 listStations.removeAt(i)
                 Save()
-                notifyObservers()
+                notifyStationsChanged()
                 stationStatusListener?.onStationStatusChanged(station, false)
                 return i
             }
@@ -193,7 +195,7 @@ open class StationSaveManager(@JvmField protected val context: Context) : Observ
         val safePos = pos.coerceIn(0, listStations.size)
         listStations.add(safePos, station)
         Save()
-        notifyObservers()
+        notifyStationsChanged()
         stationStatusListener?.onStationStatusChanged(station, false)
     }
 
@@ -201,7 +203,7 @@ open class StationSaveManager(@JvmField protected val context: Context) : Observ
         val oldStations = listStations
         listStations = ArrayList()
         Save()
-        notifyObservers()
+        notifyStationsChanged()
         stationStatusListener?.let { listener ->
             for (station in oldStations) {
                 listener.onStationStatusChanged(station, false)
@@ -209,11 +211,9 @@ open class StationSaveManager(@JvmField protected val context: Context) : Observ
         }
     }
 
-    override fun hasChanged(): Boolean = true
-
-    override fun notifyObservers(arg: Any?) {
+    protected fun notifyStationsChanged() {
+        _stationsFlow.value = listStations.toList()
         _stationUuidsFlow.value = listStations.mapTo(HashSet()) { it.StationUuid }
-        super.notifyObservers(arg)
     }
 
     fun size(): Int = listStations.size
@@ -243,7 +243,7 @@ open class StationSaveManager(@JvmField protected val context: Context) : Observ
 
             listStations.removeAll(stationsToRemove.toSet())
             Save()
-            notifyObservers()
+            notifyStationsChanged()
             LocalBroadcastManager.getInstance(context)
                 .sendBroadcast(Intent(ActivityMain.ACTION_HIDE_LOADING))
         }
@@ -266,7 +266,7 @@ open class StationSaveManager(@JvmField protected val context: Context) : Observ
         } else {
             Log.w("SAVE", "Load() no stations to load")
         }
-        _stationUuidsFlow.value = listStations.mapTo(HashSet()) { it.StationUuid }
+        notifyStationsChanged()
     }
 
     open fun Save() {
@@ -343,7 +343,7 @@ open class StationSaveManager(@JvmField protected val context: Context) : Observ
                     Toast.LENGTH_LONG
                 ).show()
             }
-            notifyObservers()
+            notifyStationsChanged()
         }
     }
 
@@ -375,7 +375,7 @@ open class StationSaveManager(@JvmField protected val context: Context) : Observ
                     Toast.LENGTH_LONG
                 ).show()
             }
-            notifyObservers()
+            notifyStationsChanged()
         }
     }
 

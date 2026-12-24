@@ -15,7 +15,6 @@ import io.github.antonldev.radiodroid3.R
 import io.github.antonldev.radiodroid3.RadioDroidApp
 import io.github.antonldev.radiodroid3.service.MediaSessionCallback
 import java.io.IOException
-import java.util.*
 
 private const val INVALID_CONTENT_ID: Long = -1
 
@@ -34,7 +33,7 @@ fun <T : BaseProgram> Cursor.asSequence(fromCursor: (Cursor) -> T): Sequence<T> 
 }
 
 @SuppressLint("RestrictedApi")
-class TvChannelManager(val app: RadioDroidApp) : Observer {
+class TvChannelManager(val app: RadioDroidApp) {
     private val helper = PreviewChannelHelper(app)
     private var channelId = INVALID_CONTENT_ID
 
@@ -76,7 +75,7 @@ class TvChannelManager(val app: RadioDroidApp) : Observer {
     }
 
     @SuppressLint("NewApi")
-    private fun publishStarred() {
+    fun publishStarred() {
         if (channelId == INVALID_CONTENT_ID) return
 
         val starredPrograms = getPreviewPrograms().map {
@@ -126,10 +125,6 @@ class TvChannelManager(val app: RadioDroidApp) : Observer {
             Log.d(TAG, "Requesting channel to be browseable")
             TvContractCompat.requestChannelBrowsable(app, channelId)
         }
-    }
-
-    override fun update(p0: Observable?, p1: Any?) {
-        publishStarred()
     }
 
     companion object {

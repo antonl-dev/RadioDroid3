@@ -21,6 +21,11 @@ import io.github.antonldev.radiodroid3.proxy.ProxySettings
 import io.github.antonldev.radiodroid3.recording.RecordingsManager
 import io.github.antonldev.radiodroid3.station.live.metadata.TrackMetadataSearcher
 import io.github.antonldev.radiodroid3.utils.TvChannelManager
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.flow.drop
+import kotlinx.coroutines.launch
 import okhttp3.ConnectionPool
 import okhttp3.Interceptor
 import okhttp3.OkHttpClient
@@ -110,7 +115,11 @@ class RadioDroidApp : Application() {
         if (uiModeManager?.currentModeType == Configuration.UI_MODE_TYPE_TELEVISION) {
             val tvManager = TvChannelManager(this)
             tvChannelManager = tvManager
-            favouriteManager.addObserver(tvManager)
+            CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate).launch {
+                favouriteManager.stationsFlow.drop(1).collect {
+                    tvManager.publishStarred()
+                }
+            }
         }
 
         trackHistoryRepository = TrackHistoryRepository(this)

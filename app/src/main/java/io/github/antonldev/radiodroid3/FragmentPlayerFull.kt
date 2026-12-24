@@ -70,8 +70,11 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.viewinterop.AndroidView
 import androidx.core.content.FileProvider
 import androidx.fragment.app.Fragment
+import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.ViewModelProvider
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import androidx.lifecycle.lifecycleScope
+import androidx.lifecycle.repeatOnLifecycle
 import androidx.localbroadcastmanager.content.LocalBroadcastManager
 import androidx.preference.PreferenceManager
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -124,7 +127,6 @@ class FragmentPlayerFull : Fragment() {
     private lateinit var recordingsObserver: Observer
 
     private lateinit var favouriteManager: FavouriteManager
-    private val favouritesObserver = FavouritesObserver()
 
     private lateinit var trackHistoryRepository: TrackHistoryRepository
     private lateinit var trackHistoryViewModel: TrackHistoryViewModel
@@ -147,6 +149,13 @@ class FragmentPlayerFull : Fragment() {
 
         favouriteManager = radioDroidApp.favouriteManager
         trackHistoryRepository = radioDroidApp.trackHistoryRepository
+        viewLifecycleOwner.lifecycleScope.launch {
+            viewLifecycleOwner.repeatOnLifecycle(Lifecycle.State.STARTED) {
+                favouriteManager.stationUuidsFlow.collect {
+                    updateFavouriteButton()
+                }
+            }
+        }
 
         updateUIReceiver = object : BroadcastReceiver() {
             override fun onReceive(context: Context, intent: Intent) {
@@ -337,7 +346,6 @@ class FragmentPlayerFull : Fragment() {
 
         LocalBroadcastManager.getInstance(requireContext()).registerReceiver(updateUIReceiver, filter)
         recordingsManager.savedRecordingsObservable.addObserver(recordingsObserver)
-        favouriteManager.addObserver(favouritesObserver)
     }
 
     private fun stopUpdating() {
@@ -347,7 +355,6 @@ class FragmentPlayerFull : Fragment() {
 
         LocalBroadcastManager.getInstance(requireContext()).unregisterReceiver(updateUIReceiver)
         recordingsManager.savedRecordingsObservable.deleteObserver(recordingsObserver)
-        favouriteManager.deleteObserver(favouritesObserver)
     }
 
     fun resetScroll() {
@@ -505,13 +512,6 @@ class FragmentPlayerFull : Fragment() {
         val station = Utils.getCurrentOrLastStation(ctx)
         val fav = station != null && favouriteManager.has(station.StationUuid)
         uiState.update { it.copy(isFavourite = fav) }
-    }
-
-    @Suppress("DEPRECATION")
-    private inner class FavouritesObserver : Observer {
-        override fun update(o: Observable?, arg: Any?) {
-            updateFavouriteButton()
-        }
     }
 
     private class PlayerTrackMetadataCallback(
