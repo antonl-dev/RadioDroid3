@@ -12,28 +12,11 @@ import android.support.v4.media.MediaBrowserCompat
 import androidx.media.MediaBrowserServiceCompat
 import io.github.antonldev.radiodroid3.IPlayerService
 import io.github.antonldev.radiodroid3.RadioDroidApp
-import io.github.antonldev.radiodroid3.utils.GetRealLinkAndPlayTask
-import kotlinx.coroutines.CoroutineScope
-import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.SupervisorJob
-import kotlinx.coroutines.cancel
-import kotlinx.coroutines.launch
 
 class RadioDroidBrowserService : MediaBrowserServiceCompat() {
     private lateinit var radioDroidBrowser: RadioDroidBrowser
     private var playerServiceConnection: ServiceConnection? = null
     private var playerService: IPlayerService? = null
-    private var playTask: GetRealLinkAndPlayTask? = null
-    private val serviceScope = CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate)
-
-    private fun handlePlayStationById(stationId: String) {
-        val station = radioDroidBrowser.getStationById(stationId) ?: return
-        playTask?.cancel(false)
-        val service = playerService ?: return
-        playTask = GetRealLinkAndPlayTask(this, station, service).also {
-            it.execute()
-        }
-    }
 
     override fun onCreate() {
         super.onCreate()
@@ -61,17 +44,10 @@ class RadioDroidBrowserService : MediaBrowserServiceCompat() {
         }
         playerServiceConnection = connection
         bindService(anIntent, connection, Context.BIND_AUTO_CREATE)
-
-        serviceScope.launch {
-            PlayerEvents.playStationFromId.collect { stationId ->
-                handlePlayStationById(stationId)
-            }
-        }
     }
 
     override fun onDestroy() {
         super.onDestroy()
-        serviceScope.cancel()
         playerServiceConnection?.let { unbindService(it) }
     }
 

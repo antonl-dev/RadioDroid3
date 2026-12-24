@@ -41,12 +41,6 @@ object PlayerEvents {
     )
     val meteredConnectionPrompts: SharedFlow<PlayerType> = _meteredConnectionPrompts.asSharedFlow()
 
-    private val _playStationFromId = MutableSharedFlow<String>(
-        extraBufferCapacity = 4,
-        onBufferOverflow = BufferOverflow.DROP_OLDEST
-    )
-    val playStationFromId: SharedFlow<String> = _playStationFromId.asSharedFlow()
-
     fun notifyStateChange() {
         _stateChanges.tryEmit(Unit)
     }
@@ -65,9 +59,5 @@ object PlayerEvents {
 
     fun notifyMeteredConnection(playerType: PlayerType) {
         _meteredConnectionPrompts.tryEmit(playerType)
-    }
-
-    fun notifyPlayStationFromId(stationId: String) {
-        _playStationFromId.tryEmit(stationId)
     }
 }

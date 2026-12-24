@@ -25,6 +25,7 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import io.github.antonldev.radiodroid3.R
 import io.github.antonldev.radiodroid3.RadioDroidApp
+import io.github.antonldev.radiodroid3.StationSaveManager
 import io.github.antonldev.radiodroid3.Utils
 import io.github.antonldev.radiodroid3.Utils.resourceToUri
 import io.github.antonldev.radiodroid3.station.DataRadioStation
@@ -35,10 +36,10 @@ import java.util.concurrent.TimeUnit
 
 class RadioDroidBrowser(private val radioDroidApp: RadioDroidApp) {
 
-    private val stationIdToStation = HashMap<String, DataRadioStation>()
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Main)
 
     private fun retrieveStationsIconAndSendResult(
+        parentId: String,
         result: MediaBrowserServiceCompat.Result<List<MediaBrowserCompat.MediaItem>>,
         stations: List<DataRadioStation>,
         context: Context
@@ -109,7 +110,7 @@ class RadioDroidBrowser(private val radioDroidApp: RadioDroidApp) {
                 }
 
                 val mediaItem = MediaDescriptionCompat.Builder()
-                    .setMediaId("$MEDIA_ID_MUSICS_HISTORY$LEAF_SEPARATOR${station.StationUuid}")
+                    .setMediaId(mediaIdFor(parentId, station.StationUuid))
                     .setTitle(station.Name)
                     .setDescription("${station.Country} ${station.TagsAll}".trim())
                     .setExtras(extras)
@@ -172,18 +173,12 @@ class RadioDroidBrowser(private val radioDroidApp: RadioDroidApp) {
         }
 
         if (!stations.isNullOrEmpty()) {
-            stationIdToStation.clear()
-            for (station in stations) {
-                stationIdToStation[station.StationUuid] = station
-            }
             result.detach()
-            retrieveStationsIconAndSendResult(result, stations, radioDroidApp)
+            retrieveStationsIconAndSendResult(parentId, result, stations, radioDroidApp)
         } else {
             result.sendResult(mediaItems)
         }
     }
-
-    fun getStationById(stationId: String): DataRadioStation? = stationIdToStation[stationId]
 
     private fun createBrowsableMediaItemsForRoot(resources: Resources): List<MediaBrowserCompat.MediaItem> {
         val mediaItems = ArrayList<MediaBrowserCompat.MediaItem>()
@@ -215,11 +210,36 @@ class RadioDroidBrowser(private val radioDroidApp: RadioDroidApp) {
     companion object {
         private const val TAG = "RadioDroidBrowser"
         private const val MEDIA_ID_ROOT = "__ROOT__"
-        private const val MEDIA_ID_MUSICS_FAVORITE = "__FAVORITE__"
-        private const val MEDIA_ID_MUSICS_HISTORY = "__HISTORY__"
+        internal const val MEDIA_ID_MUSICS_FAVORITE = "__FAVORITE__"
+        internal const val MEDIA_ID_MUSICS_HISTORY = "__HISTORY__"
         private const val MEDIA_ID_MUSICS_TOP = "__TOP__"
         private const val LEAF_SEPARATOR = '|'
         private const val IMAGE_LOAD_TIMEOUT_MS = 2000
+
+        /** Media ID of a station item: the list it was browsed in, then the station UUID. */
+        fun mediaIdFor(parentId: String, stationUuid: String): String =
+            "$parentId$LEAF_SEPARATOR$stationUuid"
+
+        /**
+         * Finds the station behind a media ID in the user's favourites or history.
+         *
+         * Android Auto loads every tab of the browse tree, so the lookup cannot rely on the
+         * last list that was browsed. The list named in the media ID is searched first, so the
+         * station keeps that list as its queue for next/previous.
+         */
+        fun findStation(
+            mediaId: String,
+            favourites: StationSaveManager,
+            history: StationSaveManager
+        ): DataRadioStation? {
+            val stationId = stationIdFromMediaId(mediaId)
+            val lists = if (mediaId.startsWith("$MEDIA_ID_MUSICS_HISTORY$LEAF_SEPARATOR")) {
+                listOf(history, favourites)
+            } else {
+                listOf(favourites, history)
+            }
+            return lists.firstNotNullOfOrNull { it.getById(stationId) }
+        }
 
         @JvmStatic
         fun stationIdFromMediaId(mediaId: String?): String {
