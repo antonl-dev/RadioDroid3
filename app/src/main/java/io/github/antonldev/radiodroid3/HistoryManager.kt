@@ -13,6 +13,7 @@ class HistoryManager(ctx: Context) : StationSaveManager(ctx) {
             listStations.remove(stationFromHistory)
             listStations.add(0, stationFromHistory)
             Save()
+            notifyObservers()
             return
         }
 
