@@ -3,6 +3,12 @@ All notable changes to this project will be documented in this file.
 
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 
+## [Unreleased]
+
+### Fixed
+
+- Playback no longer stays stuck on "buffering" after an unrecoverable player error (for example an audio decoder failure, or a stream that keeps failing after the retry timeout); it now stops and shows "Unable to play stream", including in Android Auto
+
 ## Development snapshot [0.86.905-morckx] - 2026-09-06
 
 ### Added
