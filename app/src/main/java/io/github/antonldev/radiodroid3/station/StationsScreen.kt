@@ -11,7 +11,6 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
@@ -21,19 +20,13 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.LazyRow
-import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.AlertDialog
-import androidx.compose.material3.AssistChip
 import androidx.compose.material3.Button
 import androidx.compose.material3.Checkbox
-import androidx.compose.material3.DropdownMenu
-import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.FilterChip
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
@@ -50,7 +43,6 @@ import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
-import io.github.antonldev.radiodroid3.ui.components.CollapsibleHeader
 import io.github.antonldev.radiodroid3.ui.components.rememberScrollHeaderVisibility
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -78,13 +70,6 @@ private enum class StationsContentState {
     LIST
 }
 
-private enum class StationSortOrder(val label: String) {
-    DEFAULT("Default"),
-    VOTES("Most Votes"),
-    CLICKS("Most Played"),
-    BITRATE("Bitrate ↓")
-}
-
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 internal fun StationsScreen(
@@ -106,41 +91,25 @@ internal fun StationsScreen(
     onGroupClick: (StationGroup, Int) -> Unit,
     onStationClick: (DataRadioStation, Int) -> Unit
 ) {
-    var minBitrate128 by remember { mutableStateOf(false) }
-    var musicOnly by remember { mutableStateOf(false) }
-    var hideExclusively by remember { mutableStateOf(false) }
-    var selectedCodec by remember { mutableStateOf<String?>(null) }
-    var selectedGenre by remember { mutableStateOf<String?>(null) }
-    var sortOrder by remember { mutableStateOf(StationSortOrder.DEFAULT) }
-    var sortMenuExpanded by remember { mutableStateOf(false) }
-    var genreMenuExpanded by remember { mutableStateOf(false) }
-    val codecs = remember { listOf("MP3", "AAC", "FLAC", "OGG") }
+    var filters by remember { mutableStateOf(StationFiltersState()) }
 
     val availableGenres = remember(stations) {
         StationFilterHelpers.extractTopGenres(stations)
     }
 
-    val filteredStations = remember(
-        stations,
-        minBitrate128,
-        musicOnly,
-        hideExclusively,
-        selectedCodec,
-        selectedGenre,
-        sortOrder
-    ) {
+    val filteredStations = remember(stations, filters) {
         val filtered = stations.filter { station ->
-            val matchesBitrate = !minBitrate128 || station.Bitrate >= 128
-            val matchesCodec = selectedCodec == null ||
-                station.Codec.contains(selectedCodec!!, ignoreCase = true)
-            val matchesMusic = !musicOnly || !StationFilterHelpers.isTalkStation(station.TagsAll)
-            val matchesExclusively = !hideExclusively ||
+            val matchesBitrate = !filters.minBitrate128 || station.Bitrate >= 128
+            val matchesCodec = filters.selectedCodec == null ||
+                station.Codec.contains(filters.selectedCodec!!, ignoreCase = true)
+            val matchesMusic = !filters.musicOnly || !StationFilterHelpers.isTalkStation(station.TagsAll)
+            val matchesExclusively = !filters.hideExclusively ||
                 !StationFilterHelpers.isArtistOnlyStation(station.Name)
-            val matchesGenre = selectedGenre == null ||
-                station.TagsAll.split(',').any { it.trim().contains(selectedGenre!!, ignoreCase = true) }
+            val matchesGenre = filters.selectedGenre == null ||
+                station.TagsAll.split(',').any { it.trim().contains(filters.selectedGenre!!, ignoreCase = true) }
             matchesBitrate && matchesCodec && matchesMusic && matchesExclusively && matchesGenre
         }
-        when (sortOrder) {
+        when (filters.sortOrder) {
             StationSortOrder.DEFAULT -> filtered
             StationSortOrder.VOTES -> filtered.sortedByDescending { it.Votes }
             StationSortOrder.CLICKS -> filtered.sortedByDescending { it.ClickCount }
@@ -152,14 +121,13 @@ internal fun StationsScreen(
         StationAggregator.groupStations(filteredStations)
     }
 
-    val hasActiveFilters = minBitrate128 || musicOnly || hideExclusively ||
-        selectedCodec != null || selectedGenre != null || sortOrder != StationSortOrder.DEFAULT
+    val hasActiveFilters = filters.hasActiveFilters
 
     val listState = rememberLazyListState()
     val filterBarVisible = rememberScrollHeaderVisibility(listState)
     val focusManager = LocalFocusManager.current
     val keyboardController = LocalSoftwareKeyboardController.current
-    val dismissSearchFocus = {
+    val dismissSearchFocus: () -> Unit = {
         focusManager.clearFocus()
         keyboardController?.hide()
     }
@@ -263,135 +231,21 @@ internal fun StationsScreen(
                     }
                 )
             }
-            CollapsibleHeader(
-                visible = (stations.isNotEmpty() || hasActiveFilters) && filterBarVisible
-            ) {
-                LazyRow(
-                    modifier = Modifier.fillMaxWidth(),
-                    contentPadding = PaddingValues(horizontal = 16.dp, vertical = 6.dp),
-                    horizontalArrangement = Arrangement.spacedBy(8.dp)
-                ) {
-                    item(key = "surprise_me") {
-                        AssistChip(
-                            onClick = {
-                                dismissSearchFocus()
-                                val pool = displayGroups.filter { it.primary.Working && !it.primary.SslError }
-                                if (pool.isNotEmpty()) {
-                                    val idx = pool.indices.random()
-                                    onGroupClick(pool[idx], idx)
-                                }
-                            },
-                            enabled = displayGroups.isNotEmpty(),
-                            label = { Text("Surprise me") }
-                        )
+            StationFiltersBar(
+                visible = (stations.isNotEmpty() || hasActiveFilters) && filterBarVisible,
+                filters = filters,
+                onFiltersChange = { filters = it },
+                availableGenres = availableGenres,
+                hasResults = displayGroups.isNotEmpty(),
+                onSurpriseMe = {
+                    val pool = displayGroups.filter { it.primary.Working && !it.primary.SslError }
+                    if (pool.isNotEmpty()) {
+                        val idx = pool.indices.random()
+                        onGroupClick(pool[idx], idx)
                     }
-                    item(key = "sort") {
-                        Box {
-                            FilterChip(
-                                selected = sortOrder != StationSortOrder.DEFAULT,
-                                onClick = {
-                                    dismissSearchFocus()
-                                    sortMenuExpanded = true
-                                },
-                                label = {
-                                    Text(
-                                        if (sortOrder == StationSortOrder.DEFAULT) "Sort" else "Sort: ${sortOrder.label}"
-                                    )
-                                }
-                            )
-                            DropdownMenu(
-                                expanded = sortMenuExpanded,
-                                onDismissRequest = { sortMenuExpanded = false }
-                            ) {
-                                StationSortOrder.entries.forEach { order ->
-                                    DropdownMenuItem(
-                                        text = { Text(order.label) },
-                                        onClick = {
-                                            sortOrder = order
-                                            sortMenuExpanded = false
-                                        }
-                                    )
-                                }
-                            }
-                        }
-                    }
-                    if (availableGenres.isNotEmpty()) {
-                        item(key = "genre") {
-                            Box {
-                                FilterChip(
-                                    selected = selectedGenre != null,
-                                    onClick = {
-                                        dismissSearchFocus()
-                                        genreMenuExpanded = true
-                                    },
-                                    label = { Text(selectedGenre ?: "Genre") }
-                                )
-                                DropdownMenu(
-                                    expanded = genreMenuExpanded,
-                                    onDismissRequest = { genreMenuExpanded = false }
-                                ) {
-                                    DropdownMenuItem(
-                                        text = { Text("All genres") },
-                                        onClick = {
-                                            selectedGenre = null
-                                            genreMenuExpanded = false
-                                        }
-                                    )
-                                    availableGenres.forEach { genre ->
-                                        DropdownMenuItem(
-                                            text = { Text(genre) },
-                                            onClick = {
-                                                selectedGenre = genre
-                                                genreMenuExpanded = false
-                                            }
-                                        )
-                                    }
-                                }
-                            }
-                        }
-                    }
-                    item(key = "music_only") {
-                        FilterChip(
-                            selected = musicOnly,
-                            onClick = {
-                                dismissSearchFocus()
-                                musicOnly = !musicOnly
-                            },
-                            label = { Text("Music only") }
-                        )
-                    }
-                    item(key = "hide_exclusively") {
-                        FilterChip(
-                            selected = hideExclusively,
-                            onClick = {
-                                dismissSearchFocus()
-                                hideExclusively = !hideExclusively
-                            },
-                            label = { Text("Hide artist-only") }
-                        )
-                    }
-                    item(key = "bitrate_128") {
-                        FilterChip(
-                            selected = minBitrate128,
-                            onClick = {
-                                dismissSearchFocus()
-                                minBitrate128 = !minBitrate128
-                            },
-                            label = { Text("128+ kbps") }
-                        )
-                    }
-                    items(codecs, key = { it }) { codec ->
-                        FilterChip(
-                            selected = selectedCodec == codec,
-                            onClick = {
-                                dismissSearchFocus()
-                                selectedCodec = if (selectedCodec == codec) null else codec
-                            },
-                            label = { Text(codec) }
-                        )
-                    }
-                }
-            }
+                },
+                onBeforeChipClick = dismissSearchFocus
+            )
 
             val ctx = LocalContext.current
             val isLowMemory = remember(ctx) { DevicePerformance.isLowMemoryDevice(ctx) }
@@ -450,14 +304,7 @@ internal fun StationsScreen(
                                     color = MaterialTheme.colorScheme.onSurfaceVariant
                                 )
                                 Spacer(modifier = Modifier.height(12.dp))
-                                OutlinedButton(onClick = {
-                                    minBitrate128 = false
-                                    musicOnly = false
-                                    hideExclusively = false
-                                    selectedCodec = null
-                                    selectedGenre = null
-                                    sortOrder = StationSortOrder.DEFAULT
-                                }) {
+                                OutlinedButton(onClick = { filters = StationFiltersState() }) {
                                     Text("Clear filters")
                                 }
                             }
