@@ -43,6 +43,7 @@ import androidx.fragment.app.FragmentManager
 import androidx.lifecycle.lifecycleScope
 import androidx.localbroadcastmanager.content.LocalBroadcastManager
 import androidx.preference.PreferenceManager
+import com.bytehamster.lib.preferencesearch.SearchPreferenceFragment
 import com.bytehamster.lib.preferencesearch.SearchPreferenceResult
 import com.bytehamster.lib.preferencesearch.SearchPreferenceResultListener
 import com.google.android.material.appbar.AppBarLayout
@@ -220,6 +221,26 @@ class ActivityMain : AppCompatActivity(),
 
         val existingSmall = mFragmentManager.findFragmentById(R.id.fragment_player_small) as? FragmentPlayerSmall
         val existingFull = mFragmentManager.findFragmentById(R.id.fragment_player_full) as? FragmentPlayerFull
+
+        mFragmentManager.registerFragmentLifecycleCallbacks(object : FragmentManager.FragmentLifecycleCallbacks() {
+            override fun onFragmentViewCreated(
+                fm: FragmentManager,
+                f: Fragment,
+                v: View,
+                savedInstanceState: Bundle?
+            ) {
+                if (f is SearchPreferenceFragment) {
+                    ViewCompat.setOnApplyWindowInsetsListener(v) { view, insets ->
+                        val bars = insets.getInsets(
+                            WindowInsetsCompat.Type.systemBars() or WindowInsetsCompat.Type.ime()
+                        )
+                        view.setPadding(bars.left, bars.top, bars.right, bars.bottom)
+                        insets
+                    }
+                    ViewCompat.requestApplyInsets(v)
+                }
+            }
+        }, false)
 
         if (existingSmall == null || existingFull == null) {
             smallPlayerFragment = FragmentPlayerSmall()
