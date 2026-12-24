@@ -57,16 +57,7 @@ object SimpleMarkdown {
             if (index > 0) builder.append('\n')
             when (block) {
                 is BlockLine.Blank -> Unit
-                is BlockLine.Heading -> {
-                    val start = builder.length
-                    appendTokens(builder, block.tokens)
-                    val end = builder.length
-                    if (end > start) {
-                        builder.setSpan(StyleSpan(Typeface.BOLD), start, end, Spanned.SPAN_EXCLUSIVE_EXCLUSIVE)
-                        val scale = if (block.level <= 2) 1.15f else 1.05f
-                        builder.setSpan(RelativeSizeSpan(scale), start, end, Spanned.SPAN_EXCLUSIVE_EXCLUSIVE)
-                    }
-                }
+                is BlockLine.Heading -> appendHeading(builder, block)
                 is BlockLine.Bullet -> {
                     builder.append(block.indent)
                     builder.append("• ")
@@ -76,6 +67,16 @@ object SimpleMarkdown {
             }
         }
         return builder
+    }
+
+    private fun appendHeading(builder: SpannableStringBuilder, heading: BlockLine.Heading) {
+        val start = builder.length
+        appendTokens(builder, heading.tokens)
+        val end = builder.length
+        if (end <= start) return
+        builder.setSpan(StyleSpan(Typeface.BOLD), start, end, Spanned.SPAN_EXCLUSIVE_EXCLUSIVE)
+        val scale = if (heading.level <= 2) 1.15f else 1.05f
+        builder.setSpan(RelativeSizeSpan(scale), start, end, Spanned.SPAN_EXCLUSIVE_EXCLUSIVE)
     }
 
     internal fun parseBlocks(markdown: String): List<BlockLine> {
@@ -90,25 +91,26 @@ object SimpleMarkdown {
                 }
             } else {
                 previousBlank = false
-                val heading = HEADING_REGEX.matchEntire(rawLine)
-                val bullet = if (heading == null) BULLET_REGEX.matchEntire(rawLine) else null
-                when {
-                    heading != null -> {
-                        val level = heading.groupValues[1].length
-                        out.add(BlockLine.Heading(level, parseInline(heading.groupValues[2].trim())))
-                    }
-                    bullet != null -> {
-                        val indent = if (bullet.groupValues[1].length >= 2) "  " else ""
-                        out.add(BlockLine.Bullet(indent, parseInline(bullet.groupValues[2])))
-                    }
-                    else -> out.add(BlockLine.Paragraph(parseInline(rawLine)))
-                }
+                out.add(parseNonBlankLine(rawLine))
             }
         }
         while (out.lastOrNull() is BlockLine.Blank) {
             out.removeAt(out.lastIndex)
         }
         return out
+    }
+
+    private fun parseNonBlankLine(rawLine: String): BlockLine {
+        val heading = HEADING_REGEX.matchEntire(rawLine)
+        if (heading != null) {
+            return BlockLine.Heading(heading.groupValues[1].length, parseInline(heading.groupValues[2].trim()))
+        }
+        val bullet = BULLET_REGEX.matchEntire(rawLine)
+        if (bullet != null) {
+            val indent = if (bullet.groupValues[1].length >= 2) "  " else ""
+            return BlockLine.Bullet(indent, parseInline(bullet.groupValues[2]))
+        }
+        return BlockLine.Paragraph(parseInline(rawLine))
     }
 
     internal fun parseInline(text: String): List<InlineToken> {

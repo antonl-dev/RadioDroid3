@@ -83,22 +83,22 @@ object TvNavigationHelper {
         }
     }
 
-    private fun focusLastNavigationItem(navigationView: NavigationView) {
+    private fun findNavigationRecyclerView(navigationView: NavigationView): RecyclerView? {
         for (i in 0 until navigationView.childCount) {
             val child = navigationView.getChildAt(i)
-            if (child is RecyclerView) {
-                val adapter = child.adapter
-                if (adapter != null) {
-                    val lastPosition = adapter.itemCount - 1
-                    if (lastPosition >= 0) {
-                        child.scrollToPosition(lastPosition)
-                        child.post {
-                            child.findViewHolderForAdapterPosition(lastPosition)?.itemView?.requestFocus()
-                        }
-                    }
-                }
-                break
-            }
+            if (child is RecyclerView) return child
+        }
+        return null
+    }
+
+    private fun focusLastNavigationItem(navigationView: NavigationView) {
+        val rv = findNavigationRecyclerView(navigationView) ?: return
+        val adapter = rv.adapter ?: return
+        val lastPosition = adapter.itemCount - 1
+        if (lastPosition < 0) return
+        rv.scrollToPosition(lastPosition)
+        rv.post {
+            rv.findViewHolderForAdapterPosition(lastPosition)?.itemView?.requestFocus()
         }
     }
 
@@ -122,41 +122,24 @@ object TvNavigationHelper {
     }
 
     private fun focusNavigationMenuItemByFragment(navigationView: NavigationView, menuItemId: Int) {
-        for (i in 0 until navigationView.childCount) {
-            val child = navigationView.getChildAt(i)
-            if (child is RecyclerView) {
-                val menu = navigationView.menu
-                var targetPosition = -1
-                for (j in 0 until menu.size()) {
-                    if (menu.getItem(j).itemId == menuItemId) {
-                        targetPosition = j
-                        break
-                    }
-                }
+        val rv = findNavigationRecyclerView(navigationView) ?: return
+        val menu = navigationView.menu
+        val targetPosition = (0 until menu.size()).firstOrNull { menu.getItem(it).itemId == menuItemId } ?: return
 
-                if (targetPosition >= 0) {
-                    val adjustedPosition = targetPosition + 1
-                    val adapterItemCount = child.adapter?.itemCount ?: 0
-                    val finalTargetPosition = min(adjustedPosition, adapterItemCount - 1)
-                    val originalTargetPosition = targetPosition
+        val adjustedPosition = targetPosition + 1
+        val adapterItemCount = rv.adapter?.itemCount ?: 0
+        val finalTargetPosition = min(adjustedPosition, adapterItemCount - 1)
 
-                    val viewHolder = child.findViewHolderForAdapterPosition(finalTargetPosition)
-                    if (viewHolder != null) {
-                        viewHolder.itemView.requestFocus()
-                    } else {
-                        child.scrollToPosition(finalTargetPosition)
-                        child.post {
-                            val vh = child.findViewHolderForAdapterPosition(finalTargetPosition)
-                            if (vh != null) {
-                                vh.itemView.requestFocus()
-                            } else {
-                                child.findViewHolderForAdapterPosition(originalTargetPosition)?.itemView?.requestFocus()
-                            }
-                        }
-                    }
-                }
-                break
-            }
+        val viewHolder = rv.findViewHolderForAdapterPosition(finalTargetPosition)
+        if (viewHolder != null) {
+            viewHolder.itemView.requestFocus()
+            return
+        }
+        rv.scrollToPosition(finalTargetPosition)
+        rv.post {
+            val vh = rv.findViewHolderForAdapterPosition(finalTargetPosition)
+                ?: rv.findViewHolderForAdapterPosition(targetPosition)
+            vh?.itemView?.requestFocus()
         }
     }
 

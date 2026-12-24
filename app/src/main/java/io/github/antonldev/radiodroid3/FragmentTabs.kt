@@ -207,38 +207,37 @@ class FragmentTabs : Fragment(), IFragmentRefreshable, IFragmentSearchable {
                 arguments = Bundle().apply { putString("url", itsAdressWWWLanguages) }
                 SetBaseSearchLink(StationsFilter.SearchStyle.ByLanguageExact)
             }
-            StationsTab.SEARCH -> FragmentStations().apply {
-                arguments = Bundle().apply {
-                    putString("url", "")
-                    putBoolean(FragmentStations.KEY_SEARCH_ENABLED, true)
-                }
-                if (hasQueuedSearch) {
-                    val query = queuedSearchQuery
-                    val style = queuedSearchStyle
-                    hasQueuedSearch = false
-                    queuedSearchQuery = null
-                    queuedSearchStyle = StationsFilter.SearchStyle.ByName
-                    Search(style, query)
-                }
-            }
-            else -> {
-                val url = when (tab) {
-                    StationsTab.LOCAL -> localTabUrl
-                    StationsTab.TOP_CLICK -> itsAdressWWWTopClick
-                    StationsTab.TOP_VOTE -> itsAdressWWWTopVote
-                    StationsTab.CHANGED_LATELY -> itsAdressWWWChangedLately
-                    StationsTab.CURRENTLY_HEARD -> itsAdressWWWCurrentlyHeard
-                    else -> ""
-                }
-                FragmentStations().apply {
-                    arguments = Bundle().apply {
-                        putString("url", url)
-                        if (isTv) putBoolean(FragmentStations.KEY_SEARCH_ENABLED, true)
-                    }
-                }
-            }
+            StationsTab.SEARCH -> createSearchTabFragment()
+            else -> createStationsTabFragment(tabUrl(tab), isTv)
         }
     }
+
+    private fun tabUrl(tab: StationsTab): String = when (tab) {
+        StationsTab.LOCAL -> localTabUrl
+        StationsTab.TOP_CLICK -> itsAdressWWWTopClick
+        StationsTab.TOP_VOTE -> itsAdressWWWTopVote
+        StationsTab.CHANGED_LATELY -> itsAdressWWWChangedLately
+        StationsTab.CURRENTLY_HEARD -> itsAdressWWWCurrentlyHeard
+        else -> ""
+    }
+
+    private fun createSearchTabFragment(): Fragment = createStationsTabFragment("", enableSearch = true).apply {
+        if (!hasQueuedSearch) return@apply
+        val query = queuedSearchQuery
+        val style = queuedSearchStyle
+        hasQueuedSearch = false
+        queuedSearchQuery = null
+        queuedSearchStyle = StationsFilter.SearchStyle.ByName
+        Search(style, query)
+    }
+
+    private fun createStationsTabFragment(url: String, enableSearch: Boolean): FragmentStations =
+        FragmentStations().apply {
+            arguments = Bundle().apply {
+                putString("url", url)
+                if (enableSearch) putBoolean(FragmentStations.KEY_SEARCH_ENABLED, true)
+            }
+        }
 
     private fun findFragmentAt(position: Int): Fragment? {
         if (!isAdded || position !in activeTabs.indices) return null

@@ -159,14 +159,7 @@ object EqualizerManager {
             if (savedPreset in 0 until eq.numberOfPresets) {
                 eq.usePreset(savedPreset.toShort())
             } else {
-                val range = eq.bandLevelRange
-                for (band in 0 until eq.numberOfBands) {
-                    val key = "$PREF_EQ_BAND_PREFIX$band"
-                    if (prefs.contains(key)) {
-                        val level = prefs.getInt(key, 0).coerceIn(range[0].toInt(), range[1].toInt())
-                        eq.setBandLevel(band.toShort(), level.toShort())
-                    }
-                }
+                applySavedBandLevels(eq, prefs)
             }
             eq.enabled = enabled
             bassBoost?.let { bb ->
@@ -176,6 +169,17 @@ object EqualizerManager {
         } catch (_: Exception) {
         }
         refreshState(savedPreset)
+    }
+
+    private fun applySavedBandLevels(eq: Equalizer, prefs: android.content.SharedPreferences) {
+        val range = eq.bandLevelRange
+        for (band in 0 until eq.numberOfBands) {
+            val key = "$PREF_EQ_BAND_PREFIX$band"
+            if (prefs.contains(key)) {
+                val level = prefs.getInt(key, 0).coerceIn(range[0].toInt(), range[1].toInt())
+                eq.setBandLevel(band.toShort(), level.toShort())
+            }
+        }
     }
 
     private fun refreshState(presetOverride: Int? = null) {
