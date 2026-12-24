@@ -856,6 +856,13 @@ class ActivityMain : AppCompatActivity(),
         }
     }
 
+    fun searchByTagAndCollapsePlayer(tag: String) {
+        if (playerBottomSheet.state == BottomSheetBehavior.STATE_EXPANDED) {
+            playerBottomSheet.state = BottomSheetBehavior.STATE_COLLAPSED
+        }
+        Search(StationsFilter.SearchStyle.ByTagExact, tag)
+    }
+
     override fun onTimeSet(view: TimePicker, hourOfDay: Int, minute: Int) {
         val radioDroidApp = application as RadioDroidApp
         val historyManager = radioDroidApp.historyManager

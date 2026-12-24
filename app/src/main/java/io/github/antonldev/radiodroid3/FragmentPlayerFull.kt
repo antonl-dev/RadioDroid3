@@ -245,6 +245,9 @@ class FragmentPlayerFull : Fragment() {
                         },
                         onOpenRecording = { recording ->
                             openRecording(recording)
+                        },
+                        onTagClick = { tag ->
+                            (activity as? ActivityMain)?.searchByTagAndCollapsePlayer(tag)
                         }
                     )
                 }

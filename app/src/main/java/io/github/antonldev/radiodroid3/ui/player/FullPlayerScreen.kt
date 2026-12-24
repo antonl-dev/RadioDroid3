@@ -118,7 +118,8 @@ internal fun FullPlayerScreen(
     onRewind: () -> Unit,
     onRecord: () -> Unit,
     onToggleFavourite: () -> Unit,
-    onOpenRecording: (DataRecording) -> Unit
+    onOpenRecording: (DataRecording) -> Unit,
+    onTagClick: (String) -> Unit = {}
 ) {
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
@@ -240,7 +241,7 @@ internal fun FullPlayerScreen(
                                 ) {
                                     state.tags.take(8).forEach { tag ->
                                         SuggestionChip(
-                                            onClick = {},
+                                            onClick = { onTagClick(tag) },
                                             label = { Text(tag, maxLines = 1) }
                                         )
                                     }
