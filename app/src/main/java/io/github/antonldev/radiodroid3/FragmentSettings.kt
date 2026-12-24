@@ -448,7 +448,7 @@ class FragmentSettings : PreferenceFragmentCompat(),
                 newFragment.show(requireActivity().supportFragmentManager, "appPicker")
             }
         }
-        if (key == "theme_name" || key == "accent_color" || key == "circular_icons" || key == "bottom_navigation") {
+        if (key in setOf("theme_name", "accent_color", "circular_icons", "bottom_navigation")) {
             if (key == "circular_icons") {
                 (requireActivity().application as RadioDroidApp).favouriteManager.updateShortcuts()
             }

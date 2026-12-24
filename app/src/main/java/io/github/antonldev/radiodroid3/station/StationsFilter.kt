@@ -172,9 +172,8 @@ class StationsFilter(
         val localFilter = parsed.localNameFilter.lowercase(Locale.getDefault())
         Log.d("FILTER", "performFiltering() style=$effectiveStyle remote='$query' local='$localFilter'")
 
-        if (effectiveStyle == SearchStyle.ByName &&
-            (query.isEmpty() || (query.length < 2 && filterType == FilterType.GLOBAL))
-        ) {
+        val isTooShortGlobalQuery = query.length < 2 && filterType == FilterType.GLOBAL
+        if (effectiveStyle == SearchStyle.ByName && (query.isEmpty() || isTooShortGlobalQuery)) {
             Log.d("FILTER", "performFiltering() 2 $query")
             filteredStationsList = dataProvider.originalStationList
             lastRemoteQuery = ""
@@ -185,11 +184,10 @@ class StationsFilter(
             var filterQuery = query
             var needsFiltering = false
 
-            if (effectiveStyle != SearchStyle.ByName &&
+            val canReuseNonNameRemote = effectiveStyle != SearchStyle.ByName &&
                 lastRemoteQuery == query &&
-                lastRemoteSearchStyle == effectiveStyle &&
-                lastRemoteSearchStatus != SearchStatus.ERROR
-            ) {
+                lastRemoteSearchStyle == effectiveStyle
+            if (canReuseNonNameRemote && lastRemoteSearchStatus != SearchStatus.ERROR) {
                 // Same tag/country/language query: reuse unfiltered remote list and apply localFilter if any.
                 baseStations = unfilteredRemoteStations
                 if (localFilter.isNotEmpty()) {

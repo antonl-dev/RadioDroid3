@@ -436,15 +436,18 @@ class FragmentPlayerFull : Fragment() {
         uiState.update { it.copy(isRecording = false) }
     }
 
+    private fun isSameTrackAlreadyLoaded(liveInfo: StreamLiveInfo): Boolean {
+        val previous = lastLiveInfoForTrackMetadata ?: return false
+        return TextUtils.equals(previous.artist, liveInfo.artist) &&
+            TextUtils.equals(previous.track, liveInfo.track) &&
+            trackMetadataLastFailureType != TrackMetadataCallback.FailureType.RECOVERABLE
+    }
+
     private fun updateAlbumArt() {
         val station = PlayerServiceUtil.getCurrentStation() ?: return
         val liveInfo = PlayerServiceUtil.getMetadataLive()
 
-        if (lastLiveInfoForTrackMetadata != null &&
-            TextUtils.equals(lastLiveInfoForTrackMetadata?.artist, liveInfo.artist) &&
-            TextUtils.equals(lastLiveInfoForTrackMetadata?.track, liveInfo.track) &&
-            trackMetadataLastFailureType != TrackMetadataCallback.FailureType.RECOVERABLE
-        ) {
+        if (isSameTrackAlreadyLoaded(liveInfo)) {
             return
         }
 

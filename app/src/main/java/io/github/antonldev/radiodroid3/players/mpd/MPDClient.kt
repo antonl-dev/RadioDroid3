@@ -237,17 +237,12 @@ class MPDClient(context: Context) {
         private const val ALIVE_REFRESH_TIMEOUT = 1000
         private const val DEAD_REFRESH_TIMEOUT = 1000
 
-        private fun getTimeout(hostname: String): Int {
-            return if (hostname.startsWith("192.168.") ||
-                hostname.startsWith("127.0.") ||
-                hostname.startsWith("localhost") ||
-                hostname.startsWith("10.") ||
-                hostname.contains(".local")
-            ) {
-                300
-            } else {
-                2 * 1000
-            }
-        }
+        private val LOCAL_HOST_PREFIXES = listOf("192.168.", "127.0.", "localhost", "10.")
+
+        private fun isLocalHost(hostname: String): Boolean =
+            LOCAL_HOST_PREFIXES.any { hostname.startsWith(it) } || hostname.contains(".local")
+
+        private fun getTimeout(hostname: String): Int =
+            if (isLocalHost(hostname)) 300 else 2 * 1000
     }
 }

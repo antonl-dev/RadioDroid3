@@ -559,7 +559,9 @@ class ActivityMain : AppCompatActivity(),
         val stopOnTaskRemoved = sharedPref.getBoolean("stop_on_task_removed", true)
         val am = getSystemService(ACTIVITY_SERVICE) as? ActivityManager
         val taskGone = am?.appTasks.isNullOrEmpty()
-        if (!isChangingConfigurations && (isFinishing || taskGone) && (stopOnTaskRemoved || !PlayerServiceUtil.isPlaying())) {
+        val shouldStopOnExit = !isChangingConfigurations && (isFinishing || taskGone)
+        val shouldStopPlayback = stopOnTaskRemoved || !PlayerServiceUtil.isPlaying()
+        if (shouldStopOnExit && shouldStopPlayback) {
             PlayerServiceUtil.stop()
             PlayerServiceUtil.shutdownService()
             return

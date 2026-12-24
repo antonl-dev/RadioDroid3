@@ -2,15 +2,6 @@
 <SmellBaseline>
   <ManuallySuppressedIssues/>
   <CurrentIssues>
-    <ID>ComplexCondition:ActivityMain.kt$ActivityMain$!isChangingConfigurations &amp;&amp; (isFinishing || taskGone) &amp;&amp; (stopOnTaskRemoved || !PlayerServiceUtil.isPlaying())</ID>
-    <ID>ComplexCondition:ExoPlayerWrapper.kt$ExoPlayerWrapper.&lt;no name provided&gt;$fullStopTask != null &amp;&amp; currentPlayer != null &amp;&amp; currentSource != null &amp;&amp; Utils.hasAnyConnection(context)</ID>
-    <ID>ComplexCondition:FragmentPlayerFull.kt$FragmentPlayerFull$lastLiveInfoForTrackMetadata != null &amp;&amp; TextUtils.equals(lastLiveInfoForTrackMetadata?.artist, liveInfo.artist) &amp;&amp; TextUtils.equals(lastLiveInfoForTrackMetadata?.track, liveInfo.track) &amp;&amp; trackMetadataLastFailureType != TrackMetadataCallback.FailureType.RECOVERABLE</ID>
-    <ID>ComplexCondition:FragmentSettings.kt$FragmentSettings$key == "theme_name" || key == "accent_color" || key == "circular_icons" || key == "bottom_navigation"</ID>
-    <ID>ComplexCondition:MPDClient.kt$MPDClient.Companion$hostname.startsWith("192.168.") || hostname.startsWith("127.0.") || hostname.startsWith("localhost") || hostname.startsWith("10.") || hostname.contains(".local")</ID>
-    <ID>ComplexCondition:RecyclerAwareNestedScrollView.kt$RecyclerAwareNestedScrollView$(dy &lt; 0 &amp;&amp; isRvScrolledToTop(rv)) || (dy &gt; 0 &amp;&amp; !isNsvScrolledToBottom(this))</ID>
-    <ID>ComplexCondition:RecyclerAwareNestedScrollView.kt$RecyclerAwareNestedScrollView$(velY &lt; 0 &amp;&amp; isRvScrolledToTop(rv)) || (velY &gt; 0 &amp;&amp; !isNsvScrolledToBottom(this))</ID>
-    <ID>ComplexCondition:StationsFilter.kt$StationsFilter$effectiveStyle != SearchStyle.ByName &amp;&amp; lastRemoteQuery == query &amp;&amp; lastRemoteSearchStyle == effectiveStyle &amp;&amp; lastRemoteSearchStatus != SearchStatus.ERROR</ID>
-    <ID>ComplexCondition:StationsFilter.kt$StationsFilter$effectiveStyle == SearchStyle.ByName &amp;&amp; (query.isEmpty() || (query.length &lt; 2 &amp;&amp; filterType == FilterType.GLOBAL))</ID>
     <ID>ConstructorParameterNaming:DataCategory.kt$DataCategory$@JvmField var Icon: Drawable? = null</ID>
     <ID>ConstructorParameterNaming:DataCategory.kt$DataCategory$@JvmField var Label: String? = null</ID>
     <ID>ConstructorParameterNaming:DataCategory.kt$DataCategory$@JvmField var Name: String = ""</ID>
@@ -282,7 +273,6 @@
     <ID>MagicNumber:Utils.kt$Utils$65535</ID>
     <ID>MatchingDeclarationName:FullPlayerScreen.kt$FullPlayerUiState</ID>
     <ID>MatchingDeclarationName:MusicSearchDialog.kt$MusicSearchProvider</ID>
-    <ID>MaxLineLength:ActivityMain.kt$ActivityMain$if</ID>
     <ID>MaxLineLength:ActivityMain.kt$ActivityMain$startupAction == resources.getString(R.string.startup_show_favorites) -&gt; selectMenuItem(R.id.nav_item_starred)</ID>
     <ID>MaxLineLength:ActivityMain.kt$ActivityMain$val backStackTag = if (useBottomNavigation()) FRAGMENT_FROM_BACKSTACK.toString() else R.id.nav_item_alarm.toString()</ID>
     <ID>MaxLineLength:ActivityMain.kt$ActivityMain.&lt;no name provided&gt;$bottomSheet.setPadding(bottomSheet.paddingLeft, 0, bottomSheet.paddingRight, bottomSheet.paddingBottom)</ID>
@@ -293,7 +283,6 @@
     <ID>MaxLineLength:ConnectivityChecker.kt$ConnectivityChecker.&lt;no name provided&gt;$onConnectivityChanged(connected, if (metered) ConnectionType.METERED else ConnectionType.NOT_METERED)</ID>
     <ID>MaxLineLength:DataRadioStation.kt$DataRadioStation.RadioIconTarget$val</ID>
     <ID>MaxLineLength:EqualizerSheet.kt$if (khz == khz.toInt().toFloat()) "${khz.toInt()}k" else String.format(Locale.getDefault(), "%.1fk", khz)</ID>
-    <ID>MaxLineLength:ExoPlayerWrapper.kt$ExoPlayerWrapper.&lt;no name provided&gt;$if</ID>
     <ID>MaxLineLength:FavouriteManager.kt$FavouriteManager.SetDynamicAppLauncherShortcuts$inner</ID>
     <ID>MaxLineLength:FragmentPlayerFull.kt$FragmentPlayerFull$requestPermissions(recordingsManager.getRequiredPermissions(), PERM_REQ_STORAGE_RECORD)</ID>
     <ID>MaxLineLength:FragmentPlayerFull.kt$FragmentPlayerFull$updatePlaybackButtons(PlayerServiceUtil.isPlaying(), PlayerServiceUtil.isRecording())</ID>

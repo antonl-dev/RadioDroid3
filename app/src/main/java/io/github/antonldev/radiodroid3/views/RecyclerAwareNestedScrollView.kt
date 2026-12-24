@@ -39,9 +39,13 @@ class RecyclerAwareNestedScrollView @JvmOverloads constructor(
         }
     }
 
+    private fun shouldInterceptNestedScroll(rv: RecyclerView, delta: Float): Boolean {
+        return (delta < 0f && isRvScrolledToTop(rv)) || (delta > 0f && !isNsvScrolledToBottom(this))
+    }
+
     override fun onNestedPreScroll(target: View, dx: Int, dy: Int, consumed: IntArray, type: Int) {
         val rv = target as RecyclerView
-        if ((dy < 0 && isRvScrolledToTop(rv)) || (dy > 0 && !isNsvScrolledToBottom(this))) {
+        if (shouldInterceptNestedScroll(rv, dy.toFloat())) {
             scrollBy(0, dy)
             consumed[1] = dy
             return
@@ -51,7 +55,7 @@ class RecyclerAwareNestedScrollView @JvmOverloads constructor(
 
     override fun onNestedPreFling(target: View, velX: Float, velY: Float): Boolean {
         val rv = target as RecyclerView
-        if ((velY < 0 && isRvScrolledToTop(rv)) || (velY > 0 && !isNsvScrolledToBottom(this))) {
+        if (shouldInterceptNestedScroll(rv, velY)) {
             fling(velY.toInt())
             return true
         }

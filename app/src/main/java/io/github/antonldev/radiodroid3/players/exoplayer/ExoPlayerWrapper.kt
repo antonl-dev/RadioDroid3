@@ -74,7 +74,8 @@ class ExoPlayerWrapper :
         override fun onReceive(context: Context, intent: Intent) {
             val currentPlayer = player
             val currentSource = audioSource
-            if (fullStopTask != null && currentPlayer != null && currentSource != null && Utils.hasAnyConnection(context)) {
+            val canResumePlayback = fullStopTask != null && currentPlayer != null && currentSource != null
+            if (canResumePlayback && Utils.hasAnyConnection(context)) {
                 Log.i(TAG, "Regained connection. Resuming playback.")
                 cancelStopTask()
                 currentPlayer.setMediaSource(currentSource)
