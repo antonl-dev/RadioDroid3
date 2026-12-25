@@ -98,23 +98,7 @@ internal fun StationsScreen(
     }
 
     val filteredStations = remember(stations, filters) {
-        val filtered = stations.filter { station ->
-            val matchesBitrate = !filters.minBitrate128 || station.Bitrate >= 128
-            val matchesCodec = filters.selectedCodec == null ||
-                station.Codec.contains(filters.selectedCodec!!, ignoreCase = true)
-            val matchesMusic = !filters.musicOnly || !StationFilterHelpers.isTalkStation(station.TagsAll)
-            val matchesExclusively = !filters.hideExclusively ||
-                !StationFilterHelpers.isArtistOnlyStation(station.Name)
-            val matchesGenre = filters.selectedGenre == null ||
-                station.TagsAll.split(',').any { it.trim().contains(filters.selectedGenre!!, ignoreCase = true) }
-            matchesBitrate && matchesCodec && matchesMusic && matchesExclusively && matchesGenre
-        }
-        when (filters.sortOrder) {
-            StationSortOrder.DEFAULT -> filtered
-            StationSortOrder.VOTES -> filtered.sortedByDescending { it.Votes }
-            StationSortOrder.CLICKS -> filtered.sortedByDescending { it.ClickCount }
-            StationSortOrder.BITRATE -> filtered.sortedByDescending { it.Bitrate }
-        }
+        filterAndSortStations(stations, filters)
     }
 
     val displayGroups = remember(filteredStations) {
@@ -133,43 +117,10 @@ internal fun StationsScreen(
     }
 
     if (highBitratePrompt != null) {
-        var dontAskAgain by remember(highBitratePrompt) { mutableStateOf(false) }
-        AlertDialog(
-            onDismissRequest = onDismissHighBitrate,
-            title = { Text("High bitrate on mobile / Data Saver") },
-            text = {
-                Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                    Text(
-                        "Only ${highBitratePrompt.station.Bitrate} kbps stream is available " +
-                            "(~${highBitratePrompt.mbPerHour} MB/hr). Play anyway?"
-                    )
-                    Row(
-                        verticalAlignment = Alignment.CenterVertically,
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .clickable { dontAskAgain = !dontAskAgain }
-                    ) {
-                        Checkbox(
-                            checked = dontAskAgain,
-                            onCheckedChange = { dontAskAgain = it }
-                        )
-                        Text(
-                            text = "Don't ask again",
-                            style = MaterialTheme.typography.bodyMedium
-                        )
-                    }
-                }
-            },
-            confirmButton = {
-                Button(onClick = { onConfirmHighBitrate(highBitratePrompt, dontAskAgain) }) {
-                    Text("Play anyway")
-                }
-            },
-            dismissButton = {
-                TextButton(onClick = onDismissHighBitrate) {
-                    Text(stringResource(android.R.string.cancel))
-                }
-            }
+        HighBitrateConfirmDialog(
+            highBitratePrompt = highBitratePrompt,
+            onDismiss = onDismissHighBitrate,
+            onConfirm = onConfirmHighBitrate
         )
     }
 
@@ -179,58 +130,12 @@ internal fun StationsScreen(
     ) {
         Column(modifier = Modifier.fillMaxSize()) {
             if (searchEnabled) {
-                val focusRequester = remember { FocusRequester() }
-                var searchEditNonce by remember { mutableIntStateOf(0) }
-                LaunchedEffect(focusSearchRequest) {
-                    if (focusSearchRequest > 0) {
-                        focusRequester.requestFocus()
-                        keyboardController?.show()
-                        onFocusSearchHandled()
-                    }
-                }
-                LaunchedEffect(searchEditNonce) {
-                    if (searchEditNonce == 0) return@LaunchedEffect
-                    if (searchQuery.isNotEmpty()) {
-                        delay(250)
-                    }
-                    onSearchSubmit(searchQuery)
-                }
-                OutlinedTextField(
-                    value = searchQuery,
-                    onValueChange = {
-                        searchEditNonce++
-                        onSearchQueryChange(it)
-                    },
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .padding(horizontal = 16.dp, vertical = 8.dp)
-                        .focusRequester(focusRequester),
-                    placeholder = { Text(stringResource(R.string.action_search)) },
-                    singleLine = true,
-                    shape = RoundedCornerShape(28.dp),
-                    leadingIcon = {
-                        Icon(
-                            painter = painterResource(R.drawable.ic_search_24dp),
-                            contentDescription = null
-                        )
-                    },
-                    trailingIcon = {
-                        val ctx = LocalContext.current
-                        val fadeEnabled = remember(ctx) { DevicePerformance.isFadeEnabled(ctx) }
-                        val fadeMs = if (fadeEnabled) 150 else 1
-                        AnimatedVisibility(
-                            visible = searchQuery.isNotEmpty(),
-                            enter = fadeIn(tween(fadeMs)) + scaleIn(tween(fadeMs), initialScale = 0.8f),
-                            exit = fadeOut(tween(fadeMs)) + scaleOut(tween(fadeMs), targetScale = 0.8f)
-                        ) {
-                            IconButton(onClick = {
-                                searchEditNonce++
-                                onSearchQueryChange("")
-                            }) {
-                                Text("×", style = MaterialTheme.typography.titleMedium)
-                            }
-                        }
-                    }
+                StationsSearchBar(
+                    searchQuery = searchQuery,
+                    focusSearchRequest = focusSearchRequest,
+                    onFocusSearchHandled = onFocusSearchHandled,
+                    onSearchQueryChange = onSearchQueryChange,
+                    onSearchSubmit = onSearchSubmit
                 )
             }
             StationFiltersBar(
@@ -252,105 +157,308 @@ internal fun StationsScreen(
             val ctx = LocalContext.current
             val isLowMemory = remember(ctx) { DevicePerformance.isLowMemoryDevice(ctx) }
             val fadeEnabled = remember(ctx) { DevicePerformance.isFadeEnabled(ctx) }
-            val contentState = when {
-                hasError && stations.isEmpty() -> StationsContentState.ERROR
-                filteredStations.isEmpty() && hasActiveFilters -> StationsContentState.NO_MATCH_FILTERS
-                displayGroups.isEmpty() && isRefreshing -> StationsContentState.LOADING_SKELETON
-                displayGroups.isEmpty() && searchEnabled && !hasSearched -> StationsContentState.EMPTY_SEARCH
-                displayGroups.isEmpty() -> StationsContentState.EMPTY
-                else -> StationsContentState.LIST
-            }
+            val contentState = resolveStationsContentState(
+                StationsContentQuery(
+                    hasError = hasError,
+                    stationsEmpty = stations.isEmpty(),
+                    filteredEmpty = filteredStations.isEmpty(),
+                    hasActiveFilters = hasActiveFilters,
+                    groupsEmpty = displayGroups.isEmpty(),
+                    isRefreshing = isRefreshing,
+                    searchEnabled = searchEnabled,
+                    hasSearched = hasSearched
+                )
+            )
 
-            PullToRefreshBox(
+            StationsContentArea(
+                contentState = contentState,
                 isRefreshing = isRefreshing && displayGroups.isNotEmpty(),
+                fadeEnabled = fadeEnabled,
+                isLowMemory = isLowMemory,
+                listState = listState,
+                displayGroups = displayGroups,
+                modifier = Modifier.weight(1f).fillMaxWidth(),
                 onRefresh = onRefresh,
-                modifier = Modifier.weight(1f).fillMaxWidth()
+                onRetry = onRetry,
+                onClearFilters = { filters = StationFiltersState() },
+                onGroupClick = onGroupClick,
+                onStationClick = onStationClick
+            )
+        }
+    }
+}
+
+@Composable
+private fun HighBitrateConfirmDialog(
+    highBitratePrompt: FragmentStations.HighBitratePrompt,
+    onDismiss: () -> Unit,
+    onConfirm: (FragmentStations.HighBitratePrompt, Boolean) -> Unit
+) {
+    var dontAskAgain by remember(highBitratePrompt) { mutableStateOf(false) }
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        title = { Text("High bitrate on mobile / Data Saver") },
+        text = {
+            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                Text(
+                    "Only ${highBitratePrompt.station.Bitrate} kbps stream is available " +
+                        "(~${highBitratePrompt.mbPerHour} MB/hr). Play anyway?"
+                )
+                Row(
+                    verticalAlignment = Alignment.CenterVertically,
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .clickable { dontAskAgain = !dontAskAgain }
+                ) {
+                    Checkbox(
+                        checked = dontAskAgain,
+                        onCheckedChange = { dontAskAgain = it }
+                    )
+                    Text(
+                        text = "Don't ask again",
+                        style = MaterialTheme.typography.bodyMedium
+                    )
+                }
+            }
+        },
+        confirmButton = {
+            Button(onClick = { onConfirm(highBitratePrompt, dontAskAgain) }) {
+                Text("Play anyway")
+            }
+        },
+        dismissButton = {
+            TextButton(onClick = onDismiss) {
+                Text(stringResource(android.R.string.cancel))
+            }
+        }
+    )
+}
+
+@Composable
+private fun StationsSearchBar(
+    searchQuery: String,
+    focusSearchRequest: Int,
+    onFocusSearchHandled: () -> Unit,
+    onSearchQueryChange: (String) -> Unit,
+    onSearchSubmit: (String) -> Unit
+) {
+    val keyboardController = LocalSoftwareKeyboardController.current
+    val focusRequester = remember { FocusRequester() }
+    var searchEditNonce by remember { mutableIntStateOf(0) }
+    LaunchedEffect(focusSearchRequest) {
+        if (focusSearchRequest > 0) {
+            focusRequester.requestFocus()
+            keyboardController?.show()
+            onFocusSearchHandled()
+        }
+    }
+    LaunchedEffect(searchEditNonce) {
+        if (searchEditNonce == 0) return@LaunchedEffect
+        if (searchQuery.isNotEmpty()) {
+            delay(250)
+        }
+        onSearchSubmit(searchQuery)
+    }
+    OutlinedTextField(
+        value = searchQuery,
+        onValueChange = {
+            searchEditNonce++
+            onSearchQueryChange(it)
+        },
+        modifier = Modifier
+            .fillMaxWidth()
+            .padding(horizontal = 16.dp, vertical = 8.dp)
+            .focusRequester(focusRequester),
+        placeholder = { Text(stringResource(R.string.action_search)) },
+        singleLine = true,
+        shape = RoundedCornerShape(28.dp),
+        leadingIcon = {
+            Icon(
+                painter = painterResource(R.drawable.ic_search_24dp),
+                contentDescription = null
+            )
+        },
+        trailingIcon = {
+            val ctx = LocalContext.current
+            val fadeEnabled = remember(ctx) { DevicePerformance.isFadeEnabled(ctx) }
+            val fadeMs = if (fadeEnabled) 150 else 1
+            AnimatedVisibility(
+                visible = searchQuery.isNotEmpty(),
+                enter = fadeIn(tween(fadeMs)) + scaleIn(tween(fadeMs), initialScale = 0.8f),
+                exit = fadeOut(tween(fadeMs)) + scaleOut(tween(fadeMs), targetScale = 0.8f)
             ) {
-                Crossfade(
-                    targetState = contentState,
-                    animationSpec = tween(durationMillis = if (fadeEnabled) 220 else 1),
-                    label = "stationsContentFade"
-                ) { state ->
-                    when (state) {
-                        StationsContentState.ERROR -> {
-                            Column(
-                                modifier = Modifier
-                                    .fillMaxSize()
-                                    .verticalScroll(rememberScrollState())
-                                    .padding(horizontal = 24.dp, vertical = 12.dp),
-                                horizontalAlignment = Alignment.CenterHorizontally,
-                                verticalArrangement = Arrangement.Center
-                            ) {
-                                Text(
-                                    text = stringResource(R.string.error_list_update),
-                                    style = MaterialTheme.typography.bodyLarge,
-                                    color = MaterialTheme.colorScheme.onSurfaceVariant
-                                )
-                                Spacer(modifier = Modifier.height(12.dp))
-                                Button(onClick = onRetry) {
-                                    Text(text = stringResource(R.string.refresh))
-                                }
-                            }
-                        }
-                        StationsContentState.NO_MATCH_FILTERS -> {
-                            Column(
-                                modifier = Modifier
-                                    .fillMaxSize()
-                                    .verticalScroll(rememberScrollState())
-                                    .padding(horizontal = 24.dp, vertical = 12.dp),
-                                horizontalAlignment = Alignment.CenterHorizontally,
-                                verticalArrangement = Arrangement.Center
-                            ) {
-                                Text(
-                                    text = "No stations match the selected filters",
-                                    style = MaterialTheme.typography.bodyLarge,
-                                    color = MaterialTheme.colorScheme.onSurfaceVariant
-                                )
-                                Spacer(modifier = Modifier.height(12.dp))
-                                OutlinedButton(onClick = { filters = StationFiltersState() }) {
-                                    Text("Clear filters")
-                                }
-                            }
-                        }
-                        StationsContentState.LOADING_SKELETON -> StationRowSkeletonList()
-                        StationsContentState.EMPTY_SEARCH -> {
-                            EmptyStateView(
-                                iconRes = R.drawable.ic_search_24dp,
-                                title = "Search 30,000+ stations",
-                                subtitle = "Type a station name above or pick a Tag, Country, or Language"
-                            )
-                        }
-                        StationsContentState.EMPTY -> {
-                            EmptyStateView(
-                                iconRes = R.drawable.ic_list_24dp,
-                                title = "No stations found",
-                                subtitle = "Pull down to refresh or try another category"
-                            )
-                        }
-                        StationsContentState.LIST -> {
-                            LazyColumn(
-                                state = listState,
-                                modifier = Modifier.fillMaxSize(),
-                                contentPadding = PaddingValues(horizontal = 16.dp, vertical = 8.dp),
-                                verticalArrangement = Arrangement.spacedBy(10.dp)
-                            ) {
-                                itemsIndexed(
-                                    items = displayGroups,
-                                    key = { index, group -> "${group.primary.StationUuid}_$index" }
-                                ) { index, group ->
-                                    StationRowCard(
-                                        station = group.primary,
-                                        modifier = if (isLowMemory) Modifier else Modifier.animateItem(),
-                                        onClick = { onGroupClick(group, index) },
-                                        variants = group.variants,
-                                        onSelectVariant = { variant -> onStationClick(variant, index) }
-                                    )
-                                }
-                            }
-                        }
-                    }
+                IconButton(onClick = {
+                    searchEditNonce++
+                    onSearchQueryChange("")
+                }) {
+                    Text("×", style = MaterialTheme.typography.titleMedium)
                 }
             }
         }
+    )
+}
+
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+private fun StationsContentArea(
+    contentState: StationsContentState,
+    isRefreshing: Boolean,
+    fadeEnabled: Boolean,
+    isLowMemory: Boolean,
+    listState: androidx.compose.foundation.lazy.LazyListState,
+    displayGroups: List<StationGroup>,
+    modifier: Modifier = Modifier,
+    onRefresh: () -> Unit,
+    onRetry: () -> Unit,
+    onClearFilters: () -> Unit,
+    onGroupClick: (StationGroup, Int) -> Unit,
+    onStationClick: (DataRadioStation, Int) -> Unit
+) {
+    PullToRefreshBox(
+        isRefreshing = isRefreshing,
+        onRefresh = onRefresh,
+        modifier = modifier
+    ) {
+        Crossfade(
+            targetState = contentState,
+            animationSpec = tween(durationMillis = if (fadeEnabled) 220 else 1),
+            label = "stationsContentFade"
+        ) { state ->
+            when (state) {
+                StationsContentState.ERROR -> StationsActionMessage(
+                    message = stringResource(R.string.error_list_update),
+                    buttonLabel = stringResource(R.string.refresh),
+                    isOutlined = false,
+                    onClick = onRetry
+                )
+                StationsContentState.NO_MATCH_FILTERS -> StationsActionMessage(
+                    message = "No stations match the selected filters",
+                    buttonLabel = "Clear filters",
+                    isOutlined = true,
+                    onClick = onClearFilters
+                )
+                StationsContentState.LOADING_SKELETON -> StationRowSkeletonList()
+                StationsContentState.EMPTY_SEARCH -> EmptyStateView(
+                    iconRes = R.drawable.ic_search_24dp,
+                    title = "Search 30,000+ stations",
+                    subtitle = "Type a station name above or pick a Tag, Country, or Language"
+                )
+                StationsContentState.EMPTY -> EmptyStateView(
+                    iconRes = R.drawable.ic_list_24dp,
+                    title = "No stations found",
+                    subtitle = "Pull down to refresh or try another category"
+                )
+                StationsContentState.LIST -> StationsLazyList(
+                    listState = listState,
+                    displayGroups = displayGroups,
+                    isLowMemory = isLowMemory,
+                    onGroupClick = onGroupClick,
+                    onStationClick = onStationClick
+                )
+            }
+        }
     }
+}
+
+@Composable
+private fun StationsActionMessage(
+    message: String,
+    buttonLabel: String,
+    isOutlined: Boolean,
+    onClick: () -> Unit
+) {
+    Column(
+        modifier = Modifier
+            .fillMaxSize()
+            .verticalScroll(rememberScrollState())
+            .padding(horizontal = 24.dp, vertical = 12.dp),
+        horizontalAlignment = Alignment.CenterHorizontally,
+        verticalArrangement = Arrangement.Center
+    ) {
+        Text(
+            text = message,
+            style = MaterialTheme.typography.bodyLarge,
+            color = MaterialTheme.colorScheme.onSurfaceVariant
+        )
+        Spacer(modifier = Modifier.height(12.dp))
+        if (isOutlined) {
+            OutlinedButton(onClick = onClick) { Text(buttonLabel) }
+        } else {
+            Button(onClick = onClick) { Text(buttonLabel) }
+        }
+    }
+}
+
+@Composable
+private fun StationsLazyList(
+    listState: androidx.compose.foundation.lazy.LazyListState,
+    displayGroups: List<StationGroup>,
+    isLowMemory: Boolean,
+    onGroupClick: (StationGroup, Int) -> Unit,
+    onStationClick: (DataRadioStation, Int) -> Unit
+) {
+    LazyColumn(
+        state = listState,
+        modifier = Modifier.fillMaxSize(),
+        contentPadding = PaddingValues(horizontal = 16.dp, vertical = 8.dp),
+        verticalArrangement = Arrangement.spacedBy(10.dp)
+    ) {
+        itemsIndexed(
+            items = displayGroups,
+            key = { index, group -> "${group.primary.StationUuid}_$index" }
+        ) { index, group ->
+            StationRowCard(
+                station = group.primary,
+                modifier = if (isLowMemory) Modifier else Modifier.animateItem(),
+                onClick = { onGroupClick(group, index) },
+                variants = group.variants,
+                onSelectVariant = { variant -> onStationClick(variant, index) }
+            )
+        }
+    }
+}
+
+private fun filterAndSortStations(
+    stations: List<DataRadioStation>,
+    filters: StationFiltersState
+): List<DataRadioStation> {
+    val selectedCodec = filters.selectedCodec
+    val selectedGenre = filters.selectedGenre
+    val filtered = stations.filter { station ->
+        val matchesBitrate = !filters.minBitrate128 || station.Bitrate >= 128
+        val matchesCodec = selectedCodec == null ||
+            station.Codec.contains(selectedCodec, ignoreCase = true)
+        val matchesMusic = !filters.musicOnly || !StationFilterHelpers.isTalkStation(station.TagsAll)
+        val matchesExclusively = !filters.hideExclusively ||
+            !StationFilterHelpers.isArtistOnlyStation(station.Name)
+        val matchesGenre = selectedGenre == null ||
+            station.TagsAll.split(',').any { it.trim().contains(selectedGenre, ignoreCase = true) }
+        matchesBitrate && matchesCodec && matchesMusic && matchesExclusively && matchesGenre
+    }
+    return when (filters.sortOrder) {
+        StationSortOrder.DEFAULT -> filtered
+        StationSortOrder.VOTES -> filtered.sortedByDescending { it.Votes }
+        StationSortOrder.CLICKS -> filtered.sortedByDescending { it.ClickCount }
+        StationSortOrder.BITRATE -> filtered.sortedByDescending { it.Bitrate }
+    }
+}
+
+private data class StationsContentQuery(
+    val hasError: Boolean,
+    val stationsEmpty: Boolean,
+    val filteredEmpty: Boolean,
+    val hasActiveFilters: Boolean,
+    val groupsEmpty: Boolean,
+    val isRefreshing: Boolean,
+    val searchEnabled: Boolean,
+    val hasSearched: Boolean
+)
+
+private fun resolveStationsContentState(query: StationsContentQuery): StationsContentState = when {
+    query.hasError && query.stationsEmpty -> StationsContentState.ERROR
+    query.filteredEmpty && query.hasActiveFilters -> StationsContentState.NO_MATCH_FILTERS
+    query.groupsEmpty && query.isRefreshing -> StationsContentState.LOADING_SKELETON
+    query.groupsEmpty && query.searchEnabled && !query.hasSearched -> StationsContentState.EMPTY_SEARCH
+    query.groupsEmpty -> StationsContentState.EMPTY
+    else -> StationsContentState.LIST
 }

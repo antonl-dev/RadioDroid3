@@ -2,9 +2,6 @@
 <SmellBaseline>
   <ManuallySuppressedIssues/>
   <CurrentIssues>
-    <ID>CyclomaticComplexMethod:FullPlayerScreen.kt$@OptIn(ExperimentalMaterial3Api::class, ExperimentalLayoutApi::class, ExperimentalFoundationApi::class) @Composable internal fun FullPlayerScreen( state: FullPlayerUiState, scrollState: ScrollState, requestedBottomTab: Int, onPlayPause: () -&gt; Unit, onPrev: () -&gt; Unit, onNext: () -&gt; Unit, onRewind: () -&gt; Unit, onRecord: () -&gt; Unit, onToggleFavourite: () -&gt; Unit, onOpenRecording: (DataRecording) -&gt; Unit, onTagClick: (String) -&gt; Unit = {} )</ID>
-    <ID>CyclomaticComplexMethod:StationCard.kt$@OptIn(ExperimentalFoundationApi::class) @Composable fun StationRowCard( station: DataRadioStation, onClick: () -&gt; Unit, modifier: Modifier = Modifier, isFavourite: Boolean? = null, onFavouriteToggled: (() -&gt; Unit)? = null, variants: List&lt;DataRadioStation&gt; = emptyList(), onSelectVariant: ((DataRadioStation) -&gt; Unit)? = null )</ID>
-    <ID>CyclomaticComplexMethod:StationsScreen.kt$@OptIn(ExperimentalMaterial3Api::class) @Composable internal fun StationsScreen( stations: List&lt;DataRadioStation&gt;, isRefreshing: Boolean, hasError: Boolean, highBitratePrompt: FragmentStations.HighBitratePrompt?, searchEnabled: Boolean, searchQuery: String, hasSearched: Boolean, focusSearchRequest: Int, onFocusSearchHandled: () -&gt; Unit = {}, onSearchQueryChange: (String) -&gt; Unit, onSearchSubmit: (String) -&gt; Unit, onDismissHighBitrate: () -&gt; Unit, onConfirmHighBitrate: (FragmentStations.HighBitratePrompt, Boolean) -&gt; Unit, onRefresh: () -&gt; Unit, onRetry: () -&gt; Unit, onGroupClick: (StationGroup, Int) -&gt; Unit, onStationClick: (DataRadioStation, Int) -&gt; Unit )</ID>
     <ID>FunctionNaming:ActivityMain.kt$ActivityMain$fun LoadFavourites()</ID>
     <ID>FunctionNaming:ActivityMain.kt$ActivityMain$fun LoadFavouritesSimple()</ID>
     <ID>FunctionNaming:ActivityMain.kt$ActivityMain$fun SaveFavourites()</ID>
@@ -105,8 +102,8 @@
     <ID>MagicNumber:FragmentStarred.kt$5</ID>
     <ID>MagicNumber:FragmentStations.kt$FragmentStations$500</ID>
     <ID>MagicNumber:FragmentStations.kt$FragmentStations.&lt;no name provided&gt;$500L</ID>
+    <ID>MagicNumber:FullPlayerComponents.kt$8</ID>
     <ID>MagicNumber:FullPlayerScreen.kt$1.4f</ID>
-    <ID>MagicNumber:FullPlayerScreen.kt$8</ID>
     <ID>MagicNumber:IcyDataSource.kt$IcyDataSource$0xFF</ID>
     <ID>MagicNumber:IcyDataSource.kt$IcyDataSource$16</ID>
     <ID>MagicNumber:ImageLoader.kt$ImageLoader$12</ID>

@@ -99,8 +99,6 @@ fun StationRowCard(
     val currentStationUuid by PlayerServiceUtil.currentStationUuidFlow.collectAsState()
     val isCurrent = isStationOrVariantCurrent(currentStationUuid, station, variants)
 
-    var menuExpanded by remember { mutableStateOf(false) }
-    var variantsExpanded by remember { mutableStateOf(false) }
     var infoExpanded by remember(station.StationUuid) { mutableStateOf(false) }
     var showCustomIconDialog by remember(station.StationUuid) { mutableStateOf(false) }
     val haptic = LocalHapticFeedback.current
@@ -144,204 +142,37 @@ fun StationRowCard(
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.spacedBy(12.dp)
             ) {
-                if (shouldLoadIcons) {
-                    val iconShape = if (useCircularIcons) CircleShape else RoundedCornerShape(10.dp)
-                    StationArtworkBox(
-                        url = if (station.hasIcon()) station.IconUrl else null,
-                        modifier = Modifier
-                            .size(42.dp)
-                            .clip(iconShape),
-                        useThumbnail = true,
-                        enableReset = true
-                    )
-                }
-
-                Column(modifier = Modifier.weight(1f)) {
-                    Text(
-                        text = station.Name,
-                        style = MaterialTheme.typography.titleMedium,
-                        fontWeight = if (isCurrent) FontWeight.Bold else FontWeight.Medium,
-                        color = if (station.Working) {
-                            MaterialTheme.colorScheme.onSurface
-                        } else {
-                            MaterialTheme.colorScheme.error
-                        },
-                        maxLines = if (infoExpanded) Int.MAX_VALUE else 2,
-                        overflow = TextOverflow.Ellipsis
-                    )
-                    val details = remember(station.StationUuid, station.Country, station.Bitrate, station.Codec) {
-                        station.getShortDetails(context)
-                    }
-                    if (details.isNotEmpty()) {
-                        Spacer(modifier = Modifier.height(2.dp))
-                        Text(
-                            text = details,
-                            style = MaterialTheme.typography.bodySmall,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant,
-                            maxLines = if (infoExpanded) 2 else 1,
-                            overflow = TextOverflow.Ellipsis
-                        )
-                    }
-                }
+                StationRowHeaderContent(
+                    station = station,
+                    isCurrent = isCurrent,
+                    infoExpanded = infoExpanded,
+                    shouldLoadIcons = shouldLoadIcons,
+                    useCircularIcons = useCircularIcons,
+                    modifier = Modifier.weight(1f)
+                )
 
             if (variants.size > 1 && onSelectVariant != null) {
-                Box {
-                    Surface(
-                        onClick = { variantsExpanded = true },
-                        shape = RoundedCornerShape(10.dp),
-                        color = MaterialTheme.colorScheme.secondaryContainer
-                    ) {
-                        Text(
-                            text = "${variants.size}×",
-                            style = MaterialTheme.typography.labelMedium,
-                            color = MaterialTheme.colorScheme.onSecondaryContainer,
-                            modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp)
-                        )
-                    }
-                    DropdownMenu(
-                        expanded = variantsExpanded,
-                        onDismissRequest = { variantsExpanded = false }
-                    ) {
-                        variants.forEach { variant ->
-                            val label = buildString {
-                                if (variant.Bitrate > 0) append("${variant.Bitrate} kbps") else append("Auto")
-                                if (variant.Codec.isNotBlank() && !variant.Codec.equals("UNKNOWN", ignoreCase = true)) {
-                                    append(" • ${variant.Codec}")
-                                }
-                            }
-                            DropdownMenuItem(
-                                text = { Text(label) },
-                                onClick = {
-                                    variantsExpanded = false
-                                    onSelectVariant(variant)
-                                }
-                            )
-                        }
-                    }
-                }
+                StationVariantsMenu(variants = variants, onSelectVariant = onSelectVariant)
             }
 
-            Box {
-                IconButton(onClick = { menuExpanded = true }) {
-                    Icon(
-                        painter = painterResource(R.drawable.ic_more_vert_black_24dp),
-                        contentDescription = stringResource(R.string.image_button_more),
-                        tint = MaterialTheme.colorScheme.onSurfaceVariant
-                    )
-                }
-
-                DropdownMenu(
-                    expanded = menuExpanded,
-                    onDismissRequest = { menuExpanded = false }
-                ) {
-                    DropdownMenuItem(
-                        text = { Text(stringResource(R.string.context_menu_play_in_radiodroid)) },
-                        onClick = {
-                            menuExpanded = false
-                            StationActions.playInRadioDroid(context, station)
-                        }
-                    )
-                    DropdownMenuItem(
-                        text = { Text(stringResource(R.string.context_menu_play_in_external_player)) },
-                        onClick = {
-                            menuExpanded = false
-                            @Suppress("DEPRECATION")
-                            PlayStationTask.playExternal(station, context).execute()
-                        }
-                    )
-                    DropdownMenuItem(
-                        text = {
-                            Text(
-                                stringResource(
-                                    if (starred) R.string.detail_unstar else R.string.detail_star
-                                )
-                            )
-                        },
-                        onClick = {
-                            menuExpanded = false
-                            if (starred) {
-                                StationActions.removeFromFavourites(context, null, station)
-                            } else {
-                                StationActions.markAsFavourite(context, station)
-                            }
-                            onFavouriteToggled?.invoke()
-                        }
-                    )
-                    if (starred && favouriteManager != null) {
-                        DropdownMenuItem(
-                            text = { Text(stringResource(R.string.context_menu_change_icon)) },
-                            onClick = {
-                                menuExpanded = false
-                                showCustomIconDialog = true
-                            }
-                        )
-                    }
-                    if (activity != null) {
-                        DropdownMenuItem(
-                            text = { Text(stringResource(R.string.context_menu_add_alarm)) },
-                            onClick = {
-                                menuExpanded = false
-                                StationActions.setAsAlarm(activity, station)
-                            }
-                        )
-                        DropdownMenuItem(
-                            text = { Text(stringResource(R.string.context_menu_visit_homepage)) },
-                            onClick = {
-                                menuExpanded = false
-                                StationActions.showWebLinks(activity, station)
-                            }
-                        )
-                    }
-                    DropdownMenuItem(
-                        text = {
-                            Text(
-                                stringResource(
-                                    if (infoExpanded) R.string.station_info_hide else R.string.station_info_show
-                                )
-                            )
-                        },
-                        onClick = {
-                            menuExpanded = false
-                            infoExpanded = !infoExpanded
-                        }
-                    )
-                    DropdownMenuItem(
-                        text = { Text(stringResource(R.string.context_menu_share)) },
-                        onClick = {
-                            menuExpanded = false
-                            StationActions.share(context, station)
-                        }
-                    )
-                }
-            }
+            StationOverflowMenu(
+                station = station,
+                activity = activity,
+                starred = starred,
+                infoExpanded = infoExpanded,
+                canChangeIcon = starred && favouriteManager != null,
+                onFavouriteToggled = onFavouriteToggled,
+                onToggleInfo = { infoExpanded = !infoExpanded },
+                onOpenCustomIcon = { showCustomIconDialog = true }
+            )
         }
 
-            val openWebsiteAction: (() -> Unit)? = remember(activity, station.StationUuid, station.HomePageUrl) {
-                if (activity != null && station.HomePageUrl.isNotBlank()) {
-                    { StationActions.showWebLinks(activity, station) }
-                } else {
-                    null
-                }
-            }
-            if (animationsEnabled) {
-                AnimatedVisibility(
-                    visible = infoExpanded,
-                    enter = fadeIn(animationSpec = tween(durationMillis = 180, easing = FastOutSlowInEasing)) +
-                        expandVertically(animationSpec = tween(durationMillis = 180, easing = FastOutSlowInEasing)),
-                    exit = fadeOut(animationSpec = tween(durationMillis = 140, easing = FastOutSlowInEasing)) +
-                        shrinkVertically(animationSpec = tween(durationMillis = 140, easing = FastOutSlowInEasing))
-                ) {
-                    StationExpandedDetails(
-                        station = station,
-                        onOpenWebsite = openWebsiteAction
-                    )
-                }
-            } else if (infoExpanded) {
-                StationExpandedDetails(
-                    station = station,
-                    onOpenWebsite = openWebsiteAction
-                )
-            }
+            StationExpandableDetails(
+                station = station,
+                infoExpanded = infoExpanded,
+                animationsEnabled = animationsEnabled,
+                activity = activity
+            )
         }
     }
 
@@ -355,6 +186,212 @@ fun StationRowCard(
                 showCustomIconDialog = false
             }
         )
+    }
+}
+
+@Composable
+private fun StationRowHeaderContent(
+    station: DataRadioStation,
+    isCurrent: Boolean,
+    infoExpanded: Boolean,
+    shouldLoadIcons: Boolean,
+    useCircularIcons: Boolean,
+    modifier: Modifier = Modifier
+) {
+    val context = LocalContext.current
+    if (shouldLoadIcons) {
+        val iconShape = if (useCircularIcons) CircleShape else RoundedCornerShape(10.dp)
+        StationArtworkBox(
+            url = if (station.hasIcon()) station.IconUrl else null,
+            modifier = Modifier
+                .size(42.dp)
+                .clip(iconShape),
+            useThumbnail = true,
+            enableReset = true
+        )
+    }
+
+    Column(modifier = modifier) {
+        Text(
+            text = station.Name,
+            style = MaterialTheme.typography.titleMedium,
+            fontWeight = if (isCurrent) FontWeight.Bold else FontWeight.Medium,
+            color = if (station.Working) {
+                MaterialTheme.colorScheme.onSurface
+            } else {
+                MaterialTheme.colorScheme.error
+            },
+            maxLines = if (infoExpanded) Int.MAX_VALUE else 2,
+            overflow = TextOverflow.Ellipsis
+        )
+        val details = remember(station.StationUuid, station.Country, station.Bitrate, station.Codec) {
+            station.getShortDetails(context)
+        }
+        if (details.isNotEmpty()) {
+            Spacer(modifier = Modifier.height(2.dp))
+            Text(
+                text = details,
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                maxLines = if (infoExpanded) 2 else 1,
+                overflow = TextOverflow.Ellipsis
+            )
+        }
+    }
+}
+
+@Composable
+private fun StationVariantsMenu(
+    variants: List<DataRadioStation>,
+    onSelectVariant: (DataRadioStation) -> Unit
+) {
+    var variantsExpanded by remember { mutableStateOf(false) }
+    Box {
+        Surface(
+            onClick = { variantsExpanded = true },
+            shape = RoundedCornerShape(10.dp),
+            color = MaterialTheme.colorScheme.secondaryContainer
+        ) {
+            Text(
+                text = "${variants.size}×",
+                style = MaterialTheme.typography.labelMedium,
+                color = MaterialTheme.colorScheme.onSecondaryContainer,
+                modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp)
+            )
+        }
+        DropdownMenu(
+            expanded = variantsExpanded,
+            onDismissRequest = { variantsExpanded = false }
+        ) {
+            variants.forEach { variant ->
+                val label = buildString {
+                    if (variant.Bitrate > 0) append("${variant.Bitrate} kbps") else append("Auto")
+                    if (variant.Codec.isNotBlank() && !variant.Codec.equals("UNKNOWN", ignoreCase = true)) {
+                        append(" • ${variant.Codec}")
+                    }
+                }
+                DropdownMenuItem(
+                    text = { Text(label) },
+                    onClick = {
+                        variantsExpanded = false
+                        onSelectVariant(variant)
+                    }
+                )
+            }
+        }
+    }
+}
+
+@Composable
+private fun StationOverflowMenu(
+    station: DataRadioStation,
+    activity: FragmentActivity?,
+    starred: Boolean,
+    infoExpanded: Boolean,
+    canChangeIcon: Boolean,
+    onFavouriteToggled: (() -> Unit)?,
+    onToggleInfo: () -> Unit,
+    onOpenCustomIcon: () -> Unit
+) {
+    val context = LocalContext.current
+    var menuExpanded by remember { mutableStateOf(false) }
+    Box {
+        IconButton(onClick = { menuExpanded = true }) {
+            Icon(
+                painter = painterResource(R.drawable.ic_more_vert_black_24dp),
+                contentDescription = stringResource(R.string.image_button_more),
+                tint = MaterialTheme.colorScheme.onSurfaceVariant
+            )
+        }
+
+        DropdownMenu(
+            expanded = menuExpanded,
+            onDismissRequest = { menuExpanded = false }
+        ) {
+            val dismissAnd: (() -> Unit) -> () -> Unit = { action ->
+                {
+                    menuExpanded = false
+                    action()
+                }
+            }
+            DropdownMenuItem(
+                text = { Text(stringResource(R.string.context_menu_play_in_radiodroid)) },
+                onClick = dismissAnd { StationActions.playInRadioDroid(context, station) }
+            )
+            DropdownMenuItem(
+                text = { Text(stringResource(R.string.context_menu_play_in_external_player)) },
+                onClick = dismissAnd {
+                    @Suppress("DEPRECATION")
+                    PlayStationTask.playExternal(station, context).execute()
+                }
+            )
+            DropdownMenuItem(
+                text = { Text(stringResource(if (starred) R.string.detail_unstar else R.string.detail_star)) },
+                onClick = dismissAnd {
+                    if (starred) {
+                        StationActions.removeFromFavourites(context, null, station)
+                    } else {
+                        StationActions.markAsFavourite(context, station)
+                    }
+                    onFavouriteToggled?.invoke()
+                }
+            )
+            if (canChangeIcon) {
+                DropdownMenuItem(
+                    text = { Text(stringResource(R.string.context_menu_change_icon)) },
+                    onClick = dismissAnd(onOpenCustomIcon)
+                )
+            }
+            if (activity != null) {
+                DropdownMenuItem(
+                    text = { Text(stringResource(R.string.context_menu_add_alarm)) },
+                    onClick = dismissAnd { StationActions.setAsAlarm(activity, station) }
+                )
+                DropdownMenuItem(
+                    text = { Text(stringResource(R.string.context_menu_visit_homepage)) },
+                    onClick = dismissAnd { StationActions.showWebLinks(activity, station) }
+                )
+            }
+            DropdownMenuItem(
+                text = {
+                    Text(stringResource(if (infoExpanded) R.string.station_info_hide else R.string.station_info_show))
+                },
+                onClick = dismissAnd(onToggleInfo)
+            )
+            DropdownMenuItem(
+                text = { Text(stringResource(R.string.context_menu_share)) },
+                onClick = dismissAnd { StationActions.share(context, station) }
+            )
+        }
+    }
+}
+
+@Composable
+private fun StationExpandableDetails(
+    station: DataRadioStation,
+    infoExpanded: Boolean,
+    animationsEnabled: Boolean,
+    activity: FragmentActivity?
+) {
+    val openWebsiteAction: (() -> Unit)? = remember(activity, station.StationUuid, station.HomePageUrl) {
+        if (activity != null && station.HomePageUrl.isNotBlank()) {
+            { StationActions.showWebLinks(activity, station) }
+        } else {
+            null
+        }
+    }
+    if (animationsEnabled) {
+        AnimatedVisibility(
+            visible = infoExpanded,
+            enter = fadeIn(animationSpec = tween(durationMillis = 180, easing = FastOutSlowInEasing)) +
+                expandVertically(animationSpec = tween(durationMillis = 180, easing = FastOutSlowInEasing)),
+            exit = fadeOut(animationSpec = tween(durationMillis = 140, easing = FastOutSlowInEasing)) +
+                shrinkVertically(animationSpec = tween(durationMillis = 140, easing = FastOutSlowInEasing))
+        ) {
+            StationExpandedDetails(station = station, onOpenWebsite = openWebsiteAction)
+        }
+    } else if (infoExpanded) {
+        StationExpandedDetails(station = station, onOpenWebsite = openWebsiteAction)
     }
 }
 
