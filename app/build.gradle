@@ -282,7 +282,7 @@ dependencies {
     testRuntimeOnly 'org.junit.jupiter:junit-jupiter-engine:5.13.3'
     testRuntimeOnly 'org.junit.vintage:junit-vintage-engine:5.13.3'
     // Required on the test runtime classpath by Gradle 9's useJUnitPlatform().
-    testRuntimeOnly 'org.junit.platform:junit-platform-launcher:1.13.3'
+    testRuntimeOnly 'org.junit.platform:junit-platform-launcher:6.1.3'
 
     // Espresso 3.6 calls org.hamcrest.core.AllOf.allOf(Matcher, Matcher), which only
     // exists in Hamcrest 2.x. androidx.test artifacts drag in the legacy
