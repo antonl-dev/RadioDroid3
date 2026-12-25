@@ -308,7 +308,7 @@ class ExoPlayerWrapper :
         val ctx = context ?: return
         handler.post {
             val sharedPref = PreferenceManager.getDefaultSharedPreferences(ctx)
-            val resumeWithin = sharedPref.getInt("settings_resume_within", 60)
+            val resumeWithin = sharedPref.getInt("settings_resume_within", DEFAULT_RESUME_WITHIN_S)
             if (resumeWithin > 0) {
                 Log.d(TAG, "Trying to resume playback within ${resumeWithin}s.")
                 cancelStopTask()
@@ -319,7 +319,7 @@ class ExoPlayerWrapper :
                     fullStopTask = null
                 }
                 fullStopTask = stopRunnable
-                handler.postDelayed(stopRunnable, resumeWithin * 1000L)
+                handler.postDelayed(stopRunnable, resumeWithin * MS_PER_SECOND)
 
                 stateListener?.onPlayerWarning(R.string.warning_no_network_trying_resume)
             } else {
@@ -389,11 +389,10 @@ class ExoPlayerWrapper :
     }
 
     internal inner class CustomLoadErrorHandlingPolicy(ctx: Context) : DefaultLoadErrorHandlingPolicy() {
-        private val minRetryDelayMs = 10
         private val sharedPrefs: SharedPreferences = PreferenceManager.getDefaultSharedPreferences(ctx)
 
         private fun getSanitizedRetryDelaySettingsMs(): Int =
-            max(sharedPrefs.getInt("settings_retry_delay", 100), minRetryDelayMs)
+            max(sharedPrefs.getInt("settings_retry_delay", DEFAULT_RETRY_DELAY_MS), MIN_RETRY_DELAY_MS)
 
         override fun getRetryDelayMsFor(loadErrorInfo: LoadErrorHandlingPolicy.LoadErrorInfo): Long {
             var retryDelay = getSanitizedRetryDelaySettingsMs()
@@ -406,10 +405,10 @@ class ExoPlayerWrapper :
 
             context?.let { ctx ->
                 if (!Utils.hasAnyConnection(ctx)) {
-                    val resumeWithinS = sharedPrefs.getInt("settings_resume_within", 60)
+                    val resumeWithinS = sharedPrefs.getInt("settings_resume_within", DEFAULT_RESUME_WITHIN_S)
                     if (resumeWithinS > 0) {
                         resumeWhenNetworkConnected()
-                        retryDelay += 1000 * resumeWithinS
+                        retryDelay += MS_PER_SECOND_INT * resumeWithinS
                     }
                 }
             }
@@ -425,7 +424,8 @@ class ExoPlayerWrapper :
         }
 
         override fun getMinimumLoadableRetryCount(dataType: Int): Int =
-            sharedPrefs.getInt("settings_retry_timeout", 10) * 1000 / getSanitizedRetryDelaySettingsMs() + 1
+            sharedPrefs.getInt("settings_retry_timeout", DEFAULT_RETRY_TIMEOUT_S) *
+                MS_PER_SECOND_INT / getSanitizedRetryDelaySettingsMs() + 1
     }
 
     private inner class AnalyticEventListener : AnalyticsListener {
@@ -467,7 +467,15 @@ class ExoPlayerWrapper :
 
     companion object {
         private const val TAG = "ExoPlayerWrapper"
+        private const val DEFAULT_RESUME_WITHIN_S = 60
+        private const val DEFAULT_RETRY_DELAY_MS = 100
+        private const val MIN_RETRY_DELAY_MS = 10
+        private const val DEFAULT_RETRY_TIMEOUT_S = 10
+        private const val MS_PER_SECOND = 1000L
+        private const val MS_PER_SECOND_INT = 1000
+        private const val ESTIMATED_STREAM_BYTES_PER_SEC = 24 * 1024
         private const val REWIND_BACK_BUFFER_MS = 20_000
-        private const val REWIND_RING_BUFFER_BYTES = (REWIND_BACK_BUFFER_MS / 1000) * 24 * 1024
+        private const val REWIND_RING_BUFFER_BYTES =
+            (REWIND_BACK_BUFFER_MS / MS_PER_SECOND_INT) * ESTIMATED_STREAM_BYTES_PER_SEC
     }
 }

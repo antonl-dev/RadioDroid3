@@ -122,7 +122,7 @@ class RingBufferDataSource(
 
     private fun startReaderThread() {
         val thread = Thread({
-            val tmp = ByteArray(16 * 1024)
+            val tmp = ByteArray(READ_CHUNK_BYTES)
             try {
                 var reading = true
                 while (!closed && reading) {
@@ -207,7 +207,7 @@ class RingBufferDataSource(
                 Log.w(TAG, "rewindBy: no byte-rate yet, cannot rewind")
                 return 0
             }
-            val rewindBytes = bytesPerSecond * ms / 1000
+            val rewindBytes = bytesPerSecond * ms / MS_PER_SECOND
             var target = max(oldestRetainedBytePos, readBytePos - rewindBytes)
 
             if (metaint > 0) {
@@ -223,7 +223,7 @@ class RingBufferDataSource(
             val movedBytes = readBytePos - target
             pendingReadPos = target
             rewound = true
-            val movedMs = movedBytes * 1000 / bytesPerSecond
+            val movedMs = movedBytes * MS_PER_SECOND / bytesPerSecond
             Log.d(TAG, "rewindBy: requested ${ms}ms, moved ${movedMs}ms")
             return movedMs
         }
@@ -249,7 +249,7 @@ class RingBufferDataSource(
             pendingReadPos = target
             Log.d(TAG, "seekToLive: repositioning to live edge $target")
             val discardMs = if (bytesPerSecond > 0) {
-                (liveBytePos - target) * 1000 / bytesPerSecond
+                (liveBytePos - target) * MS_PER_SECOND / bytesPerSecond
             } else {
                 1
             }
@@ -265,7 +265,7 @@ class RingBufferDataSource(
 
     private fun measuredBytesPerSecond(): Long {
         val elapsedMs = if (firstByteWallClockMs == 0L) 0L else System.currentTimeMillis() - firstByteWallClockMs
-        return if (elapsedMs >= 1000) liveBytePos * 1000 / elapsedMs else 0L
+        return if (elapsedMs >= MS_PER_SECOND) liveBytePos * MS_PER_SECOND / elapsedMs else 0L
     }
 
     private fun trackFrameBoundaries(buffer: ByteArray, offset: Int, length: Int, startPos: Long) {
@@ -281,14 +281,14 @@ class RingBufferDataSource(
                     }
                 }
                 1 -> {
-                    val lenByte = buffer[offset + i].toInt() and 0xFF
+                    val lenByte = buffer[offset + i].toInt() and BYTE_MASK
                     if (lenByte == 0) {
                         recordSegmentStart(pos + 1)
                         metaParseState = 0
                         metaBytesRemaining = metaint
                     } else {
                         metaParseState = 2
-                        metaBytesRemaining = lenByte * 16
+                        metaBytesRemaining = lenByte * ICY_META_BLOCK_BYTES
                     }
                 }
                 2 -> {
@@ -354,7 +354,7 @@ class RingBufferDataSource(
                 return 0
             }
             val rewindableBytes = readBytePos - oldestRetainedBytePos
-            return rewindableBytes * 1000 / bytesPerSecond
+            return rewindableBytes * MS_PER_SECOND / bytesPerSecond
         }
 
     override fun getUri(): Uri? = delegate.uri
@@ -384,5 +384,9 @@ class RingBufferDataSource(
 
     companion object {
         private const val TAG = "RingBufferDataSource"
+        private const val READ_CHUNK_BYTES = 16 * 1024
+        private const val MS_PER_SECOND = 1000L
+        private const val BYTE_MASK = 0xFF
+        private const val ICY_META_BLOCK_BYTES = 16
     }
 }

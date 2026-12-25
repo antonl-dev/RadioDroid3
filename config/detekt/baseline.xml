@@ -60,12 +60,6 @@
     <ID>MagicNumber:DataRadioStation.kt$DataRadioStation$128</ID>
     <ID>MagicNumber:DataRadioStation.kt$DataRadioStation.RadioIconTarget$25</ID>
     <ID>MagicNumber:EqualizerManager.kt$EqualizerManager$1000</ID>
-    <ID>MagicNumber:ExoPlayerWrapper.kt$ExoPlayerWrapper$1000L</ID>
-    <ID>MagicNumber:ExoPlayerWrapper.kt$ExoPlayerWrapper$60</ID>
-    <ID>MagicNumber:ExoPlayerWrapper.kt$ExoPlayerWrapper.CustomLoadErrorHandlingPolicy$10</ID>
-    <ID>MagicNumber:ExoPlayerWrapper.kt$ExoPlayerWrapper.CustomLoadErrorHandlingPolicy$100</ID>
-    <ID>MagicNumber:ExoPlayerWrapper.kt$ExoPlayerWrapper.CustomLoadErrorHandlingPolicy$1000</ID>
-    <ID>MagicNumber:ExoPlayerWrapper.kt$ExoPlayerWrapper.CustomLoadErrorHandlingPolicy$60</ID>
     <ID>MagicNumber:FavouriteManager.kt$FavouriteManager$25</ID>
     <ID>MagicNumber:FragmentAbout.kt$15f</ID>
     <ID>MagicNumber:FragmentAlarm.kt$60L</ID>
@@ -91,11 +85,8 @@
     <ID>MagicNumber:FullPlayerScreen.kt$1.4f</ID>
     <ID>MagicNumber:IcyDataSource.kt$IcyDataSource$0xFF</ID>
     <ID>MagicNumber:IcyDataSource.kt$IcyDataSource$16</ID>
-    <ID>MagicNumber:ImageLoader.kt$ImageLoader$12</ID>
-    <ID>MagicNumber:ImageLoader.kt$ImageLoader$128</ID>
     <ID>MagicNumber:ImageLoader.kt$ImageLoader$180</ID>
     <ID>MagicNumber:ImageLoader.kt$ImageLoader$42f</ID>
-    <ID>MagicNumber:ImageLoader.kt$ImageLoader$70f</ID>
     <ID>MagicNumber:ImageLoader.kt$ImageLoader$96</ID>
     <ID>MagicNumber:LfmMetadataSearcher.kt$LfmMetadataSearcher.MetadataCallback$3</ID>
     <ID>MagicNumber:MPDAsyncTask.kt$MPDAsyncTask$1024</ID>
@@ -125,10 +116,6 @@
     <ID>MagicNumber:RecordingsManager.kt$RecordingsManager$1000</ID>
     <ID>MagicNumber:RecordingsManager.kt$RecordingsManager$1200</ID>
     <ID>MagicNumber:RecyclerAwareNestedScrollView.kt$RecyclerAwareNestedScrollView$3</ID>
-    <ID>MagicNumber:RingBufferDataSource.kt$RingBufferDataSource$0xFF</ID>
-    <ID>MagicNumber:RingBufferDataSource.kt$RingBufferDataSource$1000</ID>
-    <ID>MagicNumber:RingBufferDataSource.kt$RingBufferDataSource$1024</ID>
-    <ID>MagicNumber:RingBufferDataSource.kt$RingBufferDataSource$16</ID>
     <ID>MagicNumber:SearchQueryParser.kt$SearchQueryParser$3</ID>
     <ID>MagicNumber:SleepTimerMath.kt$SleepTimerMath$1000L</ID>
     <ID>MagicNumber:SleepTimerMath.kt$SleepTimerMath$999L</ID>

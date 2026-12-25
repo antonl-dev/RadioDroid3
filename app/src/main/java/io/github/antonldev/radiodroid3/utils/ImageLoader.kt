@@ -37,7 +37,15 @@ object ImageLoader {
         data object Failed : ComposeArtworkState()
     }
 
-    private val composeArtworkCache = LruCache<String, ComposeArtworkState>(128)
+    private const val ARTWORK_CACHE_MAX_ENTRIES = 128
+    private const val MIN_THUMBNAIL_FULL_BLEED_PX = 96
+    private const val MIN_FULL_BLEED_PX = 128
+    private const val THUMBNAIL_DP = 42f
+    private const val MAX_THUMBNAIL_PX = 180
+    private const val ROUNDED_CORNER_RADIUS_PX = 12
+    private const val OFFLINE_ICON_DP = 70f
+
+    private val composeArtworkCache = LruCache<String, ComposeArtworkState>(ARTWORK_CACHE_MAX_ENTRIES)
 
     fun getCachedComposeArtwork(cacheKey: String): ComposeArtworkState? =
         composeArtworkCache.get(cacheKey)
@@ -55,10 +63,12 @@ object ImageLoader {
         onResult: (ComposeArtworkState) -> Unit
     ): CustomTarget<Bitmap> {
         val appCtx = context.applicationContext
-        val minFullBleedPx = if (request.useThumbnail) 96 else 128
+        val minFullBleedPx = if (request.useThumbnail) MIN_THUMBNAIL_FULL_BLEED_PX else MIN_FULL_BLEED_PX
         var options = RequestOptions().downsample(DownsampleStrategy.CENTER_INSIDE)
         if (request.useThumbnail) {
-            val targetPx = (42f * appCtx.resources.displayMetrics.density).roundToInt().coerceIn(96, 180)
+            val targetPx = (THUMBNAIL_DP * appCtx.resources.displayMetrics.density)
+                .roundToInt()
+                .coerceIn(MIN_THUMBNAIL_FULL_BLEED_PX, MAX_THUMBNAIL_PX)
             options = options.override(targetPx, targetPx)
         }
         if (request.forceFresh) {
@@ -236,7 +246,7 @@ object ImageLoader {
         options = if (Utils.useCircularIcons(context)) {
             options.transform(CircleCrop())
         } else {
-            options.transform(RoundedCorners(12))
+            options.transform(RoundedCorners(ROUNDED_CORNER_RADIUS_PX))
         }
 
         Glide.with(context)
@@ -263,7 +273,7 @@ object ImageLoader {
         options = if (useCircular) {
             options.transform(CenterCrop(), CircleCrop())
         } else {
-            options.transform(CenterCrop(), RoundedCorners(12))
+            options.transform(CenterCrop(), RoundedCorners(ROUNDED_CORNER_RADIUS_PX))
         }
 
         Glide.with(context)
@@ -317,7 +327,7 @@ object ImageLoader {
     ) {
         val px = TypedValue.applyDimension(
             TypedValue.COMPLEX_UNIT_DIP,
-            70f,
+            OFFLINE_ICON_DP,
             context.resources.displayMetrics
         ).toInt()
 
