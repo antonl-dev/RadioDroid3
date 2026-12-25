@@ -21,13 +21,11 @@ import android.graphics.drawable.Drawable
 import android.media.AudioManager
 import android.media.ToneGenerator
 import android.media.audiofx.AudioEffect
-import android.net.wifi.WifiManager
 import android.os.Build
 import android.os.Handler
 import android.os.IBinder
 import android.os.Looper
 import android.os.Parcelable
-import android.os.PowerManager
 import android.os.RemoteException
 import android.os.SystemClock
 import android.support.v4.media.MediaMetadataCompat
@@ -84,9 +82,7 @@ class PlayerService : JobIntentService(), RadioPlayer.PlayerListener {
 
     private lateinit var audioFocus: AudioFocus
     private var mediaSession: MediaSessionCompat? = null
-    private lateinit var powerManager: PowerManager
-    private var wakeLock: PowerManager.WakeLock? = null
-    private var wifiLock: WifiManager.WifiLock? = null
+    private lateinit var playbackLocks: PlaybackLocks
 
     private val becomingNoisyReceiver = BecomingNoisyReceiver()
     private val headsetConnectionReceiver = HeadsetConnectionReceiver()
@@ -361,7 +357,7 @@ class PlayerService : JobIntentService(), RadioPlayer.PlayerListener {
         handler = Handler(mainLooper)
         itsContext = this
         sleepTimer = createSleepTimer()
-        powerManager = itsContext.getSystemService(Context.POWER_SERVICE) as PowerManager
+        playbackLocks = PlaybackLocks.of(this)
         audioFocus = AudioFocus(itsContext.getSystemService(Context.AUDIO_SERVICE) as AudioManager, afChangeListener)
         radioIcon = ResourcesCompat.getDrawable(resources, R.drawable.ic_launcher, null) as? BitmapDrawable
 
@@ -606,7 +602,7 @@ class PlayerService : JobIntentService(), RadioPlayer.PlayerListener {
             enableMediaSession()
             liveInfo = StreamLiveInfo(null)
             streamInfo = null
-            acquireWakeLockAndWifiLock()
+            playbackLocks.acquire()
             radioPlayer?.play(station, isAlarm)
         }
     }
@@ -625,7 +621,7 @@ class PlayerService : JobIntentService(), RadioPlayer.PlayerListener {
             lastMeteredConnectionWarningTime = System.currentTimeMillis()
         }
 
-        releaseWakeLockAndWifiLock()
+        playbackLocks.release()
 
         if (pauseReason != PauseReason.FOCUS_LOSS_TRANSIENT) {
             releaseAudioFocus()
@@ -700,7 +696,7 @@ class PlayerService : JobIntentService(), RadioPlayer.PlayerListener {
         releaseAudioFocus()
         disableMediaSession()
         radioPlayer?.stop()
-        releaseWakeLockAndWifiLock()
+        playbackLocks.release()
         clearTimer()
 
         ServiceCompat.stopForeground(this, ServiceCompat.STOP_FOREGROUND_REMOVE)
@@ -770,51 +766,6 @@ class PlayerService : JobIntentService(), RadioPlayer.PlayerListener {
     private fun releaseAudioFocus() {
         if (BuildConfig.DEBUG) Log.d(TAG, "releasing audio focus.")
         audioFocus.abandon()
-    }
-
-    internal fun acquireWakeLockAndWifiLock() {
-        if (BuildConfig.DEBUG) Log.d(TAG, "acquiring wake lock and wifi lock.")
-
-        val wl = wakeLock ?: powerManager.newWakeLock(
-            PowerManager.PARTIAL_WAKE_LOCK,
-            "PlayerService:"
-        ).also { wakeLock = it }
-
-        if (!wl.isHeld) {
-            wl.acquire()
-        } else {
-            if (BuildConfig.DEBUG) Log.d(TAG, "wake lock is already acquired.")
-        }
-
-        val wm = itsContext.applicationContext.getSystemService(Context.WIFI_SERVICE) as? WifiManager
-        if (wm != null) {
-            val wfl = wifiLock ?: wm.createWifiLock(
-                WifiManager.WIFI_MODE_FULL_HIGH_PERF,
-                "PlayerService"
-            ).also { wifiLock = it }
-
-            if (!wfl.isHeld) {
-                wfl.acquire()
-            } else {
-                if (BuildConfig.DEBUG) Log.d(TAG, "wifi lock is already acquired.")
-            }
-        } else {
-            Log.e(TAG, "could not acquire wifi lock, WifiManager does not exist!")
-        }
-    }
-
-    private fun releaseWakeLockAndWifiLock() {
-        if (BuildConfig.DEBUG) Log.d(TAG, "releasing wake lock and wifi lock.")
-
-        wakeLock?.let {
-            if (it.isHeld) it.release()
-            wakeLock = null
-        }
-
-        wifiLock?.let {
-            if (it.isHeld) it.release()
-            wifiLock = null
-        }
     }
 
     private fun sendMessage(theTitle: String?, initialMessage: String?, theTicker: String?) {
