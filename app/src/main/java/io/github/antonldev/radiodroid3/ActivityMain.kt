@@ -518,7 +518,11 @@ class ActivityMain : AppCompatActivity(),
         // Inflate the menu; this adds items to the action bar if it is present.
         menuInflater.inflate(R.menu.menu_main, menu)
 
-        showMenuItems(menu, MainMenu.itemsFor(MainSection.of(selectedMenuItem), menuInputs()))
+        MainMenu.applyTo(
+            menu = menu,
+            toolbar = findViewById(R.id.my_awesome_toolbar),
+            items = MainMenu.itemsFor(MainSection.of(selectedMenuItem), menuInputs())
+        )
 
         val castHandler = (application as RadioDroidApp).castHandler
         if (!castHandler.isReal) {
@@ -539,33 +543,6 @@ class ActivityMain : AppCompatActivity(),
             historyEmpty = radioDroidApp?.historyManager?.isEmpty() != false,
             hasMpdServers = radioDroidApp?.mpdClient?.mpdServersRepository?.isEmpty == false
         )
-    }
-
-    private fun showMenuItems(menu: Menu, items: MainMenuItems) {
-        menu.findItem(R.id.action_set_sleep_timer)?.isVisible = items.sleepTimer
-        menu.findItem(R.id.action_add_custom_station)?.isVisible = items.addCustomStation
-        menu.findItem(R.id.action_load)?.isVisible = items.load
-        menu.findItem(R.id.action_list_view)?.isVisible = items.listView
-        menu.findItem(R.id.action_icons_view)?.isVisible = items.iconsView
-        menu.findItem(R.id.action_add_alarm)?.isVisible = items.addAlarm
-        menu.findItem(R.id.action_mpd)?.isVisible = items.mpd
-        menu.findItem(R.id.action_save)?.let { save ->
-            save.isVisible = items.saveTitle != null
-            items.saveTitle?.let(save::setTitle)
-        }
-        menu.findItem(R.id.action_delete)?.let { delete ->
-            delete.isVisible = items.deleteTitle != null
-            items.deleteTitle?.let(delete::setTitle)
-        }
-        menu.findItem(R.id.action_search)?.let { search ->
-            search.isVisible = items.search
-            if (items.search) {
-                search.actionView?.isActivated = true
-                search.actionView?.isFocusable = true
-                (search.actionView as? SearchView)?.setIconifiedByDefault(false)
-            }
-        }
-        items.title?.let { findViewById<Toolbar>(R.id.my_awesome_toolbar).setTitle(it) }
     }
 
     fun showSoftKeyboard(view: View) {
