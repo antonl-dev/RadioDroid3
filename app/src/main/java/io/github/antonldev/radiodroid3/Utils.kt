@@ -97,7 +97,7 @@ object Utils {
 
     @JvmStatic
     fun getCacheFile(ctx: Context, theURI: String): String? {
-        val chaine = StringBuilder()
+        var cached: String? = null
         try {
             var aFileName = theURI.lowercase(Locale.ROOT).replace("http://", "")
             aFileName = aFileName.replace("https://", "")
@@ -117,6 +117,7 @@ object Utils {
             }
 
             if (hours < 1) {
+                val chaine = StringBuilder()
                 val aStream = FileInputStream(file)
                 val rd = BufferedReader(InputStreamReader(aStream))
                 var line: String?
@@ -127,16 +128,14 @@ object Utils {
                 if (BuildConfig.DEBUG) {
                     Log.d("UTIL", "used cache for:$theURI")
                 }
-                return chaine.toString()
-            }
-            if (BuildConfig.DEBUG) {
+                cached = chaine.toString()
+            } else if (BuildConfig.DEBUG) {
                 Log.d("UTIL", "do not use cache, because too old:$theURI")
             }
-            return null
         } catch (e: IOException) {
             Log.e("UTIL", "getCacheFile() $e")
         }
-        return null
+        return cached
     }
 
     @JvmStatic
@@ -171,39 +170,42 @@ object Utils {
         }
         Log.i("DOWN", "Url=$theURI (not cached)")
 
-        try {
-            val url = theURI.toHttpUrlOrNull() ?: return null
-            val requestBuilder = Request.Builder().url(url)
+        return executeFeedRequest(httpClient, ctx, theURI, dictParams)
+    }
 
+    private fun executeFeedRequest(
+        httpClient: OkHttpClient,
+        ctx: Context,
+        theURI: String,
+        dictParams: Map<String, String>?
+    ): String? {
+        val url = theURI.toHttpUrlOrNull() ?: return null
+        var result: String? = null
+        try {
+            val requestBuilder = Request.Builder().url(url)
             if (dictParams != null) {
                 val jsonMediaType = "application/json; charset=utf-8".toMediaTypeOrNull()
-                val gson = Gson()
-                val json = gson.toJson(dictParams)
-                val requestBody = json.toRequestBody(jsonMediaType)
-                requestBuilder.post(requestBody)
+                val json = Gson().toJson(dictParams)
+                requestBuilder.post(json.toRequestBody(jsonMediaType))
             } else {
                 requestBuilder.get()
             }
 
-            val request = requestBuilder.build()
-            val response = httpClient.newCall(request).execute()
+            val response = httpClient.newCall(requestBuilder.build()).execute()
             val responseStr = response.body.string()
-
-            if (!response.isSuccessful) {
+            if (response.isSuccessful) {
+                writeFileCache(ctx, theURI, responseStr)
+                if (BuildConfig.DEBUG) {
+                    Log.d("UTIL", "wrote cache file for:$theURI")
+                }
+                result = responseStr
+            } else {
                 Log.e("UTIL", "Unsuccessful response: ${response.message}\n$responseStr")
-                return null
             }
-
-            writeFileCache(ctx, theURI, responseStr)
-            if (BuildConfig.DEBUG) {
-                Log.d("UTIL", "wrote cache file for:$theURI")
-            }
-            return responseStr
         } catch (e: IOException) {
             Log.e("UTIL", "downloadFeed() $e")
         }
-
-        return null
+        return result
     }
 
     @JvmStatic
@@ -216,40 +218,35 @@ object Utils {
     ): String? {
         val currentServer = RadioBrowserServerManager.getCurrentServer(httpClient, ctx) ?: return null
 
-        var endpoint = RadioBrowserServerManager.constructEndpoint(currentServer, theRelativeUri)
+        val endpoint = RadioBrowserServerManager.constructEndpoint(currentServer, theRelativeUri)
         var result = downloadFeed(httpClient, ctx, endpoint, forceUpdate, dictParams)
-        if (result != null) {
-            return result
-        }
-
-        val serverList = RadioBrowserServerManager.getServerList(false, httpClient, ctx)
-        for (newServer in serverList) {
-            if (newServer == currentServer) {
-                continue
-            }
-
-            endpoint = RadioBrowserServerManager.constructEndpoint(newServer, theRelativeUri)
-            result = downloadFeed(httpClient, ctx, endpoint, forceUpdate, dictParams)
-            if (result != null) {
-                RadioBrowserServerManager.setCurrentServer(newServer)
-                return result
+        if (result == null) {
+            val serverList = RadioBrowserServerManager.getServerList(false, httpClient, ctx)
+            val fallback = serverList
+                .asSequence()
+                .filter { it != currentServer }
+                .mapNotNull { newServer ->
+                    val candidateEndpoint = RadioBrowserServerManager.constructEndpoint(newServer, theRelativeUri)
+                    downloadFeed(httpClient, ctx, candidateEndpoint, forceUpdate, dictParams)?.let { newServer to it }
+                }
+                .firstOrNull()
+            if (fallback != null) {
+                RadioBrowserServerManager.setCurrentServer(fallback.first)
+                result = fallback.second
             }
         }
 
-        return null
+        return result
     }
 
     @JvmStatic
     fun resolvePlayableStreamUrl(httpClient: OkHttpClient, ctx: Context, station: DataRadioStation): String? {
-        if (station.isCustomStation()) {
-            return station.StreamUrl.takeIf { it.isNotBlank() }
+        return when {
+            station.isCustomStation() -> station.StreamUrl.takeIf { it.isNotBlank() }
+            PreferenceManager.getDefaultSharedPreferences(ctx)
+                .getBoolean("disable_click_count", false) && station.StreamUrl.isNotBlank() -> station.StreamUrl
+            else -> getRealStationLink(httpClient, ctx, station.StationUuid)
         }
-        val disableClickCount = PreferenceManager.getDefaultSharedPreferences(ctx)
-            .getBoolean("disable_click_count", false)
-        if (disableClickCount && station.StreamUrl.isNotBlank()) {
-            return station.StreamUrl
-        }
-        return getRealStationLink(httpClient, ctx, station.StationUuid)
     }
 
     @JvmStatic
@@ -364,22 +361,21 @@ object Utils {
 
     @JvmStatic
     fun shouldLoadIcons(context: Context): Boolean {
-        when (loadIcons) {
+        return when (loadIcons) {
             -1 -> {
-                return if (PreferenceManager.getDefaultSharedPreferences(context.applicationContext)
+                loadIcons = if (PreferenceManager.getDefaultSharedPreferences(context.applicationContext)
                         .getBoolean("load_icons", false)
                 ) {
-                    loadIcons = 1
-                    true
+                    1
                 } else {
-                    loadIcons = 0
-                    true
+                    0
                 }
+                true
             }
-            0 -> return false
-            1 -> return true
+            0 -> false
+            1 -> true
+            else -> false
         }
-        return false
     }
 
     @JvmStatic
@@ -540,32 +536,31 @@ object Utils {
         if (proxySettings.type == Proxy.Type.DIRECT) {
             return true
         }
-        if (TextUtils.isEmpty(proxySettings.host)) {
-            return false
-        }
-        if (proxySettings.port < 1 || proxySettings.port > 65535) {
-            return false
-        }
-        val proxyAddress = InetSocketAddress.createUnresolved(proxySettings.host, proxySettings.port)
-        val proxy = Proxy(proxySettings.type, proxyAddress)
-        builder.proxy(proxy)
+        val isValid = !TextUtils.isEmpty(proxySettings.host) &&
+            proxySettings.port in 1..65535
+        if (isValid) {
+            val proxyAddress = InetSocketAddress.createUnresolved(proxySettings.host, proxySettings.port)
+            val proxy = Proxy(proxySettings.type, proxyAddress)
+            builder.proxy(proxy)
 
-        if (!proxySettings.login.isNullOrEmpty()) {
-            val login = proxySettings.login ?: ""
-            val password = proxySettings.password ?: ""
-            val proxyAuthenticator = Authenticator { _, response ->
-                if (response.request.header("Proxy-Authorization") != null) {
-                    return@Authenticator null
+            if (!proxySettings.login.isNullOrEmpty()) {
+                val login = proxySettings.login ?: ""
+                val password = proxySettings.password ?: ""
+                val proxyAuthenticator = Authenticator { _, response ->
+                    if (response.request.header("Proxy-Authorization") != null) {
+                        null
+                    } else {
+                        val credential = Credentials.basic(login, password)
+                        response.request.newBuilder()
+                            .header("Proxy-Authorization", credential)
+                            .build()
+                    }
                 }
-                val credential = Credentials.basic(login, password)
-                response.request.newBuilder()
-                    .header("Proxy-Authorization", credential)
-                    .build()
+                builder.proxyAuthenticator(proxyAuthenticator)
             }
-            builder.proxyAuthenticator(proxyAuthenticator)
         }
 
-        return true
+        return isValid
     }
 
     @JvmStatic

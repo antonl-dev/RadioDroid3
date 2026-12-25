@@ -215,12 +215,6 @@
     <ID>ReturnCount:StationSaveManager.kt$StationSaveManager$private fun tryLoadDebugM3U(filePath: String?, fileName: String): List&lt;DataRadioStation&gt;?</ID>
     <ID>ReturnCount:StationSaveManager.kt$StationSaveManager$private fun tryLoadFromMediaStore(fileName: String): List&lt;DataRadioStation&gt;?</ID>
     <ID>ReturnCount:StationsFilter.kt$StationsFilter$private fun resolveBaseStations( rawQuery: String, parsed: SearchQueryParser.ParsedQuery, effectiveStyle: SearchStyle, query: String, localFilter: String ): StationResolution</ID>
-    <ID>ReturnCount:Utils.kt$Utils$@JvmStatic fun downloadFeedRelative( httpClient: OkHttpClient, ctx: Context, theRelativeUri: String, forceUpdate: Boolean, dictParams: Map&lt;String, String&gt;? ): String?</ID>
-    <ID>ReturnCount:Utils.kt$Utils$@JvmStatic fun getCacheFile(ctx: Context, theURI: String): String?</ID>
-    <ID>ReturnCount:Utils.kt$Utils$@JvmStatic fun resolvePlayableStreamUrl(httpClient: OkHttpClient, ctx: Context, station: DataRadioStation): String?</ID>
-    <ID>ReturnCount:Utils.kt$Utils$@JvmStatic fun setOkHttpProxy(builder: OkHttpClient.Builder, proxySettings: ProxySettings): Boolean</ID>
-    <ID>ReturnCount:Utils.kt$Utils$@JvmStatic fun shouldLoadIcons(context: Context): Boolean</ID>
-    <ID>ReturnCount:Utils.kt$Utils$private fun downloadFeed( httpClient: OkHttpClient, ctx: Context, theURI: String, forceUpdate: Boolean, dictParams: Map&lt;String, String&gt;? ): String?</ID>
     <ID>TooManyFunctions:ActivityMain.kt$ActivityMain : AppCompatActivityOnNavigationItemSelectedListenerOnItemSelectedListenerOnFileSelectedListenerOnTimeSetListenerSearchPreferenceResultListenerCastAwareActivity</ID>
     <ID>TooManyFunctions:DataRadioStation.kt$DataRadioStation : Parcelable</ID>
     <ID>TooManyFunctions:ExoPlayerWrapper.kt$ExoPlayerWrapper : PlayerWrapperIcyDataSourceListenerListener</ID>
