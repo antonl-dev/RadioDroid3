@@ -259,62 +259,13 @@ private fun CategoriesScreen(
             CollapsibleHeader(
                 visible = headerVisible || filterQuery.isNotEmpty()
             ) {
-                val searchField: @Composable (Modifier) -> Unit = { fieldModifier ->
-                    OutlinedTextField(
-                        value = filterQuery,
-                        onValueChange = onFilterQueryChange,
-                        placeholder = { Text(stringResource(R.string.action_search)) },
-                        singleLine = true,
-                        shape = RoundedCornerShape(28.dp),
-                        trailingIcon = if (filterQuery.isNotEmpty()) {
-                            {
-                                IconButton(onClick = { onFilterQueryChange("") }) {
-                                    Text("✕")
-                                }
-                            }
-                        } else {
-                            null
-                        },
-                        modifier = fieldModifier
-                    )
-                }
-                val sortChips: @Composable () -> Unit = {
-                    CategorySortOrder.entries.forEach { order ->
-                        FilterChip(
-                            selected = sortOrder == order,
-                            onClick = { onSortOrderChange(order) },
-                            label = { Text(order.label) }
-                        )
-                    }
-                }
-                if (isLandscape) {
-                    Row(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .padding(horizontal = 16.dp, vertical = 4.dp),
-                        verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.spacedBy(8.dp)
-                    ) {
-                        searchField(Modifier.weight(1f))
-                        sortChips()
-                    }
-                } else {
-                    Column(modifier = Modifier.fillMaxWidth()) {
-                        searchField(
-                            Modifier
-                                .fillMaxWidth()
-                                .padding(horizontal = 16.dp, vertical = 6.dp)
-                        )
-                        Row(
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .padding(horizontal = 16.dp, vertical = 2.dp),
-                            horizontalArrangement = Arrangement.spacedBy(8.dp)
-                        ) {
-                            sortChips()
-                        }
-                    }
-                }
+                CategoriesHeaderContent(
+                    isLandscape = isLandscape,
+                    sortOrder = sortOrder,
+                    filterQuery = filterQuery,
+                    onFilterQueryChange = onFilterQueryChange,
+                    onSortOrderChange = onSortOrderChange
+                )
             }
 
             PullToRefreshBox(
@@ -339,6 +290,72 @@ private fun CategoriesScreen(
                         )
                     }
                 }
+            }
+        }
+    }
+}
+
+@Composable
+private fun CategoriesHeaderContent(
+    isLandscape: Boolean,
+    sortOrder: CategorySortOrder,
+    filterQuery: String,
+    onFilterQueryChange: (String) -> Unit,
+    onSortOrderChange: (CategorySortOrder) -> Unit
+) {
+    val searchField: @Composable (Modifier) -> Unit = { fieldModifier ->
+        OutlinedTextField(
+            value = filterQuery,
+            onValueChange = onFilterQueryChange,
+            placeholder = { Text(stringResource(R.string.action_search)) },
+            singleLine = true,
+            shape = RoundedCornerShape(28.dp),
+            trailingIcon = if (filterQuery.isNotEmpty()) {
+                {
+                    IconButton(onClick = { onFilterQueryChange("") }) {
+                        Text("✕")
+                    }
+                }
+            } else {
+                null
+            },
+            modifier = fieldModifier
+        )
+    }
+    val sortChips: @Composable () -> Unit = {
+        CategorySortOrder.entries.forEach { order ->
+            FilterChip(
+                selected = sortOrder == order,
+                onClick = { onSortOrderChange(order) },
+                label = { Text(order.label) }
+            )
+        }
+    }
+    if (isLandscape) {
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(horizontal = 16.dp, vertical = 4.dp),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(8.dp)
+        ) {
+            searchField(Modifier.weight(1f))
+            sortChips()
+        }
+    } else {
+        Column(modifier = Modifier.fillMaxWidth()) {
+            searchField(
+                Modifier
+                    .fillMaxWidth()
+                    .padding(horizontal = 16.dp, vertical = 6.dp)
+            )
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(horizontal = 16.dp, vertical = 2.dp),
+                horizontalArrangement = Arrangement.spacedBy(8.dp)
+            ) {
+                sortChips()
             }
         }
     }

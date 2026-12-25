@@ -229,28 +229,9 @@ private fun HistoryScreen(
         ) {
             Column(modifier = Modifier.fillMaxSize()) {
                 if (stations.size > 5 || filterQuery.isNotEmpty()) {
-                    OutlinedTextField(
-                        value = filterQuery,
-                        onValueChange = { filterQuery = it },
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .padding(horizontal = 16.dp, vertical = 8.dp),
-                        placeholder = { Text(stringResource(R.string.action_search)) },
-                        singleLine = true,
-                        shape = RoundedCornerShape(28.dp),
-                        leadingIcon = {
-                            Icon(
-                                painter = painterResource(R.drawable.ic_search_24dp),
-                                contentDescription = null
-                            )
-                        },
-                        trailingIcon = {
-                            if (filterQuery.isNotEmpty()) {
-                                IconButton(onClick = { filterQuery = "" }) {
-                                    Text("×", style = MaterialTheme.typography.titleMedium)
-                                }
-                            }
-                        }
+                    HistoryFilterField(
+                        filterQuery = filterQuery,
+                        onFilterQueryChange = { filterQuery = it }
                     )
                 }
 
@@ -273,61 +254,113 @@ private fun HistoryScreen(
                         label = "historyContentFade"
                     ) { state ->
                         when (state) {
-                            0 -> Column(
-                                modifier = Modifier
-                                    .fillMaxSize()
-                                    .padding(24.dp),
-                                horizontalAlignment = Alignment.CenterHorizontally,
-                                verticalArrangement = Arrangement.Center
-                            ) {
-                                Text(
-                                    text = stringResource(R.string.nav_item_history),
-                                    style = MaterialTheme.typography.titleLarge,
-                                    color = MaterialTheme.colorScheme.onSurface
-                                )
-                            }
+                            0 -> HistoryEmptyMessage()
                             1 -> io.github.antonldev.radiodroid3.ui.components.EmptyStateView(
                                 iconRes = R.drawable.ic_search_24dp,
                                 title = "No stations found",
                                 subtitle = "Try another name, tag:, country:, or lang: filter"
                             )
-                            else -> LazyColumn(
-                                state = listState,
-                                modifier = Modifier.fillMaxSize(),
-                                contentPadding = PaddingValues(horizontal = 16.dp, vertical = 8.dp),
-                                verticalArrangement = Arrangement.spacedBy(10.dp)
-                            ) {
-                                itemsIndexed(
-                                    items = filteredStations,
-                                    key = { index, item -> item.StationUuid.ifBlank { "custom_$index" } }
-                                ) { _, station ->
-                                    SwipeableStationRowCard(
-                                        station = station,
-                                        modifier = if (isLowMemory) Modifier else Modifier.animateItem(),
-                                        onClick = {
-                                            onStationClick(station)
-                                            scope.launch { listState.animateScrollToItem(0) }
-                                        },
-                                        onDismiss = {
-                                            val removedIdx = onRemoveStation(station)
-                                            scope.launch {
-                                                val result = snackbarHostState.showSnackbar(
-                                                    message = removedMessage,
-                                                    actionLabel = undoLabel,
-                                                    duration = SnackbarDuration.Short
-                                                )
-                                                if (result == SnackbarResult.ActionPerformed) {
-                                                    onRestoreStation(station, removedIdx)
-                                                }
-                                            }
+                            else -> HistoryStationList(
+                                listState = listState,
+                                filteredStations = filteredStations,
+                                isLowMemory = isLowMemory,
+                                onStationClick = { station ->
+                                    onStationClick(station)
+                                    scope.launch { listState.animateScrollToItem(0) }
+                                },
+                                onRemoveWithUndo = { station ->
+                                    val removedIdx = onRemoveStation(station)
+                                    scope.launch {
+                                        val result = snackbarHostState.showSnackbar(
+                                            message = removedMessage,
+                                            actionLabel = undoLabel,
+                                            duration = SnackbarDuration.Short
+                                        )
+                                        if (result == SnackbarResult.ActionPerformed) {
+                                            onRestoreStation(station, removedIdx)
                                         }
-                                    )
+                                    }
                                 }
-                            }
+                            )
                         }
                     }
                 }
             }
+        }
+    }
+}
+
+@Composable
+private fun HistoryFilterField(
+    filterQuery: String,
+    onFilterQueryChange: (String) -> Unit
+) {
+    OutlinedTextField(
+        value = filterQuery,
+        onValueChange = onFilterQueryChange,
+        modifier = Modifier
+            .fillMaxWidth()
+            .padding(horizontal = 16.dp, vertical = 8.dp),
+        placeholder = { Text(stringResource(R.string.action_search)) },
+        singleLine = true,
+        shape = RoundedCornerShape(28.dp),
+        leadingIcon = {
+            Icon(
+                painter = painterResource(R.drawable.ic_search_24dp),
+                contentDescription = null
+            )
+        },
+        trailingIcon = {
+            if (filterQuery.isNotEmpty()) {
+                IconButton(onClick = { onFilterQueryChange("") }) {
+                    Text("×", style = MaterialTheme.typography.titleMedium)
+                }
+            }
+        }
+    )
+}
+
+@Composable
+private fun HistoryEmptyMessage() {
+    Column(
+        modifier = Modifier
+            .fillMaxSize()
+            .padding(24.dp),
+        horizontalAlignment = Alignment.CenterHorizontally,
+        verticalArrangement = Arrangement.Center
+    ) {
+        Text(
+            text = stringResource(R.string.nav_item_history),
+            style = MaterialTheme.typography.titleLarge,
+            color = MaterialTheme.colorScheme.onSurface
+        )
+    }
+}
+
+@Composable
+private fun HistoryStationList(
+    listState: androidx.compose.foundation.lazy.LazyListState,
+    filteredStations: List<DataRadioStation>,
+    isLowMemory: Boolean,
+    onStationClick: (DataRadioStation) -> Unit,
+    onRemoveWithUndo: (DataRadioStation) -> Unit
+) {
+    LazyColumn(
+        state = listState,
+        modifier = Modifier.fillMaxSize(),
+        contentPadding = PaddingValues(horizontal = 16.dp, vertical = 8.dp),
+        verticalArrangement = Arrangement.spacedBy(10.dp)
+    ) {
+        itemsIndexed(
+            items = filteredStations,
+            key = { index, item -> item.StationUuid.ifBlank { "custom_$index" } }
+        ) { _, station ->
+            SwipeableStationRowCard(
+                station = station,
+                modifier = if (isLowMemory) Modifier else Modifier.animateItem(),
+                onClick = { onStationClick(station) },
+                onDismiss = { onRemoveWithUndo(station) }
+            )
         }
     }
 }

@@ -257,28 +257,9 @@ private fun StarredScreen(
         Box(modifier = Modifier.fillMaxSize()) {
             Column(modifier = Modifier.fillMaxSize()) {
                 if (stations.size > 5 || filterQuery.isNotEmpty()) {
-                    OutlinedTextField(
-                        value = filterQuery,
-                        onValueChange = { filterQuery = it },
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .padding(horizontal = 16.dp, vertical = 8.dp),
-                        placeholder = { Text(stringResource(R.string.action_search)) },
-                        singleLine = true,
-                        shape = RoundedCornerShape(28.dp),
-                        leadingIcon = {
-                            Icon(
-                                painter = painterResource(R.drawable.ic_search_24dp),
-                                contentDescription = null
-                            )
-                        },
-                        trailingIcon = {
-                            if (filterQuery.isNotEmpty()) {
-                                IconButton(onClick = { filterQuery = "" }) {
-                                    Text("×", style = MaterialTheme.typography.titleMedium)
-                                }
-                            }
-                        }
+                    StarredFilterField(
+                        filterQuery = filterQuery,
+                        onFilterQueryChange = { filterQuery = it }
                     )
                 }
 
@@ -312,43 +293,18 @@ private fun StarredScreen(
                                 title = "No stations found",
                                 subtitle = "Try another name, tag:, country:, or lang: filter"
                             )
-                            2 -> LazyVerticalGrid(
-                                columns = GridCells.Adaptive(minSize = 104.dp),
-                                modifier = Modifier.fillMaxSize(),
-                                contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 8.dp, bottom = 88.dp),
-                                horizontalArrangement = Arrangement.spacedBy(12.dp),
-                                verticalArrangement = Arrangement.spacedBy(12.dp)
-                            ) {
-                                itemsIndexed(
-                                    items = filteredStations,
-                                    key = { index, item -> item.StationUuid.ifBlank { "custom_$index" } }
-                                ) { _, station ->
-                                    StarredIconTile(
-                                        station = station,
-                                        modifier = if (isLowMemory) Modifier else Modifier.animateItem(),
-                                        onClick = { onStationClick(station) },
-                                        onRemove = { onRemoveFavourite(station) }
-                                    )
-                                }
-                            }
-                            else -> LazyColumn(
-                                modifier = Modifier.fillMaxSize(),
-                                contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 8.dp, bottom = 88.dp),
-                                verticalArrangement = Arrangement.spacedBy(10.dp)
-                            ) {
-                                itemsIndexed(
-                                    items = filteredStations,
-                                    key = { index, item -> item.StationUuid.ifBlank { "custom_$index" } }
-                                ) { _, station ->
-                                    SwipeableStationRowCard(
-                                        station = station,
-                                        modifier = if (isLowMemory) Modifier else Modifier.animateItem(),
-                                        onClick = { onStationClick(station) },
-                                        onDismiss = { onRemoveFavourite(station) },
-                                        isFavourite = true
-                                    )
-                                }
-                            }
+                            2 -> StarredIconsGrid(
+                                filteredStations = filteredStations,
+                                isLowMemory = isLowMemory,
+                                onStationClick = onStationClick,
+                                onRemoveFavourite = onRemoveFavourite
+                            )
+                            else -> StarredStationList(
+                                filteredStations = filteredStations,
+                                isLowMemory = isLowMemory,
+                                onStationClick = onStationClick,
+                                onRemoveFavourite = onRemoveFavourite
+                            )
                         }
                     }
                 }
@@ -376,6 +332,91 @@ private fun StarredScreen(
                 showAddDialog = false
             }
         )
+    }
+}
+
+@Composable
+private fun StarredFilterField(
+    filterQuery: String,
+    onFilterQueryChange: (String) -> Unit
+) {
+    OutlinedTextField(
+        value = filterQuery,
+        onValueChange = onFilterQueryChange,
+        modifier = Modifier
+            .fillMaxWidth()
+            .padding(horizontal = 16.dp, vertical = 8.dp),
+        placeholder = { Text(stringResource(R.string.action_search)) },
+        singleLine = true,
+        shape = RoundedCornerShape(28.dp),
+        leadingIcon = {
+            Icon(
+                painter = painterResource(R.drawable.ic_search_24dp),
+                contentDescription = null
+            )
+        },
+        trailingIcon = {
+            if (filterQuery.isNotEmpty()) {
+                IconButton(onClick = { onFilterQueryChange("") }) {
+                    Text("×", style = MaterialTheme.typography.titleMedium)
+                }
+            }
+        }
+    )
+}
+
+@Composable
+private fun StarredIconsGrid(
+    filteredStations: List<DataRadioStation>,
+    isLowMemory: Boolean,
+    onStationClick: (DataRadioStation) -> Unit,
+    onRemoveFavourite: (DataRadioStation) -> Unit
+) {
+    LazyVerticalGrid(
+        columns = GridCells.Adaptive(minSize = 104.dp),
+        modifier = Modifier.fillMaxSize(),
+        contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 8.dp, bottom = 88.dp),
+        horizontalArrangement = Arrangement.spacedBy(12.dp),
+        verticalArrangement = Arrangement.spacedBy(12.dp)
+    ) {
+        itemsIndexed(
+            items = filteredStations,
+            key = { index, item -> item.StationUuid.ifBlank { "custom_$index" } }
+        ) { _, station ->
+            StarredIconTile(
+                station = station,
+                modifier = if (isLowMemory) Modifier else Modifier.animateItem(),
+                onClick = { onStationClick(station) },
+                onRemove = { onRemoveFavourite(station) }
+            )
+        }
+    }
+}
+
+@Composable
+private fun StarredStationList(
+    filteredStations: List<DataRadioStation>,
+    isLowMemory: Boolean,
+    onStationClick: (DataRadioStation) -> Unit,
+    onRemoveFavourite: (DataRadioStation) -> Unit
+) {
+    LazyColumn(
+        modifier = Modifier.fillMaxSize(),
+        contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 8.dp, bottom = 88.dp),
+        verticalArrangement = Arrangement.spacedBy(10.dp)
+    ) {
+        itemsIndexed(
+            items = filteredStations,
+            key = { index, item -> item.StationUuid.ifBlank { "custom_$index" } }
+        ) { _, station ->
+            SwipeableStationRowCard(
+                station = station,
+                modifier = if (isLowMemory) Modifier else Modifier.animateItem(),
+                onClick = { onStationClick(station) },
+                onDismiss = { onRemoveFavourite(station) },
+                isFavourite = true
+            )
+        }
     }
 }
 
