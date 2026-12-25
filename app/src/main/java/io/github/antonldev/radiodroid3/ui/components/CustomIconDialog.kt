@@ -27,8 +27,24 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
+import io.github.antonldev.radiodroid3.FavouriteManager
 import io.github.antonldev.radiodroid3.R
+import io.github.antonldev.radiodroid3.service.PlayerEvents
+import io.github.antonldev.radiodroid3.service.PlayerServiceUtil
 import io.github.antonldev.radiodroid3.utils.CustomStationIconHelper
+
+internal fun applyCustomStationIcon(
+    favouriteManager: FavouriteManager,
+    stationUuid: String,
+    newIconUrl: String
+) {
+    favouriteManager.updateStationIcon(stationUuid, newIconUrl)
+    val playingStation = PlayerServiceUtil.getCurrentStation()
+    if (playingStation?.StationUuid == stationUuid) {
+        playingStation.IconUrl = newIconUrl
+        PlayerEvents.notifyMetaUpdate()
+    }
+}
 
 @Composable
 internal fun CustomIconDialog(

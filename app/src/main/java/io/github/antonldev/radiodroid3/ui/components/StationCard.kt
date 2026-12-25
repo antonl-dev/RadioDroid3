@@ -61,7 +61,6 @@ import io.github.antonldev.radiodroid3.R
 import io.github.antonldev.radiodroid3.RadioDroidApp
 import io.github.antonldev.radiodroid3.Utils
 import io.github.antonldev.radiodroid3.players.PlayStationTask
-import io.github.antonldev.radiodroid3.service.PlayerEvents
 import io.github.antonldev.radiodroid3.service.PlayerServiceUtil
 import io.github.antonldev.radiodroid3.station.DataRadioStation
 import io.github.antonldev.radiodroid3.station.StationActions
@@ -352,12 +351,7 @@ fun StationRowCard(
             initialIconUrl = station.IconUrl,
             onDismiss = { showCustomIconDialog = false },
             onSave = { newIconUrl ->
-                favouriteManager.updateStationIcon(station.StationUuid, newIconUrl)
-                val playingStation = PlayerServiceUtil.getCurrentStation()
-                if (playingStation?.StationUuid == station.StationUuid) {
-                    playingStation.IconUrl = newIconUrl
-                    PlayerEvents.notifyMetaUpdate()
-                }
+                applyCustomStationIcon(favouriteManager, station.StationUuid, newIconUrl)
                 showCustomIconDialog = false
             }
         )

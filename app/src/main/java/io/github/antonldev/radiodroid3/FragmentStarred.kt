@@ -79,6 +79,8 @@ import io.github.antonldev.radiodroid3.interfaces.IAdapterRefreshable
 import io.github.antonldev.radiodroid3.station.DataRadioStation
 import io.github.antonldev.radiodroid3.station.StationActions
 import io.github.antonldev.radiodroid3.ui.components.AddCustomStationDialog
+import io.github.antonldev.radiodroid3.ui.components.CustomIconDialog
+import io.github.antonldev.radiodroid3.ui.components.applyCustomStationIcon
 import io.github.antonldev.radiodroid3.ui.components.EmptyStateView
 import io.github.antonldev.radiodroid3.ui.components.StationArtworkBox
 import io.github.antonldev.radiodroid3.ui.components.SwipeableStationRowCard
@@ -391,82 +393,135 @@ private fun StarredIconTile(
     onRemove: () -> Unit
 ) {
     val context = LocalContext.current
+    val favouriteManager = remember(context) {
+        (context.applicationContext as? RadioDroidApp)?.favouriteManager
+    }
     var showMenu by remember { mutableStateOf(false) }
+    var showCustomIconDialog by remember(station.StationUuid) { mutableStateOf(false) }
 
     Box(modifier = modifier) {
-        ElevatedCard(
-            modifier = Modifier
-                .fillMaxWidth()
-                .combinedClickable(
-                    onClick = onClick,
-                    onLongClick = { showMenu = true }
-                ),
-            shape = RoundedCornerShape(16.dp)
-        ) {
-            Column(
-                modifier = Modifier.padding(10.dp),
-                horizontalAlignment = Alignment.CenterHorizontally
-            ) {
-                Box(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .aspectRatio(1f)
-                ) {
-                    StationArtworkBox(
-                        url = if (station.hasIcon()) station.IconUrl else null,
-                        modifier = Modifier
-                            .fillMaxSize()
-                            .clip(RoundedCornerShape(12.dp)),
-                        useThumbnail = false,
-                        enableReset = true,
-                        fillBounds = true
-                    )
-                    Surface(
-                        onClick = { showMenu = true },
-                        shape = CircleShape,
-                        color = MaterialTheme.colorScheme.surface.copy(alpha = 0.85f),
-                        modifier = Modifier
-                            .align(Alignment.TopEnd)
-                            .padding(4.dp)
-                            .size(26.dp)
-                    ) {
-                        Icon(
-                            painter = painterResource(R.drawable.ic_more_vert_black_24dp),
-                            contentDescription = "Options",
-                            tint = MaterialTheme.colorScheme.onSurface,
-                            modifier = Modifier.padding(4.dp)
-                        )
-                    }
-                }
-                Spacer(modifier = Modifier.height(6.dp))
-                Text(
-                    text = station.Name,
-                    style = MaterialTheme.typography.labelMedium,
-                    color = MaterialTheme.colorScheme.onSurface,
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis,
-                    textAlign = TextAlign.Center
-                )
-            }
-        }
+        StarredIconTileCard(
+            station = station,
+            onClick = onClick,
+            onOpenMenu = { showMenu = true }
+        )
 
-        DropdownMenu(
+        StarredIconTileMenu(
             expanded = showMenu,
-            onDismissRequest = { showMenu = false }
+            canChangeIcon = favouriteManager != null,
+            onDismiss = { showMenu = false },
+            onChangeIcon = {
+                showMenu = false
+                showCustomIconDialog = true
+            },
+            onRemove = {
+                showMenu = false
+                onRemove()
+            }
+        )
+    }
+
+    if (showCustomIconDialog && favouriteManager != null) {
+        CustomIconDialog(
+            stationUuid = station.StationUuid,
+            initialIconUrl = station.IconUrl,
+            onDismiss = { showCustomIconDialog = false },
+            onSave = { newIconUrl ->
+                applyCustomStationIcon(favouriteManager, station.StationUuid, newIconUrl)
+                showCustomIconDialog = false
+            }
+        )
+    }
+}
+
+@OptIn(ExperimentalFoundationApi::class)
+@Composable
+private fun StarredIconTileCard(
+    station: DataRadioStation,
+    onClick: () -> Unit,
+    onOpenMenu: () -> Unit
+) {
+    ElevatedCard(
+        modifier = Modifier
+            .fillMaxWidth()
+            .combinedClickable(
+                onClick = onClick,
+                onLongClick = onOpenMenu
+            ),
+        shape = RoundedCornerShape(16.dp)
+    ) {
+        Column(
+            modifier = Modifier.padding(10.dp),
+            horizontalAlignment = Alignment.CenterHorizontally
         ) {
-            DropdownMenuItem(
-                text = { Text("Remove from favorites") },
-                leadingIcon = {
+            Box(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .aspectRatio(1f)
+            ) {
+                StationArtworkBox(
+                    url = if (station.hasIcon()) station.IconUrl else null,
+                    modifier = Modifier
+                        .fillMaxSize()
+                        .clip(RoundedCornerShape(12.dp)),
+                    useThumbnail = false,
+                    enableReset = true,
+                    fillBounds = true
+                )
+                Surface(
+                    onClick = onOpenMenu,
+                    shape = CircleShape,
+                    color = MaterialTheme.colorScheme.surface.copy(alpha = 0.85f),
+                    modifier = Modifier
+                        .align(Alignment.TopEnd)
+                        .padding(4.dp)
+                        .size(26.dp)
+                ) {
                     Icon(
-                        painter = painterResource(R.drawable.ic_delete_black_24dp),
-                        contentDescription = null
+                        painter = painterResource(R.drawable.ic_more_vert_black_24dp),
+                        contentDescription = "Options",
+                        tint = MaterialTheme.colorScheme.onSurface,
+                        modifier = Modifier.padding(4.dp)
                     )
-                },
-                onClick = {
-                    showMenu = false
-                    onRemove()
                 }
+            }
+            Spacer(modifier = Modifier.height(6.dp))
+            Text(
+                text = station.Name,
+                style = MaterialTheme.typography.labelMedium,
+                color = MaterialTheme.colorScheme.onSurface,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+                textAlign = TextAlign.Center
             )
         }
+    }
+}
+
+@Composable
+private fun StarredIconTileMenu(
+    expanded: Boolean,
+    canChangeIcon: Boolean,
+    onDismiss: () -> Unit,
+    onChangeIcon: () -> Unit,
+    onRemove: () -> Unit
+) {
+    DropdownMenu(expanded = expanded, onDismissRequest = onDismiss) {
+        if (canChangeIcon) {
+            DropdownMenuItem(
+                text = { Text(stringResource(R.string.context_menu_change_icon)) },
+                onClick = onChangeIcon
+            )
+        }
+        DropdownMenuItem(
+            text = { Text("Remove from favorites") },
+            leadingIcon = {
+                Icon(
+                    painter = painterResource(R.drawable.ic_delete_black_24dp),
+                    contentDescription = null
+                )
+            },
+            onClick = onRemove
+        )
     }
 }
