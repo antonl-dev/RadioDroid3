@@ -17,6 +17,12 @@ complexity:
     threshold: 80
   CyclomaticComplexMethod:
     threshold: 18
+  TooManyFunctions:
+    thresholdInClasses: 20
+    thresholdInInterfaces: 20
+    thresholdInObjects: 20
+    ignorePrivate: true
+    ignoreOverridden: true
 
 style:
   MaxLineLength:

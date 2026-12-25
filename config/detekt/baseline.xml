@@ -3,27 +3,8 @@
   <ManuallySuppressedIssues/>
   <CurrentIssues>
     <ID>LargeClass:ActivityMain.kt$ActivityMain : AppCompatActivityOnNavigationItemSelectedListenerOnItemSelectedListenerOnFileSelectedListenerOnTimeSetListenerSearchPreferenceResultListenerCastAwareActivity</ID>
-    <ID>LargeClass:PlayerService.kt$PlayerService : JobIntentServicePlayerListener</ID>
-    <ID>TooManyFunctions:ActivityMain.kt$ActivityMain : AppCompatActivityOnNavigationItemSelectedListenerOnItemSelectedListenerOnFileSelectedListenerOnTimeSetListenerSearchPreferenceResultListenerCastAwareActivity</ID>
-    <ID>TooManyFunctions:DataRadioStation.kt$DataRadioStation : Parcelable</ID>
-    <ID>TooManyFunctions:ExoPlayerWrapper.kt$ExoPlayerWrapper : PlayerWrapperIcyDataSourceListenerListener</ID>
-    <ID>TooManyFunctions:FragmentBase.kt$FragmentBase : Fragment</ID>
-    <ID>TooManyFunctions:FragmentPlayerFull.kt$FragmentPlayerFull : Fragment</ID>
-    <ID>TooManyFunctions:FragmentSettings.kt$FragmentSettings : PreferenceFragmentCompatOnSharedPreferenceChangeListenerIApplicationSelectedOnPreferenceStartScreenCallback</ID>
-    <ID>TooManyFunctions:FragmentStations.kt$FragmentStations : FragmentBaseIFragmentSearchableDataProvider</ID>
-    <ID>TooManyFunctions:FragmentTabs.kt$FragmentTabs : FragmentIFragmentRefreshableIFragmentSearchable</ID>
-    <ID>TooManyFunctions:IcyDataSource.kt$IcyDataSource : HttpDataSource</ID>
-    <ID>TooManyFunctions:ImageLoader.kt$ImageLoader</ID>
-    <ID>TooManyFunctions:MediaPlayerWrapper.kt$MediaPlayerWrapper : PlayerWrapperStreamProxyListener</ID>
-    <ID>TooManyFunctions:PlayerService.kt$PlayerService : JobIntentServicePlayerListener</ID>
-    <ID>TooManyFunctions:PlayerService.kt$PlayerService$&lt;no name provided&gt; : Stub</ID>
     <ID>TooManyFunctions:PlayerServiceUtil.kt$PlayerServiceUtil</ID>
-    <ID>TooManyFunctions:PlayerWrapper.kt$PlayerWrapper : Recordable</ID>
-    <ID>TooManyFunctions:RadioAlarmManager.kt$RadioAlarmManager</ID>
-    <ID>TooManyFunctions:RadioPlayer.kt$RadioPlayer : PlayListenerRecordable</ID>
-    <ID>TooManyFunctions:RingBufferDataSource.kt$RingBufferDataSource : DataSource</ID>
     <ID>TooManyFunctions:StationSaveManager.kt$StationSaveManager</ID>
-    <ID>TooManyFunctions:StreamProxy.kt$StreamProxy : Recordable</ID>
     <ID>TooManyFunctions:Utils.kt$Utils</ID>
   </CurrentIssues>
 </SmellBaseline>
