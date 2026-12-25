@@ -1,0 +1,38 @@
+version: 2
+updates:
+  - package-ecosystem: "gradle"
+    directory: "/"
+    schedule:
+      interval: "weekly"
+      day: "monday"
+    open-pull-requests-limit: 10
+    commit-message:
+      prefix: "chore(deps)"
+    groups:
+      media3:
+        patterns:
+          - "androidx.media3:*"
+      room:
+        patterns:
+          - "androidx.room:*"
+      glide:
+        patterns:
+          - "com.github.bumptech.glide:*"
+      lifecycle:
+        patterns:
+          - "androidx.lifecycle:*"
+      iconics:
+        patterns:
+          - "com.mikepenz:iconics-*"
+      okhttp:
+        patterns:
+          - "com.squareup.okhttp3:*"
+
+  - package-ecosystem: "github-actions"
+    directory: "/"
+    schedule:
+      interval: "weekly"
+      day: "monday"
+    open-pull-requests-limit: 5
+    commit-message:
+      prefix: "chore(ci)"
