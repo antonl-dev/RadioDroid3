@@ -74,7 +74,6 @@ class PlayerService : JobIntentService(), RadioPlayer.PlayerListener {
     private lateinit var handler: Handler
 
     private var currentStation: DataRadioStation? = null
-    private var radioIcon: BitmapDrawable? = null
     private var radioPlayer: RadioPlayer? = null
 
     private lateinit var audioFocus: AudioFocus
@@ -95,10 +94,11 @@ class PlayerService : JobIntentService(), RadioPlayer.PlayerListener {
     private var streamInfo: ShoutcastInfo? = null
     private var isHls = false
     private var lastPlayStartTime: Long = 0
-    private var notificationIsActive = false
 
     private val pendingIntentFlag: Int =
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.M) PendingIntent.FLAG_IMMUTABLE else 0
+
+    private lateinit var notificationController: PlayerNotificationController
 
     private var mediaSessionCallback: MediaSessionCompat.Callback? = null
 
@@ -265,7 +265,7 @@ class PlayerService : JobIntentService(), RadioPlayer.PlayerListener {
         }
 
         @Throws(RemoteException::class)
-        override fun isNotificationActive(): Boolean = this@PlayerService.notificationIsActive
+        override fun isNotificationActive(): Boolean = notificationController.isActive
     }
 
     private val afChangeListener = AudioManager.OnAudioFocusChangeListener { focusChange ->
@@ -357,7 +357,11 @@ class PlayerService : JobIntentService(), RadioPlayer.PlayerListener {
         )
         playbackLocks = PlaybackLocks.of(this)
         audioFocus = AudioFocus(itsContext.getSystemService(Context.AUDIO_SERVICE) as AudioManager, afChangeListener)
-        radioIcon = ResourcesCompat.getDrawable(resources, R.drawable.ic_launcher, null) as? BitmapDrawable
+        notificationController = PlayerNotificationController(
+            service = this,
+            pendingIntentFlag = pendingIntentFlag,
+            onPlaybackState = ::setMediaPlaybackState
+        )
 
         radioPlayer = RadioPlayer(this).also {
             it.setPlayerListener(this)
@@ -387,20 +391,7 @@ class PlayerService : JobIntentService(), RadioPlayer.PlayerListener {
             addAction(BluetoothA2dp.ACTION_CONNECTION_STATE_CHANGED)
         }
         registerReceiver(headsetConnectionReceiver, headsetConnectionFilter)
-
-        val notificationManager = getSystemService(NOTIFICATION_SERVICE) as NotificationManager
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
-            val notificationChannel = NotificationChannel(
-                NOTIFICATION_CHANNEL_ID,
-                "RadioDroid2 Player",
-                NotificationManager.IMPORTANCE_LOW
-            ).apply {
-                description = "Channel description"
-                enableLights(false)
-                enableVibration(false)
-            }
-            notificationManager.createNotificationChannel(notificationChannel)
-        }
+        notificationController.ensureChannel()
     }
 
     override fun onTaskRemoved(rootIntent: Intent?) {
@@ -438,8 +429,10 @@ class PlayerService : JobIntentService(), RadioPlayer.PlayerListener {
             showNotification = !intent.getBooleanExtra(PLAYER_SERVICE_NO_NOTIFICATION_EXTRA, false)
         }
 
-        if (showNotification && !notificationIsActive) {
-            ensureNotificationForStart()
+        if (showNotification && !notificationController.isActive) {
+            notificationController.ensureNotificationForStart(currentStation) {
+                updateNotification(PlayState.Paused)
+            }
         }
 
         return START_NOT_STICKY
@@ -475,30 +468,6 @@ class PlayerService : JobIntentService(), RadioPlayer.PlayerListener {
             KeyEvent.KEYCODE_MEDIA_NEXT -> next()
             KeyEvent.KEYCODE_MEDIA_PREVIOUS -> previous()
         }
-    }
-
-    private fun ensureNotificationForStart() {
-        if (currentStation != null) {
-            updateNotification(PlayState.Paused)
-            return
-        }
-        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.O) {
-            stopSelf()
-            return
-        }
-        val channel = NotificationChannel(
-            NOTIFICATION_CHANNEL_ID,
-            "Temporary",
-            NotificationManager.IMPORTANCE_DEFAULT
-        )
-        (getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager)
-            .createNotificationChannel(channel)
-        val notification = NotificationCompat.Builder(this, NOTIFICATION_CHANNEL_ID)
-            .setContentTitle("")
-            .setContentText("")
-            .build()
-        startForeground(NOTIFY_ID, notification)
-        ServiceCompat.stopForeground(this, ServiceCompat.STOP_FOREGROUND_REMOVE)
     }
 
     private fun playWithoutWarnings(station: DataRadioStation) {
@@ -556,7 +525,7 @@ class PlayerService : JobIntentService(), RadioPlayer.PlayerListener {
 
     private fun startStationPlayback(station: DataRadioStation, isAlarm: Boolean) {
         if (Utils.shouldLoadIcons(itsContext)) {
-            downloadRadioIcon()
+            notificationController.downloadIcon(currentStation) { updateNotification() }
         }
 
         if (acquireAudioFocus()) {
@@ -640,7 +609,7 @@ class PlayerService : JobIntentService(), RadioPlayer.PlayerListener {
 
         this.pauseReason = PauseReason.NONE
         meteredWarningBypass.reset()
-        this.notificationIsActive = false
+        notificationController.isActive = false
         volumeFader.cancel()
 
         liveInfo = StreamLiveInfo(null)
@@ -722,170 +691,35 @@ class PlayerService : JobIntentService(), RadioPlayer.PlayerListener {
         audioFocus.abandon()
     }
 
-    private fun sendMessage(theTitle: String?, initialMessage: String?, theTicker: String?) {
-        val station = currentStation ?: return
-        var theMessage = initialMessage
-
-        val currentPlayerState = radioPlayer?.getPlayState() ?: PlayState.Idle
-
-        if ((currentPlayerState == PlayState.Paused || currentPlayerState == PlayState.Idle) &&
-            pauseReason == PauseReason.METERED_CONNECTION
-        ) {
-            theMessage = itsContext.resources.getString(R.string.notify_metered_connection)
-        } else if (lastErrorFromPlayer != -1) {
-            try {
-                theMessage = itsContext.resources.getString(lastErrorFromPlayer)
-            } catch (ex: Resources.NotFoundException) {
-                Log.e(TAG, "Unknown play error: $lastErrorFromPlayer", ex)
-            }
-        }
-
-        val notification = PlayerNotificationHelper.buildPlaybackNotification(
-            context = itsContext,
-            spec = PlayerNotificationHelper.PlaybackNotificationSpec(
-                channelId = NOTIFICATION_CHANNEL_ID,
-                pendingIntentFlag = pendingIntentFlag,
-                stationUuid = station.stationUuid,
-                title = theTitle,
-                message = theMessage,
-                ticker = theTicker,
-                largeIcon = radioIcon?.bitmap,
-                playState = currentPlayerState,
-                isHls = isHls,
-                mediaSessionToken = mediaSession?.sessionToken
-            )
-        )
-        startForeground(NOTIFY_ID, notification)
-        notificationIsActive = true
-
-        if (currentPlayerState == PlayState.Paused || currentPlayerState == PlayState.Idle) {
-            ServiceCompat.stopForeground(this, ServiceCompat.STOP_FOREGROUND_DETACH)
-        }
-    }
-
     private fun toastOnUi(messageId: Int) {
         handler.post {
             Toast.makeText(itsContext, itsContext.resources.getString(messageId), Toast.LENGTH_SHORT).show()
         }
     }
 
-    private fun updateNotification() {
-        updateNotification(radioPlayer?.getPlayState() ?: PlayState.Idle)
+    private fun updateNotification(playState: PlayState = radioPlayer?.getPlayState() ?: PlayState.Idle) {
+        notificationController.update(
+            PlayerNotificationController.PlaybackContext(
+                station = currentStation,
+                playState = playState,
+                liveInfo = liveInfo,
+                pauseReason = pauseReason,
+                lastErrorFromPlayer = lastErrorFromPlayer,
+                isHls = isHls,
+                mediaSession = mediaSession
+            )
+        )
     }
 
     private fun refreshRewindControlsSoon() {
         handler.postDelayed({
             if (radioPlayer?.isPlaying() == true) {
                 setMediaPlaybackState(PlaybackStateCompat.STATE_PLAYING)
-                if (notificationIsActive) {
+                if (notificationController.isActive) {
                     updateNotification()
                 }
             }
         }, REPLAY_RESUME_DELAY_MS)
-    }
-
-    private fun updateNotification(playState: PlayState) {
-        val station = currentStation
-        when (playState) {
-            PlayState.Idle -> {
-                NotificationManagerCompat.from(this).cancel(NOTIFY_ID)
-                setMediaPlaybackState(PlaybackStateCompat.STATE_NONE)
-            }
-            PlayState.PrePlaying -> {
-                if (station != null) {
-                    val prePlay = itsContext.resources.getString(R.string.notify_pre_play)
-                    sendMessage(station.name, prePlay, prePlay)
-                }
-                setMediaPlaybackState(PlaybackStateCompat.STATE_BUFFERING)
-            }
-            PlayState.Playing -> {
-                if (station != null) {
-                    updatePlayingNotification(station)
-                }
-                setMediaPlaybackState(PlaybackStateCompat.STATE_PLAYING)
-            }
-            PlayState.Paused -> {
-                if (station != null) {
-                    sendMessage(
-                        station.name,
-                        itsContext.resources.getString(R.string.notify_paused),
-                        station.name
-                    )
-                }
-                if (lastErrorFromPlayer != -1) {
-                    setMediaPlaybackState(PlaybackStateCompat.STATE_ERROR)
-                } else {
-                    setMediaPlaybackState(PlaybackStateCompat.STATE_PAUSED)
-                }
-            }
-        }
-    }
-
-    private fun updatePlayingNotification(station: DataRadioStation) {
-        val title = liveInfo.title
-        if (!TextUtils.isEmpty(title)) {
-            if (BuildConfig.DEBUG) Log.d(TAG, "update message:$title")
-            sendMessage(station.name, title, title)
-        } else {
-            sendMessage(
-                station.name,
-                itsContext.resources.getString(R.string.notify_play),
-                station.name
-            )
-        }
-
-        mediaSession?.let { session ->
-            session.setMetadata(
-                PlayerMediaSessionHelper.buildMediaMetadata(
-                    station = station,
-                    liveInfo = liveInfo,
-                    iconBitmap = radioIcon?.bitmap
-                )
-            )
-        }
-    }
-
-    private fun downloadRadioIcon() {
-        val station = currentStation ?: return
-        val px = TypedValue.applyDimension(
-            TypedValue.COMPLEX_UNIT_DIP,
-            ICON_NOTIFICATION_DP,
-            resources.displayMetrics
-        )
-
-        if (!station.hasIcon()) {
-            radioIcon = ResourcesCompat.getDrawable(resources, R.drawable.ic_launcher, null) as? BitmapDrawable
-            updateNotification()
-            return
-        }
-
-        ImageLoader.loadStationIconForBrowser(
-            this,
-            station.iconUrl,
-            px.toInt(),
-            Utils.useCircularIcons(itsContext),
-            object : ImageLoader.BitmapTarget {
-                override fun onBitmapLoaded(bitmap: Bitmap) {
-                    val useCircularIcons = Utils.useCircularIcons(itsContext)
-                    radioIcon = if (!useCircularIcons) {
-                        BitmapDrawable(resources, bitmap)
-                    } else {
-                        val rb = RoundedBitmapDrawableFactory.create(resources, bitmap)
-                        rb.isCircular = true
-                        BitmapDrawable(resources, rb.bitmap)
-                    }
-                    updateNotification()
-                }
-
-                override fun onBitmapFailed(errorDrawable: Drawable?) {
-                    // No-op
-                }
-
-                override fun onPrepareLoad(placeHolderDrawable: Drawable?) {
-                    // No-op
-                }
-            }
-        )
     }
 
     override fun onStateChanged(status: PlayState, audioSessionId: Int) {
@@ -973,7 +807,7 @@ class PlayerService : JobIntentService(), RadioPlayer.PlayerListener {
         }
         sendBroadCast(PLAYER_SERVICE_META_UPDATE)
 
-        if (notificationIsActive) {
+        if (notificationController.isActive) {
             if (radioPlayer?.isPlaying() == true) {
                 setMediaPlaybackState(PlaybackStateCompat.STATE_PLAYING)
             }
@@ -1027,7 +861,6 @@ class PlayerService : JobIntentService(), RadioPlayer.PlayerListener {
 
     companion object {
         const val NOTIFY_ID = 1
-        private const val NOTIFICATION_CHANNEL_ID = "default"
 
         const val METERED_CONNECTION_WARNING_KEY = "warn_no_wifi"
         const val PLAYER_SERVICE_NO_NOTIFICATION_EXTRA = "no_notification"
@@ -1055,6 +888,5 @@ class PlayerService : JobIntentService(), RadioPlayer.PlayerListener {
         private const val FULL_VOLUME = AudioFocusPolicy.FULL_VOLUME
         private const val VOLUME_FADE_OUT_DURATION_MS = 220L
         private const val REPLAY_RESUME_DELAY_MS = 300L
-        private const val ICON_NOTIFICATION_DP = 70f
     }
 }
