@@ -207,7 +207,7 @@ ksp {
 ext {
     media3Version = '1.11.0'
     iconicsVersion = '5.6.0'
-    glideVersion = '5.0.9'
+    glideVersion = '5.0.10'
 }
 
 configurations.configureEach {
