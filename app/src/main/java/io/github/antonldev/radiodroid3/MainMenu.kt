@@ -1,0 +1,78 @@
+package io.github.antonldev.radiodroid3
+
+import androidx.annotation.IdRes
+import androidx.annotation.StringRes
+
+/** The top-level screens of [ActivityMain] that have their own toolbar actions. */
+enum class MainSection {
+    STATIONS, FAVOURITES, HISTORY, ALARMS, OTHER;
+
+    companion object {
+        fun of(@IdRes navigationItemId: Int): MainSection = when (navigationItemId) {
+            R.id.nav_item_stations -> STATIONS
+            R.id.nav_item_starred -> FAVOURITES
+            R.id.nav_item_history -> HISTORY
+            R.id.nav_item_alarm -> ALARMS
+            else -> OTHER
+        }
+    }
+}
+
+/**
+ * Which toolbar actions [ActivityMain] shows. A null title leaves the toolbar title as it is;
+ * a null [saveTitle] or [deleteTitle] hides that action.
+ */
+data class MainMenuItems(
+    @StringRes val title: Int? = null,
+    val sleepTimer: Boolean = false,
+    val search: Boolean = false,
+    val addCustomStation: Boolean = false,
+    @StringRes val saveTitle: Int? = null,
+    val load: Boolean = false,
+    val listView: Boolean = false,
+    val iconsView: Boolean = false,
+    @StringRes val deleteTitle: Int? = null,
+    val addAlarm: Boolean = false,
+    val mpd: Boolean = false
+)
+
+object MainMenu {
+
+    data class Inputs(
+        val iconsOnlyFavouritesStyle: Boolean,
+        val loadIcons: Boolean,
+        val favouritesEmpty: Boolean,
+        val historyEmpty: Boolean,
+        val hasMpdServers: Boolean
+    )
+
+    fun itemsFor(section: MainSection, inputs: Inputs): MainMenuItems {
+        val items = when (section) {
+            MainSection.STATIONS -> MainMenuItems(
+                title = R.string.nav_item_stations,
+                sleepTimer = true,
+                search = true,
+                addCustomStation = true
+            )
+            MainSection.FAVOURITES -> MainMenuItems(
+                title = R.string.nav_item_starred,
+                sleepTimer = true,
+                saveTitle = R.string.nav_item_save_playlist,
+                load = true,
+                // Offer the layout that is not the current one.
+                listView = inputs.iconsOnlyFavouritesStyle,
+                iconsView = !inputs.iconsOnlyFavouritesStyle && inputs.loadIcons,
+                deleteTitle = R.string.action_delete_favorites.takeUnless { inputs.favouritesEmpty }
+            )
+            MainSection.HISTORY -> MainMenuItems(
+                title = R.string.nav_item_history,
+                sleepTimer = true,
+                saveTitle = R.string.nav_item_save_history_playlist,
+                deleteTitle = R.string.action_delete_history.takeUnless { inputs.historyEmpty }
+            )
+            MainSection.ALARMS -> MainMenuItems(title = R.string.nav_item_alarm, addAlarm = true)
+            MainSection.OTHER -> MainMenuItems()
+        }
+        return items.copy(mpd = inputs.hasMpdServers)
+    }
+}
