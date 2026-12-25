@@ -59,8 +59,6 @@ open class StationSaveManager(@JvmField protected val context: Context) {
     private val _stationUuidsFlow = MutableStateFlow<Set<String>>(emptySet())
     val stationUuidsFlow: StateFlow<Set<String>> = _stationUuidsFlow.asStateFlow()
 
-    protected val M3U_PREFIX = "#RADIOBROWSERUUID:"
-
     init {
         Load()
     }
@@ -599,6 +597,7 @@ open class StationSaveManager(@JvmField protected val context: Context) {
 
     companion object {
         private const val KEY_REFRESH_SAVED = "station_save_manager_refresh"
+        private const val M3U_PREFIX = "#RADIOBROWSERUUID:"
 
         @JvmStatic
         fun getSaveDir(): String? {

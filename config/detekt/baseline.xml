@@ -84,6 +84,5 @@
     <ID>VariableNaming:DataRadioStation.kt$DataRadioStation$@JvmField var Working: Boolean = true</ID>
     <ID>VariableNaming:DataRecording.kt$DataRecording$@JvmField var Name: String = ""</ID>
     <ID>VariableNaming:DataRecording.kt$DataRecording$@JvmField var Time: Date? = null</ID>
-    <ID>VariableNaming:StationSaveManager.kt$StationSaveManager$protected val M3U_PREFIX = "#RADIOBROWSERUUID:"</ID>
   </CurrentIssues>
 </SmellBaseline>
