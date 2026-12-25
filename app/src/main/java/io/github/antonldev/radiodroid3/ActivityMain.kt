@@ -1056,11 +1056,11 @@ class ActivityMain : AppCompatActivity(),
                 view.alpha = 0f
                 view.visibility = View.VISIBLE
             }
-            view.animate().alpha(1f).setDuration(180L).withEndAction(null).start()
+            view.animate().alpha(1f).setDuration(LOADING_FADE_DURATION_MS).withEndAction(null).start()
         } else if (view.visibility == View.VISIBLE) {
             view.animate()
                 .alpha(0f)
-                .setDuration(180L)
+                .setDuration(LOADING_FADE_DURATION_MS)
                 .withEndAction { view.visibility = View.GONE }
                 .start()
         }
@@ -1136,6 +1136,7 @@ class ActivityMain : AppCompatActivity(),
     }
 
     companion object {
+        private const val LOADING_FADE_DURATION_MS = 180L
         const val EXTRA_SEARCH_TAG = "search_tag"
         const val LAUNCH_EQUALIZER_REQUEST = 1
         const val MAX_DYNAMIC_LAUNCHER_SHORTCUTS = 4

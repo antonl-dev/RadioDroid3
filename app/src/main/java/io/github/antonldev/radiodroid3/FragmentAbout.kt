@@ -36,6 +36,8 @@ import androidx.compose.ui.viewinterop.AndroidView
 import androidx.fragment.app.Fragment
 import io.github.antonldev.radiodroid3.ui.theme.RadioDroidTheme
 
+private const val ABOUT_MESSAGE_TEXT_SIZE_SP = 15f
+
 class FragmentAbout : Fragment() {
     override fun onCreateView(
         inflater: LayoutInflater,
@@ -123,7 +125,7 @@ private fun AboutScreen(versionText: String) {
                             TextView(ctx).apply {
                                 autoLinkMask = Linkify.WEB_URLS or Linkify.EMAIL_ADDRESSES
                                 linksClickable = true
-                                textSize = 15f
+                                textSize = ABOUT_MESSAGE_TEXT_SIZE_SP
                             }
                         },
                         update = { tv ->

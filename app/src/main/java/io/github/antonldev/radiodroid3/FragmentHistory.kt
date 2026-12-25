@@ -197,6 +197,8 @@ class FragmentHistory : Fragment(), IAdapterRefreshable {
     }
 }
 
+private const val SEARCH_FILTER_MIN_STATIONS = 5
+
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 private fun HistoryScreen(
@@ -228,7 +230,7 @@ private fun HistoryScreen(
             color = MaterialTheme.colorScheme.background
         ) {
             Column(modifier = Modifier.fillMaxSize()) {
-                if (stations.size > 5 || filterQuery.isNotEmpty()) {
+                if (stations.size > SEARCH_FILTER_MIN_STATIONS || filterQuery.isNotEmpty()) {
                     HistoryFilterField(
                         filterQuery = filterQuery,
                         onFilterQueryChange = { filterQuery = it }

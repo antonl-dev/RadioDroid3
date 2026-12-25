@@ -233,6 +233,10 @@ class FragmentStarred : Fragment(), IAdapterRefreshable {
     }
 }
 
+private const val SEARCH_FILTER_MIN_STATIONS = 5
+private const val STARRED_STATE_GRID = 2
+private const val STARRED_STATE_LIST = 3
+
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 private fun StarredScreen(
@@ -256,7 +260,7 @@ private fun StarredScreen(
     ) {
         Box(modifier = Modifier.fillMaxSize()) {
             Column(modifier = Modifier.fillMaxSize()) {
-                if (stations.size > 5 || filterQuery.isNotEmpty()) {
+                if (stations.size > SEARCH_FILTER_MIN_STATIONS || filterQuery.isNotEmpty()) {
                     StarredFilterField(
                         filterQuery = filterQuery,
                         onFilterQueryChange = { filterQuery = it }
@@ -269,8 +273,8 @@ private fun StarredScreen(
                 val starredState = when {
                     stations.isEmpty() -> 0
                     filteredStations.isEmpty() -> 1
-                    iconsOnly -> 2
-                    else -> 3
+                    iconsOnly -> STARRED_STATE_GRID
+                    else -> STARRED_STATE_LIST
                 }
                 StarredContentArea(
                     starredState = starredState,

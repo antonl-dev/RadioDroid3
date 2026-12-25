@@ -287,7 +287,7 @@ class FragmentSettings : PreferenceFragmentCompat(),
         ) ?: 0L
         return when {
             syncing && count > 0 && progress > 0 -> {
-                val pct = ((progress * 100L) / count).coerceIn(0, 99)
+                val pct = ((progress * PERCENT_MULTIPLIER) / count).coerceIn(0L, MAX_SYNC_PERCENT)
                 "Syncing… $progress / $count ($pct%)"
             }
             syncing && progress > 0 -> "Syncing… $progress stations"
@@ -542,6 +542,9 @@ class FragmentSettings : PreferenceFragmentCompat(),
     }
 
     companion object {
+        private const val PERCENT_MULTIPLIER = 100L
+        private const val MAX_SYNC_PERCENT = 99L
+
         @JvmStatic
         fun openNewSettingsSubFragment(activity: ActivityMain, key: String?): FragmentSettings {
             val f = FragmentSettings()

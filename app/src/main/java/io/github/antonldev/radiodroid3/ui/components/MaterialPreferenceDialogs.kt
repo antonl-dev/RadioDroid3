@@ -63,6 +63,8 @@ fun showMaterialListPreferenceDialog(context: Context, preference: ListPreferenc
     dialog.show()
 }
 
+private const val SEARCHABLE_LIST_MIN_ENTRIES = 12
+
 @Composable
 private fun MaterialListPreferenceDialogContent(
     preference: ListPreference,
@@ -71,7 +73,7 @@ private fun MaterialListPreferenceDialogContent(
     onDismiss: () -> Unit
 ) {
     val currentValue = preference.value
-    val isSearchable = entries.size > 12
+    val isSearchable = entries.size > SEARCHABLE_LIST_MIN_ENTRIES
     var searchQuery by remember { mutableStateOf("") }
     val options = remember(entries, entryValues) {
         entries.indices.mapNotNull { idx ->

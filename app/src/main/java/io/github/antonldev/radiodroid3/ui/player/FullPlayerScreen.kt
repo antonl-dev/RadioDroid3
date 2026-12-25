@@ -187,6 +187,8 @@ internal fun FullPlayerScreen(
     }
 }
 
+private const val NETWORK_STAT_CHIP_WEIGHT = 1.4f
+
 @Composable
 private fun FullPlayerHeaderAndStats(
     state: FullPlayerUiState,
@@ -230,7 +232,7 @@ private fun FullPlayerHeaderAndStats(
     ) {
         StatChip(label = state.timePlayed, modifier = Modifier.weight(1f))
         if (state.networkUsage.isNotEmpty()) {
-            StatChip(label = state.networkUsage, modifier = Modifier.weight(1.4f))
+            StatChip(label = state.networkUsage, modifier = Modifier.weight(NETWORK_STAT_CHIP_WEIGHT))
         }
         StatChip(label = state.timeCached, modifier = Modifier.weight(1f))
     }

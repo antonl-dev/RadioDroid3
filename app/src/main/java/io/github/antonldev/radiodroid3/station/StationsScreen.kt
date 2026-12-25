@@ -302,7 +302,7 @@ private fun StationsSearchBar(
     LaunchedEffect(searchEditNonce) {
         if (searchEditNonce == 0) return@LaunchedEffect
         if (searchQuery.isNotEmpty()) {
-            delay(250)
+            delay(SEARCH_DEBOUNCE_MS)
         }
         onSearchSubmit(searchQuery)
     }
@@ -465,6 +465,9 @@ private fun StationsLazyList(
     }
 }
 
+private const val SEARCH_DEBOUNCE_MS = 250L
+private const val MIN_HIGH_BITRATE_KBPS = 128
+
 private fun filterAndSortStations(
     stations: List<DataRadioStation>,
     filters: StationFiltersState
@@ -472,7 +475,7 @@ private fun filterAndSortStations(
     val selectedCodec = filters.selectedCodec
     val selectedGenre = filters.selectedGenre
     val filtered = stations.filter { station ->
-        val matchesBitrate = !filters.minBitrate128 || station.Bitrate >= 128
+        val matchesBitrate = !filters.minBitrate128 || station.Bitrate >= MIN_HIGH_BITRATE_KBPS
         val matchesCodec = selectedCodec == null ||
             station.Codec.contains(selectedCodec, ignoreCase = true)
         val matchesMusic = !filters.musicOnly || !StationFilterHelpers.isTalkStation(station.TagsAll)

@@ -259,7 +259,7 @@ class FragmentStations : FragmentBase(), IFragmentSearchable, StationsFilter.Dat
 
             override fun getPostingDelay(constraint: CharSequence?): Long {
                 if (constraint == null) return 0
-                val delay = if (constraint.length < previousLength) 500L else 0L
+                val delay = if (constraint.length < previousLength) SEARCH_DELETE_DELAY_MS else 0L
                 previousLength = constraint.length
                 return delay
             }
@@ -342,7 +342,7 @@ class FragmentStations : FragmentBase(), IFragmentSearchable, StationsFilter.Dat
                 if (act is ActivityMain && isAdded) {
                     act.focusSearchView()
                 }
-            }, 500)
+            }, TV_SEARCH_FOCUS_DELAY_MS)
         }
     }
 
@@ -406,5 +406,7 @@ class FragmentStations : FragmentBase(), IFragmentSearchable, StationsFilter.Dat
         private const val KEY_SEARCH_LOADING = "stations_search"
         const val KEY_SEARCH_ENABLED = "SEARCH_ENABLED"
         private const val PREF_DATA_SAVER_WARN_HIGH_BITRATE = "data_saver_warn_high_bitrate"
+        private const val SEARCH_DELETE_DELAY_MS = 500L
+        private const val TV_SEARCH_FOCUS_DELAY_MS = 500L
     }
 }

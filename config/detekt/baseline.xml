@@ -35,22 +35,6 @@
     <ID>FunctionNaming:Utils.kt$Utils$@JvmStatic fun IconicsIcon(context: Context, icon: IIcon): IconicsDrawable</ID>
     <ID>LargeClass:ActivityMain.kt$ActivityMain : AppCompatActivityOnNavigationItemSelectedListenerOnItemSelectedListenerOnFileSelectedListenerOnTimeSetListenerSearchPreferenceResultListenerCastAwareActivity</ID>
     <ID>LargeClass:PlayerService.kt$PlayerService : JobIntentServicePlayerListener</ID>
-    <ID>MagicNumber:ActivityMain.kt$ActivityMain$180L</ID>
-    <ID>MagicNumber:FragmentAbout.kt$15f</ID>
-    <ID>MagicNumber:FragmentCategories.kt$50</ID>
-    <ID>MagicNumber:FragmentHistory.kt$5</ID>
-    <ID>MagicNumber:FragmentSettings.kt$FragmentSettings$100L</ID>
-    <ID>MagicNumber:FragmentSettings.kt$FragmentSettings$99</ID>
-    <ID>MagicNumber:FragmentStarred.kt$3</ID>
-    <ID>MagicNumber:FragmentStarred.kt$5</ID>
-    <ID>MagicNumber:FragmentStations.kt$FragmentStations$500</ID>
-    <ID>MagicNumber:FragmentStations.kt$FragmentStations.&lt;no name provided&gt;$500L</ID>
-    <ID>MagicNumber:FullPlayerComponents.kt$8</ID>
-    <ID>MagicNumber:FullPlayerScreen.kt$1.4f</ID>
-    <ID>MagicNumber:MaterialPreferenceDialogs.kt$12</ID>
-    <ID>MagicNumber:PlayerSelectorDialog.kt$10</ID>
-    <ID>MagicNumber:StationsScreen.kt$128</ID>
-    <ID>MagicNumber:StationsScreen.kt$250</ID>
     <ID>MagicNumber:Theme.kt$0xFF1A1C1E</ID>
     <ID>MagicNumber:Theme.kt$0xFF253140</ID>
     <ID>MagicNumber:Theme.kt$0xFF3E001D</ID>

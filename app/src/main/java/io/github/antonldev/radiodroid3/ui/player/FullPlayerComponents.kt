@@ -123,6 +123,8 @@ private fun FullPlayerArtPage(artUrl: String?, forceFreshArt: Boolean) {
     }
 }
 
+private const val MAX_INFO_TAGS = 8
+
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
 private fun FullPlayerInfoPage(
@@ -167,7 +169,7 @@ private fun FullPlayerInfoPage(
                     horizontalArrangement = Arrangement.spacedBy(6.dp),
                     verticalArrangement = Arrangement.spacedBy(4.dp)
                 ) {
-                    tags.take(8).forEach { tag ->
+                    tags.take(MAX_INFO_TAGS).forEach { tag ->
                         SuggestionChip(
                             onClick = { onTagClick(tag) },
                             label = { Text(tag, maxLines = 1) }

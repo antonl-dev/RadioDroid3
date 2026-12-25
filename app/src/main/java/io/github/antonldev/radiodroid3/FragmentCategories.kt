@@ -361,6 +361,8 @@ private fun CategoriesHeaderContent(
     }
 }
 
+private const val PILL_CORNER_PERCENT = 50
+
 @Composable
 private fun CategoryRowCard(
     category: DataCategory,
@@ -408,7 +410,7 @@ private fun CategoryRowCard(
             }
 
             Surface(
-                shape = RoundedCornerShape(50),
+                shape = RoundedCornerShape(PILL_CORNER_PERCENT),
                 color = MaterialTheme.colorScheme.secondaryContainer
             ) {
                 Text(

@@ -596,6 +596,8 @@ private fun MpdServerHeaderRow(
     }
 }
 
+private const val MPD_VOLUME_STEP = 10
+
 @Composable
 private fun MpdServerControlsRow(
     server: MPDServerData,
@@ -637,13 +639,13 @@ private fun MpdServerControlsRow(
         }
         if (isActive) {
             Row(verticalAlignment = Alignment.CenterVertically) {
-                TextButton(onClick = { onVolumeDelta(-10) }) { Text("−10") }
+                TextButton(onClick = { onVolumeDelta(-MPD_VOLUME_STEP) }) { Text("−10") }
                 Text(
                     text = "${server.volume}",
                     style = MaterialTheme.typography.bodyMedium,
                     modifier = Modifier.padding(horizontal = 4.dp)
                 )
-                TextButton(onClick = { onVolumeDelta(10) }) { Text("+10") }
+                TextButton(onClick = { onVolumeDelta(MPD_VOLUME_STEP) }) { Text("+10") }
             }
         }
     }
