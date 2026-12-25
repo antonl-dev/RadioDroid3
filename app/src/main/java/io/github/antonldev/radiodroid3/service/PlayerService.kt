@@ -18,8 +18,6 @@ import android.content.res.Resources
 import android.graphics.Bitmap
 import android.graphics.drawable.BitmapDrawable
 import android.graphics.drawable.Drawable
-import android.media.AudioAttributes
-import android.media.AudioFocusRequest
 import android.media.AudioManager
 import android.media.ToneGenerator
 import android.media.audiofx.AudioEffect
@@ -84,12 +82,11 @@ class PlayerService : JobIntentService(), RadioPlayer.PlayerListener {
     private var radioIcon: BitmapDrawable? = null
     private var radioPlayer: RadioPlayer? = null
 
-    private lateinit var audioManager: AudioManager
+    private lateinit var audioFocus: AudioFocus
     private var mediaSession: MediaSessionCompat? = null
     private lateinit var powerManager: PowerManager
     private var wakeLock: PowerManager.WakeLock? = null
     private var wifiLock: WifiManager.WifiLock? = null
-    private var audioFocusRequest: AudioFocusRequest? = null
 
     private val becomingNoisyReceiver = BecomingNoisyReceiver()
     private val headsetConnectionReceiver = HeadsetConnectionReceiver()
@@ -282,37 +279,15 @@ class PlayerService : JobIntentService(), RadioPlayer.PlayerListener {
     }
 
     private val afChangeListener = AudioManager.OnAudioFocusChangeListener { focusChange ->
-        val player = radioPlayer ?: return@OnAudioFocusChangeListener
-        if (!player.isLocal()) {
-            return@OnAudioFocusChangeListener
+        val player = radioPlayer?.takeIf { it.isLocal() } ?: return@OnAudioFocusChangeListener
+        if (BuildConfig.DEBUG) Log.d(TAG, "audio focus change: $focusChange")
+        val reaction = AudioFocusPolicy.react(focusChange, pauseReason, player.isPlaying())
+        if (reaction.resume) {
+            enableMediaSession()
+            resume()
         }
-
-        when (focusChange) {
-            AudioManager.AUDIOFOCUS_GAIN -> {
-                if (BuildConfig.DEBUG) Log.d(TAG, "audio focus gain")
-                if (pauseReason == PauseReason.FOCUS_LOSS_TRANSIENT) {
-                    enableMediaSession()
-                    resume()
-                }
-                player.setVolume(FULL_VOLUME)
-            }
-            AudioManager.AUDIOFOCUS_LOSS -> {
-                if (BuildConfig.DEBUG) Log.d(TAG, "audio focus loss")
-                if (player.isPlaying()) {
-                    pause(PauseReason.FOCUS_LOSS)
-                }
-            }
-            AudioManager.AUDIOFOCUS_LOSS_TRANSIENT -> {
-                if (BuildConfig.DEBUG) Log.d(TAG, "audio focus loss transient")
-                if (player.isPlaying()) {
-                    pause(PauseReason.FOCUS_LOSS_TRANSIENT)
-                }
-            }
-            AudioManager.AUDIOFOCUS_LOSS_TRANSIENT_CAN_DUCK -> {
-                if (BuildConfig.DEBUG) Log.d(TAG, "audio focus loss transient can duck")
-                player.setVolume(DUCK_VOLUME)
-            }
-        }
+        reaction.pauseFor?.let { pause(it) }
+        reaction.volume?.let { player.setVolume(it) }
     }
 
     private val connectivityCallback =
@@ -387,7 +362,7 @@ class PlayerService : JobIntentService(), RadioPlayer.PlayerListener {
         itsContext = this
         sleepTimer = createSleepTimer()
         powerManager = itsContext.getSystemService(Context.POWER_SERVICE) as PowerManager
-        audioManager = itsContext.getSystemService(Context.AUDIO_SERVICE) as AudioManager
+        audioFocus = AudioFocus(itsContext.getSystemService(Context.AUDIO_SERVICE) as AudioManager, afChangeListener)
         radioIcon = ResourcesCompat.getDrawable(resources, R.drawable.ic_launcher, null) as? BitmapDrawable
 
         radioPlayer = RadioPlayer(this).also {
@@ -627,8 +602,7 @@ class PlayerService : JobIntentService(), RadioPlayer.PlayerListener {
             downloadRadioIcon()
         }
 
-        val result = acquireAudioFocus()
-        if (result == AudioManager.AUDIOFOCUS_REQUEST_GRANTED) {
+        if (acquireAudioFocus()) {
             enableMediaSession()
             liveInfo = StreamLiveInfo(null)
             streamInfo = null
@@ -783,43 +757,19 @@ class PlayerService : JobIntentService(), RadioPlayer.PlayerListener {
         }
     }
 
-    private fun acquireAudioFocus(): Int {
+    private fun acquireAudioFocus(): Boolean {
         if (BuildConfig.DEBUG) Log.d(TAG, "acquiring audio focus.")
-        val result = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
-            val req = audioFocusRequest ?: AudioFocusRequest.Builder(AudioManager.AUDIOFOCUS_GAIN)
-                .setAudioAttributes(
-                    AudioAttributes.Builder()
-                        .setUsage(AudioAttributes.USAGE_MEDIA)
-                        .setContentType(AudioAttributes.CONTENT_TYPE_MUSIC)
-                        .build()
-                )
-                .setOnAudioFocusChangeListener(afChangeListener)
-                .build()
-                .also { audioFocusRequest = it }
-            audioManager.requestAudioFocus(req)
-        } else {
-            audioManager.requestAudioFocus(
-                afChangeListener,
-                AudioManager.STREAM_MUSIC,
-                AudioManager.AUDIOFOCUS_GAIN
-            )
-        }
-
-        if (result != AudioManager.AUDIOFOCUS_REQUEST_GRANTED) {
+        val granted = audioFocus.request()
+        if (!granted) {
             Log.e(TAG, "acquiring audio focus failed!")
             toastOnUi(R.string.error_grant_audiofocus)
         }
-
-        return result
+        return granted
     }
 
     private fun releaseAudioFocus() {
         if (BuildConfig.DEBUG) Log.d(TAG, "releasing audio focus.")
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
-            audioFocusRequest?.let { audioManager.abandonAudioFocusRequest(it) }
-        } else {
-            audioManager.abandonAudioFocus(afChangeListener)
-        }
+        audioFocus.abandon()
     }
 
     internal fun acquireWakeLockAndWifiLock() {
@@ -1253,8 +1203,7 @@ class PlayerService : JobIntentService(), RadioPlayer.PlayerListener {
         internal const val ACTION_SLEEP_TIMER_EXPIRED = "sleep_timer_expired"
         private const val REQUEST_CODE_SLEEP_TIMER = 1002
 
-        private const val FULL_VOLUME = 100f
-        private const val DUCK_VOLUME = 40f
+        private const val FULL_VOLUME = AudioFocusPolicy.FULL_VOLUME
         private const val METERED_CONNECTION_WARNING_COOLDOWN = 20 * 1000
         private const val AUDIO_WARNING_DURATION = 2000
         private const val NORMAL_FADE_IN_DURATION_MS = 350L
