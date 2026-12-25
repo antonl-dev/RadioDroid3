@@ -7,8 +7,6 @@
     <ID>FunctionNaming:FragmentBase.kt$FragmentBase$@JvmOverloads fun DownloadUrl(forceUpdate: Boolean, displayProgress: Boolean = true)</ID>
     <ID>FunctionNaming:FragmentBase.kt$FragmentBase$protected open fun DownloadFinished()</ID>
     <ID>FunctionNaming:FragmentBase.kt$FragmentBase$protected open fun DownloadStarted()</ID>
-    <ID>FunctionNaming:FragmentBase.kt$FragmentBase$protected open fun RefreshListGui()</ID>
-    <ID>FunctionNaming:IAdapterRefreshable.kt$IAdapterRefreshable$fun RefreshListGui()</ID>
     <ID>LargeClass:ActivityMain.kt$ActivityMain : AppCompatActivityOnNavigationItemSelectedListenerOnItemSelectedListenerOnFileSelectedListenerOnTimeSetListenerSearchPreferenceResultListenerCastAwareActivity</ID>
     <ID>LargeClass:PlayerService.kt$PlayerService : JobIntentServicePlayerListener</ID>
     <ID>TooManyFunctions:ActivityMain.kt$ActivityMain : AppCompatActivityOnNavigationItemSelectedListenerOnItemSelectedListenerOnFileSelectedListenerOnTimeSetListenerSearchPreferenceResultListenerCastAwareActivity</ID>

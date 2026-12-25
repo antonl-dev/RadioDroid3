@@ -77,10 +77,10 @@ class FragmentHistory : Fragment(), IAdapterRefreshable {
         val act = activity ?: return
         val radioDroidApp = act.application as RadioDroidApp
         Utils.showPlaySelection(radioDroidApp, theStation, act.supportFragmentManager)
-        RefreshListGui()
+        refreshListGui()
     }
 
-    override fun RefreshListGui() {
+    override fun refreshListGui() {
         if (!::historyManager.isInitialized) return
         if (BuildConfig.DEBUG) Log.d(TAG, "refreshing the stations list.")
         val stations = historyManager.getList().toList()
@@ -97,7 +97,7 @@ class FragmentHistory : Fragment(), IAdapterRefreshable {
         val radioDroidApp = act.application as RadioDroidApp
         historyManager = radioDroidApp.historyManager
 
-        RefreshListGui()
+        refreshListGui()
 
         return ComposeView(requireContext()).apply {
             setViewCompositionStrategy(ViewCompositionStrategy.DisposeOnViewTreeLifecycleDestroyed)
@@ -112,12 +112,12 @@ class FragmentHistory : Fragment(), IAdapterRefreshable {
                         onStationClick = { onStationClick(it) },
                         onRemoveStation = { station ->
                             val removedIdx = historyManager.remove(station.StationUuid)
-                            RefreshListGui()
+                            refreshListGui()
                             removedIdx
                         },
                         onRestoreStation = { station, index ->
                             historyManager.restore(station, index)
-                            RefreshListGui()
+                            refreshListGui()
                         }
                     )
                 }
@@ -145,7 +145,7 @@ class FragmentHistory : Fragment(), IAdapterRefreshable {
             if (result != null) {
                 Log.d(TAG, "Found items: ${result.size}")
                 syncList(result)
-                RefreshListGui()
+                refreshListGui()
             } else {
                 context?.let { ctx ->
                     Toast.makeText(

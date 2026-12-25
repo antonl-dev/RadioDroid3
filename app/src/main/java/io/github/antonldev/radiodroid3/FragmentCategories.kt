@@ -157,7 +157,7 @@ class FragmentCategories : FragmentBase() {
         parsedRawResult = rawResult
     }
 
-    override fun RefreshListGui() {
+    override fun refreshListGui() {
         val ctx = context ?: return
         val raw = getUrlResult() ?: return
 
@@ -180,7 +180,7 @@ class FragmentCategories : FragmentBase() {
         container: ViewGroup?,
         savedInstanceState: Bundle?
     ): View {
-        RefreshListGui()
+        refreshListGui()
 
         return ComposeView(requireContext()).apply {
             setViewCompositionStrategy(ViewCompositionStrategy.DisposeOnViewTreeLifecycleDestroyed)

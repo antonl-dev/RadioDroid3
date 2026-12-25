@@ -166,7 +166,7 @@ class FragmentStations : FragmentBase(), IFragmentSearchable, StationsFilter.Dat
         vm.parseOrGetCached(rawResult, showBroken)
     }
 
-    override fun RefreshListGui() {
+    override fun refreshListGui() {
         if (!hasUrl()) {
             return
         }
@@ -215,7 +215,7 @@ class FragmentStations : FragmentBase(), IFragmentSearchable, StationsFilter.Dat
         if (searchEnabled) {
             stationsFilter = createGlobalStationsFilter()
         }
-        RefreshListGui()
+        refreshListGui()
         if (searchEnabled) {
             restoreOrRunSearch()
         }

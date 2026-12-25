@@ -104,7 +104,7 @@ class FragmentStarred : Fragment(), IAdapterRefreshable {
         Utils.showPlaySelection(radioDroidApp, theStation, act.supportFragmentManager)
     }
 
-    override fun RefreshListGui() {
+    override fun refreshListGui() {
         if (!::favouriteManager.isInitialized) return
         if (BuildConfig.DEBUG) Log.d(TAG, "refreshing the stations list.")
         val stations = favouriteManager.getList().toList()
@@ -126,7 +126,7 @@ class FragmentStarred : Fragment(), IAdapterRefreshable {
             sharedPref.getBoolean("icons_only_favorites_style", true)
         uiState.update { it.copy(iconsOnly = iconsOnly) }
 
-        RefreshListGui()
+        refreshListGui()
 
         return ComposeView(requireContext()).apply {
             setViewCompositionStrategy(ViewCompositionStrategy.DisposeOnViewTreeLifecycleDestroyed)
@@ -180,7 +180,7 @@ class FragmentStarred : Fragment(), IAdapterRefreshable {
             if (result != null) {
                 Log.d(TAG, "Found items: ${result.size}")
                 syncList(result)
-                RefreshListGui()
+                refreshListGui()
             } else {
                 context?.let { ctx ->
                     Toast.makeText(

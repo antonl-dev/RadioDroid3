@@ -66,7 +66,7 @@ open class FragmentBase : Fragment() {
         }
 
         if (url == null || !TextUtils.isGraphic(url)) {
-            RefreshListGui()
+            refreshListGui()
         } else {
             launchDownloadJob(act, url, forceUpdate, showBroken, displayProgress)
         }
@@ -155,7 +155,7 @@ open class FragmentBase : Fragment() {
         withContext(Dispatchers.Default) {
             processResultInBackground(result)
         }
-        RefreshListGui()
+        refreshListGui()
     }
 
     private fun setLoadingIndicator(loadingKey: String, active: Boolean) {
@@ -170,7 +170,7 @@ open class FragmentBase : Fragment() {
     protected open suspend fun processResultInBackground(rawResult: String) {
     }
 
-    protected open fun RefreshListGui() {
+    protected open fun refreshListGui() {
     }
 
     protected open fun DownloadStarted() {

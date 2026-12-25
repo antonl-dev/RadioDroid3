@@ -639,7 +639,7 @@ class ActivityMain : AppCompatActivity(),
 
                     val currentFragment = mFragmentManager.fragments.lastOrNull()
                     if (currentFragment is FragmentHistory) {
-                        currentFragment.RefreshListGui()
+                        currentFragment.refreshListGui()
                     }
                 }
             }
