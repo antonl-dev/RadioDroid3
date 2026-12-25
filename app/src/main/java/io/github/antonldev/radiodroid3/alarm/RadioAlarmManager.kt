@@ -111,35 +111,47 @@ class RadioAlarmManager(private val context: Context) {
 
         val sharedPref = PreferenceManager.getDefaultSharedPreferences(context)
         val ids = sharedPref.getString("alarm.ids", "") ?: ""
-        if (ids.isNotEmpty()) {
-            val idsArr = ids.split(",")
-            if (BuildConfig.DEBUG) {
-                Log.d("ALARM", "load() - ${idsArr.size}")
-            }
-            for (id in idsArr) {
-                val alarm = DataRadioStationAlarm()
-                alarm.station = DataRadioStation.DecodeJsonSingle(sharedPref.getString("alarm.$id.station", null))
-                val weekDaysString = sharedPref.getString("alarm.$id.weekDays", "[]")
-                val gson = Gson()
-                alarm.weekDays = gson.fromJson(weekDaysString, object : TypeToken<List<Int>>() {}.type)
-                alarm.hour = sharedPref.getInt("alarm.$id.timeHour", 0)
-                alarm.minute = sharedPref.getInt("alarm.$id.timeMinutes", 0)
-                alarm.enabled = sharedPref.getBoolean("alarm.$id.enabled", false)
-                alarm.repeating = sharedPref.getBoolean("alarm.$id.repeating", false)
-
-                try {
-                    alarm.id = id.toInt()
-                    if (alarm.station != null) {
-                        list.add(alarm)
-                    }
-                } catch (e: NumberFormatException) {
-                    Log.e("ALARM", "could not decode:$id", e)
-                }
-            }
-        } else {
+        if (ids.isEmpty()) {
             Log.w("ALARM", "empty load() string")
+            _alarmsFlow.value = list.toList()
+            return
+        }
+
+        val idsArr = ids.split(",")
+        if (BuildConfig.DEBUG) {
+            Log.d("ALARM", "load() - ${idsArr.size}")
+        }
+        val gson = Gson()
+        for (id in idsArr) {
+            val alarm = parseAlarm(sharedPref, gson, id) ?: continue
+            list.add(alarm)
         }
         _alarmsFlow.value = list.toList()
+    }
+
+    private fun parseAlarm(
+        sharedPref: android.content.SharedPreferences,
+        gson: Gson,
+        id: String
+    ): DataRadioStationAlarm? {
+        val alarmId = try {
+            id.toInt()
+        } catch (e: NumberFormatException) {
+            Log.e("ALARM", "could not decode:$id", e)
+            return null
+        }
+        val station = DataRadioStation.DecodeJsonSingle(sharedPref.getString("alarm.$id.station", null))
+            ?: return null
+        val weekDaysString = sharedPref.getString("alarm.$id.weekDays", "[]")
+        return DataRadioStationAlarm().apply {
+            this.id = alarmId
+            this.station = station
+            weekDays = gson.fromJson(weekDaysString, object : TypeToken<List<Int>>() {}.type)
+            hour = sharedPref.getInt("alarm.$id.timeHour", 0)
+            minute = sharedPref.getInt("alarm.$id.timeMinutes", 0)
+            enabled = sharedPref.getBoolean("alarm.$id.enabled", false)
+            repeating = sharedPref.getBoolean("alarm.$id.repeating", false)
+        }
     }
 
     fun setEnabled(alarmId: Int, enabled: Boolean) {

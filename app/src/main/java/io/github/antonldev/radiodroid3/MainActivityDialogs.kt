@@ -57,27 +57,29 @@ internal object MainActivityDialogs {
         try {
             activity.contentResolver.openInputStream(uri)?.let { isStream ->
                 val reader = InputStreamReader(isStream)
-                var displayName = ""
-                try {
-                    activity.contentResolver.query(uri, null, null, null, null)?.use { cursor ->
-                        if (cursor.moveToFirst()) {
-                            val nameIndex = cursor.getColumnIndex(OpenableColumns.DISPLAY_NAME)
-                            if (nameIndex >= 0) {
-                                displayName = cursor.getString(nameIndex) ?: ""
-                            }
-                        }
-                    }
-                } catch (e: SecurityException) {
-                    Log.e(TAG, "Unable to get display name from SAF Uri", e)
-                } catch (e: IllegalArgumentException) {
-                    Log.e(TAG, "Unable to get display name from SAF Uri", e)
-                }
+                val displayName = resolveDisplayName(activity, uri)
                 favouriteManager.LoadM3USimple(reader, displayName)
             }
         } catch (e: IOException) {
             Log.e(TAG, "Unable to load from file $e")
         } catch (e: SecurityException) {
             Log.e(TAG, "Unable to load from file $e")
+        }
+    }
+
+    private fun resolveDisplayName(activity: ActivityMain, uri: Uri): String {
+        return try {
+            activity.contentResolver.query(uri, null, null, null, null)?.use { cursor ->
+                if (!cursor.moveToFirst()) return ""
+                val nameIndex = cursor.getColumnIndex(OpenableColumns.DISPLAY_NAME)
+                if (nameIndex >= 0) cursor.getString(nameIndex) ?: "" else ""
+            } ?: ""
+        } catch (e: SecurityException) {
+            Log.e(TAG, "Unable to get display name from SAF Uri", e)
+            ""
+        } catch (e: IllegalArgumentException) {
+            Log.e(TAG, "Unable to get display name from SAF Uri", e)
+            ""
         }
     }
 

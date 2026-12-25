@@ -30,22 +30,24 @@ class MediaSessionCallback(
             Intent.EXTRA_KEY_EVENT,
             KeyEvent::class.java
         )
+        if (event == null || event.keyCode != KeyEvent.KEYCODE_HEADSETHOOK) {
+            return super.onMediaButtonEvent(mediaButtonEvent)
+        }
+        if (event.action == KeyEvent.ACTION_UP && !event.isLongPress) {
+            togglePlayPauseFromHook()
+        }
+        return true
+    }
 
-        return if (event != null && event.keyCode == KeyEvent.KEYCODE_HEADSETHOOK) {
-            if (event.action == KeyEvent.ACTION_UP && !event.isLongPress) {
-                try {
-                    if (playerService.isPlaying) {
-                        playerService.Pause(PauseReason.USER)
-                    } else {
-                        playerService.Resume()
-                    }
-                } catch (e: RemoteException) {
-                    Log.e(TAG, "RemoteException handling media button event", e)
-                }
+    private fun togglePlayPauseFromHook() {
+        try {
+            if (playerService.isPlaying) {
+                playerService.Pause(PauseReason.USER)
+            } else {
+                playerService.Resume()
             }
-            true
-        } else {
-            super.onMediaButtonEvent(mediaButtonEvent)
+        } catch (e: RemoteException) {
+            Log.e(TAG, "RemoteException handling media button event", e)
         }
     }
 

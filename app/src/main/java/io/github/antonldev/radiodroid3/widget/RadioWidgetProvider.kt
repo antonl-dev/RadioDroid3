@@ -30,27 +30,30 @@ class RadioWidgetProvider : AppWidgetProvider() {
 
     override fun onReceive(context: Context, intent: Intent) {
         super.onReceive(context, intent)
-        if (ACTION_PLAY_PAUSE == intent.action) {
-            PlayerServiceUtil.bindService(context.applicationContext)
-            if (PlayerServiceUtil.isPlaying()) {
-                PlayerServiceUtil.pause(PauseReason.USER)
-            } else {
-                val app = context.applicationContext as? RadioDroidApp
-                val station = PlayerServiceUtil.getCurrentStation() ?: app?.historyManager?.getFirst()
-                if (station != null && app != null) {
-                    Utils.playAndWarnIfMetered(app, station, PlayerType.RADIODROID) {
-                        PlayerServiceUtil.play(station)
-                    }
-                } else if (station != null) {
-                    PlayerServiceUtil.play(station)
-                } else {
-                    val launchIntent = Intent(context, ActivityMain::class.java).apply {
-                        flags = Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP
-                    }
-                    context.startActivity(launchIntent)
-                }
+        if (ACTION_PLAY_PAUSE != intent.action) return
+        handlePlayPause(context)
+        updateAllWidgets(context)
+    }
+
+    private fun handlePlayPause(context: Context) {
+        PlayerServiceUtil.bindService(context.applicationContext)
+        if (PlayerServiceUtil.isPlaying()) {
+            PlayerServiceUtil.pause(PauseReason.USER)
+            return
+        }
+        val app = context.applicationContext as? RadioDroidApp
+        val station = PlayerServiceUtil.getCurrentStation() ?: app?.historyManager?.getFirst()
+        if (station != null && app != null) {
+            Utils.playAndWarnIfMetered(app, station, PlayerType.RADIODROID) {
+                PlayerServiceUtil.play(station)
             }
-            updateAllWidgets(context)
+        } else if (station != null) {
+            PlayerServiceUtil.play(station)
+        } else {
+            val launchIntent = Intent(context, ActivityMain::class.java).apply {
+                flags = Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP
+            }
+            context.startActivity(launchIntent)
         }
     }
 
