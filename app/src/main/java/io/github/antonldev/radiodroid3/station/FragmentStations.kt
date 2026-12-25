@@ -212,49 +212,11 @@ class FragmentStations : FragmentBase(), IFragmentSearchable, StationsFilter.Dat
         }
 
         if (searchEnabled) {
-            val filter = StationsFilter(requireContext(), StationsFilter.FilterType.GLOBAL, this)
-            filter.setDelayer(object : CustomFilter.Delayer {
-                private var previousLength = 0
-
-                override fun getPostingDelay(constraint: CharSequence?): Long {
-                    if (constraint == null) {
-                        return 0
-                    }
-
-                    var delay = 0L
-                    if (constraint.length < previousLength) {
-                        delay = 500L
-                    }
-                    previousLength = constraint.length
-
-                    return delay
-                }
-            })
-            stationsFilter = filter
+            stationsFilter = createGlobalStationsFilter()
         }
-
         RefreshListGui()
-
         if (searchEnabled) {
-            val vm = ViewModelProvider(requireActivity())[SearchViewModel::class.java]
-            searchViewModel = vm
-            if (!lastQuery.isNullOrBlank()) {
-                Log.d("STATIONS", "do queued search for: $lastQuery style=$lastSearchStyle")
-                stationsFilter?.clearList()
-                Search(lastSearchStyle, lastQuery)
-            } else if (vm.hasSearched) {
-                lastQuery = vm.query
-                lastSearchStyle = vm.searchStyle
-                uiState.update {
-                    it.copy(
-                        searchQuery = vm.query,
-                        hasSearched = true,
-                        stations = vm.stations,
-                        hasError = vm.hasError,
-                        isRefreshing = false
-                    )
-                }
-            }
+            restoreOrRunSearch()
         }
 
         return ComposeView(requireContext()).apply {
@@ -271,59 +233,100 @@ class FragmentStations : FragmentBase(), IFragmentSearchable, StationsFilter.Dat
                         searchQuery = state.searchQuery,
                         hasSearched = state.hasSearched,
                         focusSearchRequest = state.focusSearchRequest,
-                        onFocusSearchHandled = {
-                            uiState.update { it.copy(focusSearchRequest = 0) }
-                        },
-                        onSearchQueryChange = { newQuery ->
-                            if (searchEnabled) {
-                                searchViewModel?.updateQuery(newQuery)
-                            }
-                            if (newQuery.isBlank()) {
-                                lastQuery = ""
-                                uiState.update {
-                                    it.copy(
-                                        searchQuery = newQuery,
-                                        hasSearched = false,
-                                        stations = emptyList(),
-                                        hasError = false
-                                    )
-                                }
-                            } else {
-                                uiState.update { it.copy(searchQuery = newQuery) }
-                            }
-                        },
+                        onFocusSearchHandled = { uiState.update { it.copy(focusSearchRequest = 0) } },
+                        onSearchQueryChange = { handleSearchQueryChange(it) },
                         onSearchSubmit = { query ->
                             performStationSearch(StationsFilter.SearchStyle.ByName, query)
                         },
-                        onDismissHighBitrate = {
-                            uiState.update { it.copy(highBitratePrompt = null) }
-                        },
+                        onDismissHighBitrate = { uiState.update { it.copy(highBitratePrompt = null) } },
                         onConfirmHighBitrate = { prompt, dontAskAgain ->
-                            if (dontAskAgain) {
-                                PreferenceManager.getDefaultSharedPreferences(requireContext())
-                                    .edit()
-                                    .putBoolean(PREF_DATA_SAVER_WARN_HIGH_BITRATE, false)
-                                    .apply()
-                            }
-                            uiState.update { it.copy(highBitratePrompt = null) }
-                            onStationClick(prompt.station, prompt.pos)
+                            confirmHighBitrate(prompt, dontAskAgain)
                         },
-                        onRefresh = {
-                            if (hasUrl()) {
-                                uiState.update { it.copy(isRefreshing = true) }
-                                DownloadUrl(true, false)
-                            } else if (searchEnabled) {
-                                uiState.update { it.copy(isRefreshing = true) }
-                                stationsFilter?.clearList()
-                                Search(lastSearchStyle, lastQuery)
-                            }
-                        },
+                        onRefresh = { handleRefresh() },
                         onRetry = { Search(lastSearchStyle, lastQuery) },
                         onGroupClick = { group, index -> onGroupClick(group, index) },
                         onStationClick = { station, index -> onStationClick(station, index) }
                     )
                 }
             }
+        }
+    }
+
+    private fun createGlobalStationsFilter(): StationsFilter {
+        val filter = StationsFilter(requireContext(), StationsFilter.FilterType.GLOBAL, this)
+        filter.setDelayer(object : CustomFilter.Delayer {
+            private var previousLength = 0
+
+            override fun getPostingDelay(constraint: CharSequence?): Long {
+                if (constraint == null) return 0
+                val delay = if (constraint.length < previousLength) 500L else 0L
+                previousLength = constraint.length
+                return delay
+            }
+        })
+        return filter
+    }
+
+    private fun restoreOrRunSearch() {
+        val vm = ViewModelProvider(requireActivity())[SearchViewModel::class.java]
+        searchViewModel = vm
+        if (!lastQuery.isNullOrBlank()) {
+            Log.d("STATIONS", "do queued search for: $lastQuery style=$lastSearchStyle")
+            stationsFilter?.clearList()
+            Search(lastSearchStyle, lastQuery)
+        } else if (vm.hasSearched) {
+            lastQuery = vm.query
+            lastSearchStyle = vm.searchStyle
+            uiState.update {
+                it.copy(
+                    searchQuery = vm.query,
+                    hasSearched = true,
+                    stations = vm.stations,
+                    hasError = vm.hasError,
+                    isRefreshing = false
+                )
+            }
+        }
+    }
+
+    private fun handleSearchQueryChange(newQuery: String) {
+        if (searchEnabled) {
+            searchViewModel?.updateQuery(newQuery)
+        }
+        if (newQuery.isBlank()) {
+            lastQuery = ""
+            uiState.update {
+                it.copy(
+                    searchQuery = newQuery,
+                    hasSearched = false,
+                    stations = emptyList(),
+                    hasError = false
+                )
+            }
+        } else {
+            uiState.update { it.copy(searchQuery = newQuery) }
+        }
+    }
+
+    private fun confirmHighBitrate(prompt: HighBitratePrompt, dontAskAgain: Boolean) {
+        if (dontAskAgain) {
+            PreferenceManager.getDefaultSharedPreferences(requireContext())
+                .edit()
+                .putBoolean(PREF_DATA_SAVER_WARN_HIGH_BITRATE, false)
+                .apply()
+        }
+        uiState.update { it.copy(highBitratePrompt = null) }
+        onStationClick(prompt.station, prompt.pos)
+    }
+
+    private fun handleRefresh() {
+        if (hasUrl()) {
+            uiState.update { it.copy(isRefreshing = true) }
+            DownloadUrl(true, false)
+        } else if (searchEnabled) {
+            uiState.update { it.copy(isRefreshing = true) }
+            stationsFilter?.clearList()
+            Search(lastSearchStyle, lastQuery)
         }
     }
 

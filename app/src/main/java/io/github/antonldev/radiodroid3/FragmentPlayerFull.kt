@@ -137,39 +137,7 @@ class FragmentPlayerFull : Fragment() {
         savedInstanceState: Bundle?
     ): View {
         val radioDroidApp = requireActivity().application as RadioDroidApp
-
-        recordingsManager = radioDroidApp.recordingsManager
-        viewLifecycleOwner.lifecycleScope.launch {
-            viewLifecycleOwner.repeatOnLifecycle(Lifecycle.State.STARTED) {
-                recordingsManager.savedRecordingsFlow.collect {
-                    updateRecordings()
-                }
-            }
-        }
-
-        favouriteManager = radioDroidApp.favouriteManager
-        trackHistoryRepository = radioDroidApp.trackHistoryRepository
-        viewLifecycleOwner.lifecycleScope.launch {
-            viewLifecycleOwner.repeatOnLifecycle(Lifecycle.State.STARTED) {
-                launch {
-                    favouriteManager.stationUuidsFlow.collect {
-                        updateFavouriteButton()
-                    }
-                }
-                launch {
-                    PlayerEvents.stateChanges.collect { fullUpdate() }
-                }
-                launch {
-                    PlayerEvents.metaUpdates.collect { fullUpdate() }
-                }
-            }
-        }
-
-        trackHistoryViewModel = ViewModelProvider(this)[TrackHistoryViewModel::class.java]
-        trackHistoryViewModel.allHistoryPaged.observe(viewLifecycleOwner) { songHistoryEntries ->
-            val items = songHistoryEntries?.snapshot()?.filterNotNull() ?: emptyList()
-            uiState.update { it.copy(historyEntries = items) }
-        }
+        observePlayerAndHistory(radioDroidApp)
 
         return ComposeView(requireContext()).apply {
             setViewCompositionStrategy(ViewCompositionStrategy.DisposeOnViewTreeLifecycleDestroyed)
@@ -184,23 +152,7 @@ class FragmentPlayerFull : Fragment() {
                         state = state,
                         scrollState = scrollState,
                         requestedBottomTab = bottomTabRequest,
-                        onPlayPause = {
-                            if (PlayerServiceUtil.isPlaying()) {
-                                if (PlayerServiceUtil.isRecording()) {
-                                    PlayerServiceUtil.stopRecording()
-                                    updateRunningRecording()
-                                }
-                                PlayerServiceUtil.pause(PauseReason.USER)
-                            } else {
-                                playLastFromHistory()
-                            }
-                            updatePlaybackButtons(PlayerServiceUtil.isPlaying(), PlayerServiceUtil.isRecording())
-                            mainHandler.postDelayed({
-                                if (!isAdded) return@postDelayed
-                                updatePlaybackButtons(PlayerServiceUtil.isPlaying(), PlayerServiceUtil.isRecording())
-                                fullUpdate()
-                            }, 100)
-                        },
+                        onPlayPause = { handlePlayPauseClick() },
                         onPrev = {
                             PlayerServiceUtil.skipToPrevious()
                             mainHandler.postDelayed({ fullUpdate() }, 100)
@@ -209,57 +161,10 @@ class FragmentPlayerFull : Fragment() {
                             PlayerServiceUtil.skipToNext()
                             mainHandler.postDelayed({ fullUpdate() }, 100)
                         },
-                        onRewind = {
-                            if (PlayerServiceUtil.isBehindLive()) {
-                                PlayerServiceUtil.seekToLive()
-                            } else {
-                                PlayerServiceUtil.seekBackward(REWIND_STEP_MS)
-                            }
-                            mainHandler.postDelayed({
-                                if (!isAdded) return@postDelayed
-                                updatePlaybackButtons(PlayerServiceUtil.isPlaying(), PlayerServiceUtil.isRecording())
-                            }, 200)
-                        },
-                        onRecord = {
-                            if (PlayerServiceUtil.isPlaying()) {
-                                if (PlayerServiceUtil.isRecording()) {
-                                    PlayerServiceUtil.stopRecording()
-                                } else {
-                                    if (recordingsManager.hasRecordingPermission()) {
-                                        PlayerServiceUtil.startRecording()
-                                    } else {
-                                        @Suppress("DEPRECATION")
-                                        requestPermissions(
-                                            recordingsManager.getRequiredPermissions(),
-                                            PERM_REQ_STORAGE_RECORD
-                                        )
-                                    }
-                                }
-                                updatePlaybackButtons(PlayerServiceUtil.isPlaying(), PlayerServiceUtil.isRecording())
-                                updateRunningRecording()
-                                mainHandler.postDelayed({
-                                    if (!isAdded) return@postDelayed
-                                    updatePlaybackButtons(
-                                        PlayerServiceUtil.isPlaying(),
-                                        PlayerServiceUtil.isRecording()
-                                    )
-                                    updateRunningRecording()
-                                }, 500)
-                                requestedBottomTab.value = 1
-                            }
-                        },
-                        onToggleFavourite = {
-                            val station = Utils.getCurrentOrLastStation(requireContext()) ?: return@FullPlayerScreen
-                            if (favouriteManager.has(station.StationUuid)) {
-                                StationActions.removeFromFavourites(requireContext(), null, station)
-                            } else {
-                                StationActions.markAsFavourite(requireContext(), station)
-                            }
-                            updateFavouriteButton()
-                        },
-                        onOpenRecording = { recording ->
-                            openRecording(recording)
-                        },
+                        onRewind = { handleRewindClick() },
+                        onRecord = { handleRecordClick() },
+                        onToggleFavourite = { handleToggleFavouriteClick() },
+                        onOpenRecording = { recording -> openRecording(recording) },
                         onTagClick = { tag ->
                             (activity as? ActivityMain)?.searchByTagAndCollapsePlayer(tag)
                         }
@@ -267,6 +172,99 @@ class FragmentPlayerFull : Fragment() {
                 }
             }
         }
+    }
+
+    private fun observePlayerAndHistory(radioDroidApp: RadioDroidApp) {
+        recordingsManager = radioDroidApp.recordingsManager
+        viewLifecycleOwner.lifecycleScope.launch {
+            viewLifecycleOwner.repeatOnLifecycle(Lifecycle.State.STARTED) {
+                recordingsManager.savedRecordingsFlow.collect { updateRecordings() }
+            }
+        }
+
+        favouriteManager = radioDroidApp.favouriteManager
+        trackHistoryRepository = radioDroidApp.trackHistoryRepository
+        viewLifecycleOwner.lifecycleScope.launch {
+            viewLifecycleOwner.repeatOnLifecycle(Lifecycle.State.STARTED) {
+                launch {
+                    favouriteManager.stationUuidsFlow.collect { updateFavouriteButton() }
+                }
+                launch { PlayerEvents.stateChanges.collect { fullUpdate() } }
+                launch { PlayerEvents.metaUpdates.collect { fullUpdate() } }
+            }
+        }
+
+        trackHistoryViewModel = ViewModelProvider(this)[TrackHistoryViewModel::class.java]
+        trackHistoryViewModel.allHistoryPaged.observe(viewLifecycleOwner) { songHistoryEntries ->
+            val items = songHistoryEntries?.snapshot()?.filterNotNull() ?: emptyList()
+            uiState.update { it.copy(historyEntries = items) }
+        }
+    }
+
+    private fun handlePlayPauseClick() {
+        if (PlayerServiceUtil.isPlaying()) {
+            if (PlayerServiceUtil.isRecording()) {
+                PlayerServiceUtil.stopRecording()
+                updateRunningRecording()
+            }
+            PlayerServiceUtil.pause(PauseReason.USER)
+        } else {
+            playLastFromHistory()
+        }
+        updatePlaybackButtons(PlayerServiceUtil.isPlaying(), PlayerServiceUtil.isRecording())
+        mainHandler.postDelayed({
+            if (!isAdded) return@postDelayed
+            updatePlaybackButtons(PlayerServiceUtil.isPlaying(), PlayerServiceUtil.isRecording())
+            fullUpdate()
+        }, 100)
+    }
+
+    private fun handleRewindClick() {
+        if (PlayerServiceUtil.isBehindLive()) {
+            PlayerServiceUtil.seekToLive()
+        } else {
+            PlayerServiceUtil.seekBackward(REWIND_STEP_MS)
+        }
+        mainHandler.postDelayed({
+            if (!isAdded) return@postDelayed
+            updatePlaybackButtons(PlayerServiceUtil.isPlaying(), PlayerServiceUtil.isRecording())
+        }, 200)
+    }
+
+    private fun handleRecordClick() {
+        if (!PlayerServiceUtil.isPlaying()) return
+        if (PlayerServiceUtil.isRecording()) {
+            PlayerServiceUtil.stopRecording()
+        } else if (recordingsManager.hasRecordingPermission()) {
+            PlayerServiceUtil.startRecording()
+        } else {
+            @Suppress("DEPRECATION")
+            requestPermissions(
+                recordingsManager.getRequiredPermissions(),
+                PERM_REQ_STORAGE_RECORD
+            )
+        }
+        updatePlaybackButtons(PlayerServiceUtil.isPlaying(), PlayerServiceUtil.isRecording())
+        updateRunningRecording()
+        mainHandler.postDelayed({
+            if (!isAdded) return@postDelayed
+            updatePlaybackButtons(
+                PlayerServiceUtil.isPlaying(),
+                PlayerServiceUtil.isRecording()
+            )
+            updateRunningRecording()
+        }, 500)
+        requestedBottomTab.value = 1
+    }
+
+    private fun handleToggleFavouriteClick() {
+        val station = Utils.getCurrentOrLastStation(requireContext()) ?: return
+        if (favouriteManager.has(station.StationUuid)) {
+            StationActions.removeFromFavourites(requireContext(), null, station)
+        } else {
+            StationActions.markAsFavourite(requireContext(), station)
+        }
+        updateFavouriteButton()
     }
 
     private fun openRecording(recording: DataRecording) {

@@ -31,6 +31,7 @@ import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.ComposeView
@@ -67,84 +68,13 @@ class TrackHistoryInfoDialog(private val historyEntry: TrackHistoryEntry) : Bott
             setViewCompositionStrategy(ViewCompositionStrategy.DisposeOnViewTreeLifecycleDestroyed)
             setContent {
                 RadioDroidTheme {
-                    Column(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .navigationBarsPadding()
-                            .padding(horizontal = 24.dp)
-                            .padding(bottom = 24.dp),
-                        horizontalAlignment = Alignment.CenterHorizontally,
-                        verticalArrangement = Arrangement.spacedBy(12.dp)
-                    ) {
-                        BottomSheetDefaults.DragHandle()
-
-                        Surface(
-                            modifier = Modifier.size(160.dp),
-                            shape = RoundedCornerShape(20.dp),
-                            tonalElevation = 2.dp
-                        ) {
-                            AndroidView(
-                                modifier = Modifier.fillMaxSize(),
-                                factory = { ctx ->
-                                    ImageView(ctx).apply {
-                                        scaleType = ImageView.ScaleType.CENTER_CROP
-                                    }
-                                },
-                                update = { imageView ->
-                                    val placeholder = AppCompatResources.getDrawable(
-                                        imageView.context,
-                                        R.drawable.ic_photo_24dp
-                                    )
-                                    Glide.with(imageView)
-                                        .load(historyEntry.artUrl)
-                                        .apply(RequestOptions().placeholder(placeholder))
-                                        .into(imageView)
-                                }
-                            )
-                        }
-
-                        if (historyEntry.track.isNotBlank()) {
-                            Text(
-                                text = historyEntry.track,
-                                style = MaterialTheme.typography.titleMedium,
-                                fontWeight = FontWeight.SemiBold,
-                                maxLines = 2,
-                                overflow = TextOverflow.Ellipsis
-                            )
-                        }
-                        if (historyEntry.artist.isNotBlank()) {
-                            Text(
-                                text = historyEntry.artist,
-                                style = MaterialTheme.typography.bodyMedium,
-                                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                                maxLines = 1,
-                                overflow = TextOverflow.Ellipsis
-                            )
-                        }
-                        Text(
-                            text = if (durationText.isNotEmpty()) "$dateText • $durationText" else dateText,
-                            style = MaterialTheme.typography.bodySmall,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant
-                        )
-
-                        Row(
-                            modifier = Modifier.fillMaxWidth(),
-                            horizontalArrangement = Arrangement.spacedBy(12.dp)
-                        ) {
-                            FilledTonalButton(
-                                onClick = { copyTrackInfo() },
-                                modifier = Modifier.weight(1f)
-                            ) {
-                                Text(stringResource(R.string.action_copy_info))
-                            }
-                            Button(
-                                onClick = { openLyrics() },
-                                modifier = Modifier.weight(1f)
-                            ) {
-                                Text(stringResource(R.string.action_lyrics))
-                            }
-                        }
-                    }
+                    TrackHistorySheetContent(
+                        historyEntry = historyEntry,
+                        dateText = dateText,
+                        durationText = durationText,
+                        onCopyInfo = { copyTrackInfo() },
+                        onOpenLyrics = { openLyrics() }
+                    )
                 }
             }
         }
@@ -201,6 +131,95 @@ class TrackHistoryInfoDialog(private val historyEntry: TrackHistoryEntry) : Bott
             true
         } catch (_: PackageManager.NameNotFoundException) {
             false
+        }
+    }
+}
+
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+private fun TrackHistorySheetContent(
+    historyEntry: TrackHistoryEntry,
+    dateText: String,
+    durationText: String,
+    onCopyInfo: () -> Unit,
+    onOpenLyrics: () -> Unit
+) {
+    Column(
+        modifier = Modifier
+            .fillMaxWidth()
+            .navigationBarsPadding()
+            .padding(horizontal = 24.dp)
+            .padding(bottom = 24.dp),
+        horizontalAlignment = Alignment.CenterHorizontally,
+        verticalArrangement = Arrangement.spacedBy(12.dp)
+    ) {
+        BottomSheetDefaults.DragHandle()
+
+        Surface(
+            modifier = Modifier.size(160.dp),
+            shape = RoundedCornerShape(20.dp),
+            tonalElevation = 2.dp
+        ) {
+            AndroidView(
+                modifier = Modifier.fillMaxSize(),
+                factory = { ctx ->
+                    ImageView(ctx).apply {
+                        scaleType = ImageView.ScaleType.CENTER_CROP
+                    }
+                },
+                update = { imageView ->
+                    val placeholder = AppCompatResources.getDrawable(
+                        imageView.context,
+                        R.drawable.ic_photo_24dp
+                    )
+                    Glide.with(imageView)
+                        .load(historyEntry.artUrl)
+                        .apply(RequestOptions().placeholder(placeholder))
+                        .into(imageView)
+                }
+            )
+        }
+
+        if (historyEntry.track.isNotBlank()) {
+            Text(
+                text = historyEntry.track,
+                style = MaterialTheme.typography.titleMedium,
+                fontWeight = FontWeight.SemiBold,
+                maxLines = 2,
+                overflow = TextOverflow.Ellipsis
+            )
+        }
+        if (historyEntry.artist.isNotBlank()) {
+            Text(
+                text = historyEntry.artist,
+                style = MaterialTheme.typography.bodyMedium,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis
+            )
+        }
+        Text(
+            text = if (durationText.isNotEmpty()) "$dateText • $durationText" else dateText,
+            style = MaterialTheme.typography.bodySmall,
+            color = MaterialTheme.colorScheme.onSurfaceVariant
+        )
+
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.spacedBy(12.dp)
+        ) {
+            FilledTonalButton(
+                onClick = onCopyInfo,
+                modifier = Modifier.weight(1f)
+            ) {
+                Text(stringResource(R.string.action_copy_info))
+            }
+            Button(
+                onClick = onOpenLyrics,
+                modifier = Modifier.weight(1f)
+            ) {
+                Text(stringResource(R.string.action_lyrics))
+            }
         }
     }
 }
