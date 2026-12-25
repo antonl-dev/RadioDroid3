@@ -3,7 +3,6 @@ package io.github.antonldev.radiodroid3.service
 import android.content.Context
 import android.content.res.Resources
 import android.graphics.Bitmap
-import android.graphics.BitmapFactory
 import android.graphics.drawable.BitmapDrawable
 import android.graphics.drawable.Drawable
 import android.net.Uri
@@ -12,6 +11,8 @@ import android.support.v4.media.MediaBrowserCompat
 import android.support.v4.media.MediaDescriptionCompat
 import android.support.v4.media.MediaMetadataCompat
 import android.util.Log
+import androidx.appcompat.content.res.AppCompatResources
+import androidx.core.graphics.drawable.toBitmap
 import androidx.media.MediaBrowserServiceCompat
 import androidx.media.utils.MediaConstants.BROWSER_SERVICE_EXTRAS_KEY_SEARCH_SUPPORTED
 import androidx.media.utils.MediaConstants.DESCRIPTION_EXTRAS_KEY_CONTENT_STYLE_BROWSABLE
@@ -85,7 +86,7 @@ class RadioDroidBrowser(private val radioDroidApp: RadioDroidApp) {
             ImageLoader.loadStationIconForBrowser(
                 ctx,
                 iconUrl,
-                128,
+                ICON_SIZE_PX,
                 Utils.useCircularIcons(ctx),
                 imageLoadTarget
             )
@@ -101,13 +102,13 @@ class RadioDroidBrowser(private val radioDroidApp: RadioDroidApp) {
                 }
             }
 
+            val fallbackIcon by lazy(LazyThreadSafetyMode.NONE) {
+                fallbackStationIcon(contextRef.get() ?: radioDroidApp.applicationContext)
+            }
             val mediaItems = ArrayList<MediaBrowserCompat.MediaItem>()
 
             for (station in stations) {
-                var stationIcon = stationIdToIcon[station.StationUuid]
-                if (stationIcon == null) {
-                    stationIcon = BitmapFactory.decodeResource(resources, R.drawable.ic_launcher)
-                }
+                val stationIcon = stationIdToIcon[station.StationUuid] ?: fallbackIcon
 
                 val extras = Bundle().apply {
                     putParcelable(MediaMetadataCompat.METADATA_KEY_ALBUM_ART, stationIcon)
@@ -118,6 +119,7 @@ class RadioDroidBrowser(private val radioDroidApp: RadioDroidApp) {
                     .setMediaId(mediaIdFor(parentId, station.StationUuid))
                     .setTitle(station.Name)
                     .setSubtitle(StationDisplayText.subtitle(station))
+                    .setIconBitmap(stationIcon)
                     .setExtras(extras)
 
                 if (!station.IconUrl.isNullOrEmpty()) {
@@ -127,7 +129,7 @@ class RadioDroidBrowser(private val radioDroidApp: RadioDroidApp) {
                     }
                     mediaItem.setIconUri(Uri.parse(iconUrl))
                 } else {
-                    mediaItem.setIconUri(resourceToUri(resources, R.drawable.ic_photo_24dp))
+                    mediaItem.setIconUri(resourceToUri(resources, R.drawable.ic_launcher))
                 }
 
                 mediaItems.add(
@@ -237,6 +239,11 @@ class RadioDroidBrowser(private val radioDroidApp: RadioDroidApp) {
         private const val MEDIA_ID_MUSICS_TOP = "__TOP__"
         private const val LEAF_SEPARATOR = '|'
         private const val IMAGE_LOAD_TIMEOUT_MS = 2000
+        private const val ICON_SIZE_PX = 256
+
+        private fun fallbackStationIcon(context: Context): Bitmap? =
+            AppCompatResources.getDrawable(context, R.drawable.ic_launcher)
+                ?.toBitmap(ICON_SIZE_PX, ICON_SIZE_PX)
 
         /** Media ID of a station item: the list it was browsed in, then the station UUID. */
         fun mediaIdFor(parentId: String, stationUuid: String): String =
