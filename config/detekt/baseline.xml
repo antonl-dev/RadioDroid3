@@ -2,8 +2,6 @@
 <SmellBaseline>
   <ManuallySuppressedIssues/>
   <CurrentIssues>
-    <ID>FunctionNaming:DataRadioStation.kt$DataRadioStation.Companion$@JvmStatic fun DecodeJson(result: String?): List&lt;DataRadioStation&gt;</ID>
-    <ID>FunctionNaming:DataRadioStation.kt$DataRadioStation.Companion$@JvmStatic fun DecodeJsonSingle(result: String?): DataRadioStation?</ID>
     <ID>LargeClass:ActivityMain.kt$ActivityMain : AppCompatActivityOnNavigationItemSelectedListenerOnItemSelectedListenerOnFileSelectedListenerOnTimeSetListenerSearchPreferenceResultListenerCastAwareActivity</ID>
     <ID>LargeClass:PlayerService.kt$PlayerService : JobIntentServicePlayerListener</ID>
     <ID>TooManyFunctions:ActivityMain.kt$ActivityMain : AppCompatActivityOnNavigationItemSelectedListenerOnItemSelectedListenerOnFileSelectedListenerOnTimeSetListenerSearchPreferenceResultListenerCastAwareActivity</ID>

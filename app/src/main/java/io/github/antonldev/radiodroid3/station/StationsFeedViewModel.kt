@@ -20,7 +20,7 @@ class StationsFeedViewModel : ViewModel() {
         if (current != null && current.rawResult === rawResult) {
             return current
         }
-        val decoded = DataRadioStation.DecodeJson(rawResult)
+        val decoded = DataRadioStation.decodeJson(rawResult)
         val filtered = ArrayList<DataRadioStation>(decoded.size)
         for (station in decoded) {
             if (showBroken || (station.Working && !station.SslError)) {

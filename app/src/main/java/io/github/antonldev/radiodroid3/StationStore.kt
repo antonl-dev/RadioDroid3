@@ -20,7 +20,7 @@ class PreferencesStationStore(private val context: Context, private val key: Str
 
     override fun load(): List<DataRadioStation>? =
         PreferenceManager.getDefaultSharedPreferences(context).getString(key, null)
-            ?.let { DataRadioStation.DecodeJson(it) }
+            ?.let { DataRadioStation.decodeJson(it) }
 
     override fun save(stations: List<DataRadioStation>) {
         val json = JSONArray()
@@ -39,7 +39,7 @@ class PreferencesStationStore(private val context: Context, private val key: Str
 class RawResourceStationStore(private val context: Context, @RawRes private val resId: Int) : StationStore {
 
     override fun load(): List<DataRadioStation> =
-        context.resources.openRawResource(resId).bufferedReader().use { DataRadioStation.DecodeJson(it.readText()) }
+        context.resources.openRawResource(resId).bufferedReader().use { DataRadioStation.decodeJson(it.readText()) }
 
     override fun save(stations: List<DataRadioStation>) {
         // Bundled stations are not modified.

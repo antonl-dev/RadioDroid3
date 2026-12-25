@@ -59,7 +59,7 @@ internal class FuzzTest {
             "[{\"name\":\"Test\",\"url\":\"http://x\",\"bitrate\":-1"
         )
         for (input in edgeCases) {
-            assertNotNull(DataRadioStation.DecodeJson(input))
+            assertNotNull(DataRadioStation.decodeJson(input))
         }
         repeat(400) {
             val raw = if (rng.nextBoolean()) {
@@ -67,7 +67,7 @@ internal class FuzzTest {
             } else {
                 "[{\"name\":\"${rng.nextFuzzString(30).replace("\"", "")}\",\"bitrate\":${rng.nextInt()}}]"
             }
-            assertNotNull(DataRadioStation.DecodeJson(raw))
+            assertNotNull(DataRadioStation.decodeJson(raw))
         }
     }
 

@@ -278,7 +278,7 @@ object Utils {
         Log.w("UTIL", "Search by id:$stationId")
         val result = downloadFeed(httpClient, ctx, "json/stations/byid/$stationId", true, null)
         if (result != null) {
-            val list = DataRadioStation.DecodeJson(result)
+            val list = DataRadioStation.decodeJson(result)
             if (list.size == 1) {
                 return list[0]
             }
@@ -292,7 +292,7 @@ object Utils {
         Log.w("UTIL", "Search by uuid:$stationUuid")
         val result = downloadFeedRelative(httpClient, ctx, "json/stations/byuuid/$stationUuid", true, null)
         if (result != null) {
-            val list = DataRadioStation.DecodeJson(result)
+            val list = DataRadioStation.decodeJson(result)
             if (list.size == 1) {
                 return list[0]
             }
@@ -312,7 +312,7 @@ object Utils {
         val p = hashMapOf("uuids" to uuids)
         val result = downloadFeedRelative(httpClient, ctx, "json/stations/byuuid", true, p)
         if (result != null) {
-            return DataRadioStation.DecodeJson(result)
+            return DataRadioStation.decodeJson(result)
         }
         return null
     }

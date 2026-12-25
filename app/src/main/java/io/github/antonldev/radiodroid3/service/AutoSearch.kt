@@ -33,7 +33,7 @@ internal object AutoSearch {
             emptyList()
         } else {
             val json = Utils.downloadFeedRelative(app.httpClient, app, remotePath(query), false, params)
-            runCatching { DataRadioStation.DecodeJson(json) }
+            runCatching { DataRadioStation.decodeJson(json) }
                 .onFailure { Log.e(TAG, "Could not decode search results", it) }
                 .getOrDefault(emptyList())
         }

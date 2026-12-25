@@ -308,7 +308,7 @@ class DataRadioStation : Parcelable {
         }
 
         @JvmStatic
-        fun DecodeJson(result: String?): List<DataRadioStation> {
+        fun decodeJson(result: String?): List<DataRadioStation> {
             val list = ArrayList<DataRadioStation>()
             if (result == null || !TextUtils.isGraphic(result)) return list
             try {
@@ -327,7 +327,7 @@ class DataRadioStation : Parcelable {
         }
 
         @JvmStatic
-        fun DecodeJsonSingle(result: String?): DataRadioStation? {
+        fun decodeJsonSingle(result: String?): DataRadioStation? {
             if (result == null || !TextUtils.isGraphic(result)) return null
             return try {
                 fromJsonObject(JSONObject(result), parseHls = false)

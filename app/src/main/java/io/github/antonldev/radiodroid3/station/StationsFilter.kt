@@ -136,7 +136,7 @@ class StationsFilter(
         return if (resultString != null) {
             Log.d("FILTER", "searchGlobal 3a:$query")
             try {
-                val result = DataRadioStation.DecodeJson(resultString)
+                val result = DataRadioStation.decodeJson(resultString)
                 lastRemoteSearchStatus = SearchStatus.SUCCESS
                 result
             } catch (e: JSONException) {

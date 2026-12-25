@@ -143,7 +143,7 @@ class RadioAlarmManager(private val context: Context) {
             null
         }
         val station = if (alarmId != null) {
-            DataRadioStation.DecodeJsonSingle(sharedPref.getString("alarm.$id.station", null))
+            DataRadioStation.decodeJsonSingle(sharedPref.getString("alarm.$id.station", null))
         } else {
             null
         }
