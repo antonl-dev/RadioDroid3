@@ -266,10 +266,6 @@
     <ID>TooGenericExceptionCaught:AlarmReceiver.kt$AlarmReceiver$e: Exception</ID>
     <ID>TooGenericExceptionCaught:CustomFilter.kt$CustomFilter.RequestHandler$e: Exception</ID>
     <ID>TooGenericExceptionCaught:EqualizerManager.kt$EqualizerManager$e: Exception</ID>
-    <ID>TooGenericExceptionCaught:FragmentBase.kt$FragmentBase$e: Exception</ID>
-    <ID>TooGenericExceptionCaught:FragmentHistory.kt$FragmentHistory$e: Exception</ID>
-    <ID>TooGenericExceptionCaught:FragmentServerInfo.kt$FragmentServerInfo$e: Exception</ID>
-    <ID>TooGenericExceptionCaught:FragmentStarred.kt$FragmentStarred$e: Exception</ID>
     <ID>TooGenericExceptionCaught:MainActivityDialogs.kt$MainActivityDialogs$e: Exception</ID>
     <ID>TooGenericExceptionCaught:MediaPlayerWrapper.kt$MediaPlayerWrapper$e: Exception</ID>
     <ID>TooGenericExceptionCaught:PlayerServiceUtil.kt$PlayerServiceUtil$e: Exception</ID>

@@ -104,14 +104,12 @@ class FragmentServerInfo : Fragment(), IFragmentRefreshable {
                 uiState.update { it.copy(isLoading = false, items = items, hasError = false) }
             } else {
                 uiState.update { it.copy(isLoading = false, hasError = it.items.isEmpty()) }
-                try {
+                context?.let { ctx ->
                     Toast.makeText(
-                        context,
-                        resources.getText(R.string.error_list_update),
+                        ctx,
+                        ctx.getText(R.string.error_list_update),
                         Toast.LENGTH_SHORT
                     ).show()
-                } catch (e: Exception) {
-                    Log.e("ERR", e.toString())
                 }
             }
         }

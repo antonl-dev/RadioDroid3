@@ -182,14 +182,12 @@ class FragmentStarred : Fragment(), IAdapterRefreshable {
                 SyncList(result)
                 RefreshListGui()
             } else {
-                try {
+                context?.let { ctx ->
                     Toast.makeText(
-                        context,
-                        resources.getText(R.string.error_list_update),
+                        ctx,
+                        ctx.getText(R.string.error_list_update),
                         Toast.LENGTH_SHORT
                     ).show()
-                } catch (e: Exception) {
-                    Log.e("ERR", e.toString())
                 }
             }
         }
