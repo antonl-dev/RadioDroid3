@@ -18,14 +18,6 @@
     <ID>FunctionNaming:IFragmentRefreshable.kt$IFragmentRefreshable$fun Refresh()</ID>
     <ID>FunctionNaming:IFragmentSearchable.kt$IFragmentSearchable$fun Search(searchStyle: StationsFilter.SearchStyle, query: String?)</ID>
     <ID>FunctionNaming:ShoutcastInfo.kt$ShoutcastInfo.Companion$@JvmStatic fun Decode(response: Response): ShoutcastInfo?</ID>
-    <ID>FunctionNaming:StationSaveManager.kt$StationSaveManager$fun LoadM3U(filePath: String, fileName: String)</ID>
-    <ID>FunctionNaming:StationSaveManager.kt$StationSaveManager$fun LoadM3UInternal(filePath: String?, fileName: String): List&lt;DataRadioStation&gt;?</ID>
-    <ID>FunctionNaming:StationSaveManager.kt$StationSaveManager$fun LoadM3USimple(reader: Reader, displayName: String)</ID>
-    <ID>FunctionNaming:StationSaveManager.kt$StationSaveManager$fun SaveM3U(filePath: String, fileName: String)</ID>
-    <ID>FunctionNaming:StationSaveManager.kt$StationSaveManager$fun SaveM3UInternal(filePath: String?, fileName: String): Boolean</ID>
-    <ID>FunctionNaming:StationSaveManager.kt$StationSaveManager$fun SaveM3USimple(filePath: String, fileName: String)</ID>
-    <ID>FunctionNaming:StationSaveManager.kt$StationSaveManager$fun SaveM3UWriter(bw: Writer): Boolean</ID>
-    <ID>FunctionNaming:StationSaveManager.kt$StationSaveManager$internal fun LoadM3UReader(reader: Reader): List&lt;DataRadioStation&gt;?</ID>
     <ID>FunctionNaming:StationSaveManager.kt$StationSaveManager$open fun Load()</ID>
     <ID>FunctionNaming:StationSaveManager.kt$StationSaveManager$open fun Save()</ID>
     <ID>FunctionNaming:Utils.kt$Utils$@JvmStatic fun IconicsIcon(context: Context, icon: IIcon): IconicsDrawable</ID>

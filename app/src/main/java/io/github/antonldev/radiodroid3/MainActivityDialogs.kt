@@ -28,17 +28,10 @@ internal object MainActivityDialogs {
         selectedMenuItem: Int
     ) {
         Log.d(TAG, "Chosen save path: $uri")
-        val radioDroidApp = activity.application as RadioDroidApp
-        val favouriteManager = radioDroidApp.favouriteManager
-        val historyManager = radioDroidApp.historyManager
+        val stations = playlistSource(activity, selectedMenuItem) ?: return
         try {
             activity.contentResolver.openOutputStream(uri)?.let { os ->
-                val writer = OutputStreamWriter(os)
-                if (selectedMenuItem == R.id.nav_item_starred) {
-                    favouriteManager.SaveM3UWriter(writer)
-                } else if (selectedMenuItem == R.id.nav_item_history) {
-                    historyManager.SaveM3UWriter(writer)
-                }
+                PlaylistTransfer(activity.applicationContext).export(stations, OutputStreamWriter(os))
             }
         } catch (e: IOException) {
             Log.e(TAG, "Unable to write to file $e")
@@ -52,18 +45,27 @@ internal object MainActivityDialogs {
         uri: Uri
     ) {
         Log.d(TAG, "Chosen load path: $uri")
-        val radioDroidApp = activity.application as RadioDroidApp
-        val favouriteManager = radioDroidApp.favouriteManager
+        val favouriteManager = (activity.application as RadioDroidApp).favouriteManager
         try {
             activity.contentResolver.openInputStream(uri)?.let { isStream ->
                 val reader = InputStreamReader(isStream)
                 val displayName = resolveDisplayName(activity, uri)
-                favouriteManager.LoadM3USimple(reader, displayName)
+                PlaylistTransfer(activity.applicationContext).import(favouriteManager, reader, displayName)
             }
         } catch (e: IOException) {
             Log.e(TAG, "Unable to load from file $e")
         } catch (e: SecurityException) {
             Log.e(TAG, "Unable to load from file $e")
+        }
+    }
+
+    /** The list shown under [selectedMenuItem] that can be exported, if any. */
+    private fun playlistSource(activity: ActivityMain, selectedMenuItem: Int): StationSaveManager? {
+        val radioDroidApp = activity.application as RadioDroidApp
+        return when (selectedMenuItem) {
+            R.id.nav_item_starred -> radioDroidApp.favouriteManager
+            R.id.nav_item_history -> radioDroidApp.historyManager
+            else -> null
         }
     }
 
@@ -91,19 +93,13 @@ internal object MainActivityDialogs {
     ) {
         try {
             Log.i("MAIN", "save to ${file.parent}/${file.name}")
-            val radioDroidApp = activity.application as RadioDroidApp
-            val favouriteManager = radioDroidApp.favouriteManager
-            val historyManager = radioDroidApp.historyManager
-
+            val transfer = PlaylistTransfer(activity.applicationContext)
             val parentPath = file.parent ?: ""
             if (dialog is SaveFileDialog) {
-                if (selectedMenuItem == R.id.nav_item_starred) {
-                    favouriteManager.SaveM3U(parentPath, file.name)
-                } else if (selectedMenuItem == R.id.nav_item_history) {
-                    historyManager.SaveM3U(parentPath, file.name)
-                }
+                playlistSource(activity, selectedMenuItem)?.let { transfer.export(it, parentPath, file.name) }
             } else if (dialog is OpenFileDialog) {
-                favouriteManager.LoadM3U(parentPath, file.name)
+                val favouriteManager = (activity.application as RadioDroidApp).favouriteManager
+                transfer.import(favouriteManager, parentPath, file.name)
             }
         } catch (e: IOException) {
             Log.e("MAIN", e.toString())

@@ -43,6 +43,20 @@ class StationStoreTest {
     }
 
     @Test
+    fun addMultiple_queuesStationsThatHaveNoQueueYet() {
+        val other = StationSaveManager(ContextWrapper(null), InMemoryStationStore())
+        val queued = station("a").apply { queue = other }
+        val fresh = station("b")
+        val manager = StationSaveManager(ContextWrapper(null), InMemoryStationStore())
+
+        manager.addMultiple(listOf(queued, fresh))
+
+        assertSame(other, queued.queue)
+        assertSame(manager, fresh.queue)
+        assertEquals(listOf("a", "b"), uuids(manager.stationsFlow.value))
+    }
+
+    @Test
     fun inMemoryStore_isEmptyUntilSaved() {
         val store = InMemoryStationStore()
 
