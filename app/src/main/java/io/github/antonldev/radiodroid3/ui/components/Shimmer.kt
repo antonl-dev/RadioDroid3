@@ -136,13 +136,13 @@ fun StationArtworkBox(
             else mod.background(fallbackBackground)
         }
     ) {
+        val layerModifier = if (!wasInitiallyCached && imageAlpha < IMAGE_LOADED_THRESHOLD) {
+            Modifier.fillMaxSize().graphicsLayer { alpha = imageAlpha }
+        } else {
+            Modifier.fillMaxSize()
+        }
         when (val state = artworkState) {
             is ImageLoader.ComposeArtworkState.Loaded -> {
-                val layerModifier = if (!wasInitiallyCached && imageAlpha < IMAGE_LOADED_THRESHOLD) {
-                    Modifier.fillMaxSize().graphicsLayer { alpha = imageAlpha }
-                } else {
-                    Modifier.fillMaxSize()
-                }
                 Image(
                     bitmap = state.bitmap,
                     contentDescription = null,
@@ -150,7 +150,7 @@ fun StationArtworkBox(
                     modifier = layerModifier
                 )
             }
-            ImageLoader.ComposeArtworkState.Failed -> StationArtworkFallback()
+            ImageLoader.ComposeArtworkState.Failed -> StationArtworkFallback(modifier = layerModifier)
             null -> Unit
         }
     }
@@ -187,12 +187,12 @@ private fun rememberStationArtworkState(
 }
 
 @Composable
-private fun StationArtworkFallback() {
+private fun StationArtworkFallback(modifier: Modifier = Modifier.fillMaxSize()) {
     Image(
         painter = painterResource(R.drawable.ic_launcher),
         contentDescription = null,
         contentScale = ContentScale.Crop,
-        modifier = Modifier.fillMaxSize()
+        modifier = modifier
     )
 }
 
