@@ -169,7 +169,7 @@ class IcyDataSource(
             body.contentLength()
         } else {
             // try to get shoutcast information from stream connection
-            val info = ShoutcastInfo.Decode(response)
+            val info = ShoutcastInfo.decode(response)
             shoutcastInfo = info
             dataSourceListener.onDataSourceShoutcastInfo(info)
 

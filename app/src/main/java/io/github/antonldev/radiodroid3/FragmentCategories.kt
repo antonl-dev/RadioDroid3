@@ -127,7 +127,7 @@ class FragmentCategories : FragmentBase() {
         }
         val showSingleUseTags = prefs.getBoolean("single_use_tags", false)
         val filteredCategoriesList = ArrayList<DataCategory>()
-        val data = DataCategory.DecodeJson(raw)
+        val data = DataCategory.decodeJson(raw)
 
         if (BuildConfig.DEBUG) Log.d(TAG, "categories count:${data.size}")
         val countryDict = CountryCodeDictionary.instance

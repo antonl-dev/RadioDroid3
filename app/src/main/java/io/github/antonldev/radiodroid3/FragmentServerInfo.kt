@@ -100,7 +100,7 @@ class FragmentServerInfo : Fragment(), IFragmentRefreshable {
             }
 
             if (result != null) {
-                val items = DataStatistics.DecodeJson(result).toList()
+                val items = DataStatistics.decodeJson(result).toList()
                 uiState.update { it.copy(isLoading = false, items = items, hasError = false) }
             } else {
                 uiState.update { it.copy(isLoading = false, hasError = it.items.isEmpty()) }

@@ -25,7 +25,7 @@ data class DataCategory(
         private const val TAG = "DataCategory"
 
         @JvmStatic
-        fun DecodeJson(result: String?): Array<DataCategory> {
+        fun decodeJson(result: String?): Array<DataCategory> {
             val list = ArrayList<DataCategory>()
             if (result != null && TextUtils.isGraphic(result)) {
                 try {

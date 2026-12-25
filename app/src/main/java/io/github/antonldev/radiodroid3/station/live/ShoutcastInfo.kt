@@ -75,7 +75,7 @@ class ShoutcastInfo : Parcelable {
         }
 
         @JvmStatic
-        fun Decode(response: Response): ShoutcastInfo? {
+        fun decode(response: Response): ShoutcastInfo? {
             val info = ShoutcastInfo()
             info.metadataOffset = parseIntWithDefault(response.header("icy-metaint"), 0)
             info.bitrate = parseIntWithDefault(response.header("icy-br"), 0)

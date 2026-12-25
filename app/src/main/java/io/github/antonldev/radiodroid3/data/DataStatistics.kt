@@ -13,7 +13,7 @@ data class DataStatistics(
         private const val TAG = "DataStatistics"
 
         @JvmStatic
-        fun DecodeJson(result: String?): Array<DataStatistics> {
+        fun decodeJson(result: String?): Array<DataStatistics> {
             val list = ArrayList<DataStatistics>()
             if (result != null && TextUtils.isGraphic(result)) {
                 try {

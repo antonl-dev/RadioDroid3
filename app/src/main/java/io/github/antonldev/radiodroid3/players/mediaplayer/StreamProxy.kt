@@ -252,7 +252,7 @@ internal class StreamProxy(
                 Log.e(TAG, "Cannot play HLS streams through proxy!")
             } else {
                 // try to get shoutcast information from stream connection
-                val info = ShoutcastInfo.Decode(response)
+                val info = ShoutcastInfo.decode(response)
                 proxyDefaultStream(info, body, outputStream)
             }
             // reset retry count, if connection was ok
