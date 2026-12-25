@@ -1,6 +1,7 @@
 package io.github.antonldev.radiodroid3.service
 
 import android.content.ContextWrapper
+import io.github.antonldev.radiodroid3.InMemoryStationStore
 import io.github.antonldev.radiodroid3.StationSaveManager
 import io.github.antonldev.radiodroid3.station.DataRadioStation
 import org.junit.jupiter.api.Assertions.assertEquals
@@ -10,23 +11,13 @@ import org.junit.jupiter.api.Test
 
 class RadioDroidBrowserStationLookupTest {
 
-    private class InMemoryStationSaveManager : StationSaveManager(ContextWrapper(null)) {
-        override fun Load() {
-            // No-op for pure JVM unit test
-        }
-
-        override fun Save() {
-            // No-op for pure JVM unit test
-        }
-    }
-
     private fun station(uuid: String) = DataRadioStation().apply {
         StationUuid = uuid
         Name = "Station $uuid"
     }
 
-    private val favourites = InMemoryStationSaveManager()
-    private val history = InMemoryStationSaveManager()
+    private val favourites = StationSaveManager(ContextWrapper(null), InMemoryStationStore())
+    private val history = StationSaveManager(ContextWrapper(null), InMemoryStationStore())
 
     @Test
     fun favouriteMediaId_resolvesStationOnlyInFavourites() {

@@ -9,9 +9,7 @@ import android.os.Build
 import io.github.antonldev.radiodroid3.station.DataRadioStation
 import kotlin.math.min
 
-class FavouriteManager(ctx: Context) : StationSaveManager(ctx) {
-
-    override fun getSaveId(): String = "favourites"
+class FavouriteManager(ctx: Context) : StationSaveManager(ctx, PreferencesStationStore(ctx, "favourites")) {
 
     override fun add(station: DataRadioStation) {
         if (!has(station.StationUuid)) {

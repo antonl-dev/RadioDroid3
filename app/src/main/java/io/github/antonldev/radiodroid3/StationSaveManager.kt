@@ -9,7 +9,6 @@ import android.os.Environment
 import android.provider.MediaStore
 import android.util.Log
 import android.widget.Toast
-import androidx.preference.PreferenceManager
 import io.github.antonldev.radiodroid3.utils.LoadingState
 import info.debatty.java.stringsimilarity.Cosine
 import kotlinx.coroutines.CoroutineScope
@@ -24,7 +23,6 @@ import kotlinx.coroutines.withContext
 import io.github.antonldev.radiodroid3.station.DataRadioStation
 import io.github.antonldev.radiodroid3.station.M3uParser
 import io.github.antonldev.radiodroid3.station.M3uWriter
-import org.json.JSONArray
 import java.io.BufferedReader
 import java.io.BufferedWriter
 import java.io.File
@@ -40,7 +38,15 @@ import java.util.Collections
 import kotlin.math.max
 import kotlin.math.min
 
-open class StationSaveManager(@JvmField protected val context: Context) {
+/**
+ * An ordered list of stations, saved to [store] on every change. Subclasses add the rules of
+ * a particular list (favourites, history); [queue][DataRadioStation.queue] of each station
+ * points back here for next/previous.
+ */
+open class StationSaveManager(
+    @JvmField protected val context: Context,
+    private val store: StationStore
+) {
 
     protected fun interface StationStatusListener {
         fun onStationStatusChanged(station: DataRadioStation, favourite: Boolean)
@@ -63,8 +69,6 @@ open class StationSaveManager(@JvmField protected val context: Context) {
     init {
         Load()
     }
-
-    protected open fun getSaveId(): String = "default"
 
     protected fun setStationStatusListener(stationStatusListener: StationStatusListener?) {
         this.stationStatusListener = stationStatusListener
@@ -255,14 +259,12 @@ open class StationSaveManager(@JvmField protected val context: Context) {
     open fun Load() {
         listStations.clear()
 
-        val sharedPref = PreferenceManager.getDefaultSharedPreferences(context)
-        val str = sharedPref.getString(getSaveId(), null)
-        if (str != null) {
-            val arr = DataRadioStation.DecodeJson(str)
-            for (station in arr) {
+        val stored = store.load()
+        if (stored != null) {
+            for (station in stored) {
                 station.queue = this
             }
-            listStations.addAll(arr)
+            listStations.addAll(stored)
             if (hasInvalidUuids() && Utils.hasAnyConnection(context)) {
                 refreshStationsFromServer()
             }
@@ -273,17 +275,7 @@ open class StationSaveManager(@JvmField protected val context: Context) {
     }
 
     open fun Save() {
-        val arr = JSONArray()
-        for (station in listStations) {
-            arr.put(station.toJson())
-        }
-
-        val sharedPref = PreferenceManager.getDefaultSharedPreferences(context)
-        val str = arr.toString()
-        if (BuildConfig.DEBUG) {
-            Log.d("SAVE", "wrote: $str")
-        }
-        sharedPref.edit().putString(getSaveId(), str).commit()
+        store.save(listStations)
     }
 
     fun SaveM3U(filePath: String, fileName: String) {

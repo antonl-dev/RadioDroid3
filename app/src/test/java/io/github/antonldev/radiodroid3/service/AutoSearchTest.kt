@@ -1,6 +1,7 @@
 package io.github.antonldev.radiodroid3.service
 
 import android.content.ContextWrapper
+import io.github.antonldev.radiodroid3.InMemoryStationStore
 import io.github.antonldev.radiodroid3.StationSaveManager
 import io.github.antonldev.radiodroid3.station.DataRadioStation
 import org.junit.jupiter.api.Assertions.assertEquals
@@ -9,16 +10,6 @@ import org.junit.jupiter.api.Assertions.assertSame
 import org.junit.jupiter.api.Test
 
 class AutoSearchTest {
-
-    private class InMemoryStationSaveManager : StationSaveManager(ContextWrapper(null)) {
-        override fun Load() {
-            // No-op for pure JVM unit test
-        }
-
-        override fun Save() {
-            // No-op for pure JVM unit test
-        }
-    }
 
     private fun station(uuid: String, name: String) = DataRadioStation().apply {
         StationUuid = uuid
@@ -64,8 +55,8 @@ class AutoSearchTest {
     fun searchResultMediaId_resolvesFromTheLatestResults() {
         val found = station("r1", "JAZZ.FM91")
         val mediaId = RadioDroidBrowser.mediaIdFor(RadioDroidBrowser.MEDIA_ID_SEARCH, "r1")
-        val favourites = InMemoryStationSaveManager()
-        val history = InMemoryStationSaveManager()
+        val favourites = StationSaveManager(ContextWrapper(null), InMemoryStationStore())
+        val history = StationSaveManager(ContextWrapper(null), InMemoryStationStore())
 
         assertSame(found, RadioDroidBrowser.findStation(mediaId, favourites, history, mapOf("r1" to found)))
         assertNull(RadioDroidBrowser.findStation(mediaId, favourites, history, emptyMap()))
