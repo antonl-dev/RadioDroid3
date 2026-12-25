@@ -37,8 +37,6 @@
     <ID>LargeClass:PlayerService.kt$PlayerService : JobIntentServicePlayerListener</ID>
     <ID>MagicNumber:ActivityMain.kt$ActivityMain$180L</ID>
     <ID>MagicNumber:CustomFilter.kt$CustomFilter.RequestHandler$3000</ID>
-    <ID>MagicNumber:DataRadioStation.kt$DataRadioStation$128</ID>
-    <ID>MagicNumber:DataRadioStation.kt$DataRadioStation.RadioIconTarget$25</ID>
     <ID>MagicNumber:EqualizerManager.kt$EqualizerManager$1000</ID>
     <ID>MagicNumber:FavouriteManager.kt$FavouriteManager$25</ID>
     <ID>MagicNumber:FragmentAbout.kt$15f</ID>
@@ -52,8 +50,6 @@
     <ID>MagicNumber:FragmentStations.kt$FragmentStations.&lt;no name provided&gt;$500L</ID>
     <ID>MagicNumber:FullPlayerComponents.kt$8</ID>
     <ID>MagicNumber:FullPlayerScreen.kt$1.4f</ID>
-    <ID>MagicNumber:IcyDataSource.kt$IcyDataSource$0xFF</ID>
-    <ID>MagicNumber:IcyDataSource.kt$IcyDataSource$16</ID>
     <ID>MagicNumber:LfmMetadataSearcher.kt$LfmMetadataSearcher.MetadataCallback$3</ID>
     <ID>MagicNumber:MPDAsyncTask.kt$MPDAsyncTask$1024</ID>
     <ID>MagicNumber:MPDChangeVolumeTask.kt$MPDChangeVolumeTask$100</ID>
@@ -64,19 +60,11 @@
     <ID>MagicNumber:MediaSessionCallback.kt$MediaSessionCallback$15000</ID>
     <ID>MagicNumber:PlayerSelectorDialog.kt$10</ID>
     <ID>MagicNumber:ProxySettingsDialog.kt$ProxySettingsDialog$10</ID>
-    <ID>MagicNumber:RadioAlarmManager.kt$RadioAlarmManager$6</ID>
-    <ID>MagicNumber:RadioAlarmManager.kt$RadioAlarmManager$60</ID>
     <ID>MagicNumber:RadioBrowserServerManager.kt$RadioBrowserServerManager$24</ID>
     <ID>MagicNumber:RadioDroidApp.kt$RadioDroidApp$10</ID>
-    <ID>MagicNumber:RecordingsManager.kt$RecordingsManager$1000</ID>
-    <ID>MagicNumber:RecordingsManager.kt$RecordingsManager$1200</ID>
     <ID>MagicNumber:RecyclerAwareNestedScrollView.kt$RecyclerAwareNestedScrollView$3</ID>
     <ID>MagicNumber:SearchQueryParser.kt$SearchQueryParser$3</ID>
-    <ID>MagicNumber:SleepTimerMath.kt$SleepTimerMath$1000L</ID>
-    <ID>MagicNumber:SleepTimerMath.kt$SleepTimerMath$999L</ID>
     <ID>MagicNumber:StationActions.kt$StationActions$6000</ID>
-    <ID>MagicNumber:StationsFilter.kt$StationsFilter$100</ID>
-    <ID>MagicNumber:StationsFilter.kt$StationsFilter$4</ID>
     <ID>MagicNumber:StationsScreen.kt$128</ID>
     <ID>MagicNumber:StationsScreen.kt$250</ID>
     <ID>MagicNumber:Theme.kt$0xFF1A1C1E</ID>

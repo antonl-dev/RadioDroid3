@@ -304,12 +304,12 @@ class StationsFilter(
         for (station in stationsToFilter) {
             val nameLower = station.Name.lowercase(Locale.getDefault())
             val weight = if (nameLower.contains(filterQuery)) {
-                100
+                EXACT_SUBSTRING_WEIGHT
             } else {
                 FuzzySearch.partialRatio(filterQuery, nameLower)
             }
             if (weight > FUZZY_SEARCH_THRESHOLD) {
-                filteredStations.add(WeightedStation(station, weight / 4))
+                filteredStations.add(WeightedStation(station, weight / WEIGHT_BUCKET_DIVISOR))
             }
         }
         filteredStations.sortWith { x, y ->
@@ -333,5 +333,7 @@ class StationsFilter(
     companion object {
         private const val TAG = "StationsFilter"
         private const val FUZZY_SEARCH_THRESHOLD = 55
+        private const val EXACT_SUBSTRING_WEIGHT = 100
+        private const val WEIGHT_BUCKET_DIVISOR = 4
     }
 }

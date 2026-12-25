@@ -235,7 +235,7 @@ class IcyDataSource(
                     offset += remainingUntilMetadata
                     bytesAvailable -= remainingUntilMetadata
                 }
-                metadataBytesToSkip = (buffer[offset].toInt() and 0xFF) * 16 + 1
+                metadataBytesToSkip = (buffer[offset].toInt() and BYTE_MASK) * ICY_META_BLOCK_BYTES + 1
                 remainingUntilMetadata = metaint + metadataBytesToSkip
             }
 
@@ -300,5 +300,7 @@ class IcyDataSource(
     companion object {
         const val DEFAULT_TIME_UNTIL_STOP_RECONNECTING: Long = 2 * 60 * 1000 // 2 minutes
         const val DEFAULT_DELAY_BETWEEN_RECONNECTIONS: Long = 0
+        private const val BYTE_MASK = 0xFF
+        private const val ICY_META_BLOCK_BYTES = 16
     }
 }

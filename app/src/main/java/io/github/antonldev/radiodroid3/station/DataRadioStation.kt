@@ -249,7 +249,7 @@ class DataRadioStation : Parcelable {
         ImageLoader.loadStationIconForBrowser(
             ctx,
             iconUrl,
-            128,
+            SHORTCUT_ICON_SIZE_PX,
             Utils.useCircularIcons(ctx),
             RadioIconTarget(ctx, this, cb)
         )
@@ -262,7 +262,7 @@ class DataRadioStation : Parcelable {
     ) : ImageLoader.BitmapTarget {
 
         override fun onBitmapLoaded(bitmap: Bitmap) {
-            if (Build.VERSION.SDK_INT >= 25) {
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.N_MR1) {
                 val playByUUIDintent = Intent(
                     MediaSessionCallback.ACTION_PLAY_STATION_BY_UUID,
                     null,
@@ -407,6 +407,7 @@ class DataRadioStation : Parcelable {
 
         const val CUSTOM_UUID_PREFIX = "custom-"
         const val MAX_SHORTCUT_LABEL_LENGTH = 22
+        private const val SHORTCUT_ICON_SIZE_PX = 128
 
         fun formatShortcutLabel(name: String, maxLength: Int = MAX_SHORTCUT_LABEL_LENGTH): String {
             val trimmed = name.trim().ifEmpty { "Radio" }

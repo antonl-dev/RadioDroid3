@@ -203,7 +203,7 @@ class RadioAlarmManager(private val context: Context) {
 
         // if new calendar is in the past, move it 1 day ahead
         // add 1 min, to ignore already fired events
-        if (calendar.timeInMillis < System.currentTimeMillis() + 60) {
+        if (calendar.timeInMillis < System.currentTimeMillis() + MIN_ALARM_LEAD_MS) {
             if (BuildConfig.DEBUG) {
                 Log.d("ALARM", "moved ahead one day")
             }
@@ -215,7 +215,7 @@ class RadioAlarmManager(private val context: Context) {
             if (weekDays != null) {
                 var currentDayOfWeek = calendar.get(Calendar.DAY_OF_WEEK)
                 weekDays.sort()
-                var limiter = 6
+                var limiter = MAX_WEEKDAY_SEARCH_ITERATIONS
                 while (!weekDays.contains(currentDayOfWeek - 1) && limiter > 0) {
                     calendar.timeInMillis += ONE_DAY_IN_MILLIS
                     currentDayOfWeek = calendar.get(Calendar.DAY_OF_WEEK)
@@ -332,5 +332,7 @@ class RadioAlarmManager(private val context: Context) {
 
     companion object {
         private const val ONE_DAY_IN_MILLIS = 24 * 60 * 60 * 1000
+        private const val MIN_ALARM_LEAD_MS = 60
+        private const val MAX_WEEKDAY_SEARCH_ITERATIONS = 6
     }
 }

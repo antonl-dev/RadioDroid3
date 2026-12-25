@@ -191,7 +191,7 @@ class RecordingsManager(private val context: Context) {
             if (updated > 0) {
                 Log.d(TAG, "Successfully finalized MediaStore entry for: ${info.fileName}")
                 // Schedule a delayed update to ensure the MediaStore change is visible
-                Handler(Looper.getMainLooper()).postDelayed(::updateRecordingsList, 1200)
+                Handler(Looper.getMainLooper()).postDelayed(::updateRecordingsList, MEDIA_STORE_REFRESH_DELAY_MS)
             } else {
                 Log.w(TAG, "Failed to finalize MediaStore entry for: ${info.fileName}")
             }
@@ -281,7 +281,7 @@ class RecordingsManager(private val context: Context) {
 
         while (cursor.moveToNext()) {
             val fileName = cursor.getString(nameColumn)
-            val dateModified = cursor.getLong(dateColumn) * 1000 // Convert to milliseconds
+            val dateModified = cursor.getLong(dateColumn) * MS_PER_SECOND // Convert to milliseconds
 
             val dr = DataRecording().apply {
                 Name = fileName
@@ -348,6 +348,8 @@ class RecordingsManager(private val context: Context) {
 
     companion object {
         private const val TAG = "Recordings"
+        private const val MEDIA_STORE_REFRESH_DELAY_MS = 1200L
+        private const val MS_PER_SECOND = 1000L
 
         @JvmStatic
         fun getRecordDir(): String = getRecordDirLegacy()
