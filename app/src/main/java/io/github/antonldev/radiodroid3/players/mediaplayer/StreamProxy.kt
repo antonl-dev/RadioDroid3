@@ -81,27 +81,25 @@ internal class StreamProxy(
                 }
 
                 val readBytes = inputStream.read(readBuffer, 0, bytesToRead)
-                if (readBytes == 0) {
-                    continue
-                }
                 if (readBytes < 0) {
                     break
                 }
+                if (readBytes > 0) {
+                    if (streamHasMetaData) {
+                        bytesUntilMetaData -= readBytes
+                    }
 
-                if (streamHasMetaData) {
-                    bytesUntilMetaData -= readBytes
+                    outStream.write(readBuffer, 0, readBytes)
+
+                    recordableListener?.let { listener ->
+                        // Create a copy of the buffer to avoid race conditions with buffer reuse
+                        val recordingBuffer = ByteArray(readBytes)
+                        System.arraycopy(readBuffer, 0, recordingBuffer, 0, readBytes)
+                        listener.onBytesAvailable(recordingBuffer, 0, readBytes)
+                    }
+
+                    callback.onBytesRead(readBuffer, 0, readBytes)
                 }
-
-                outStream.write(readBuffer, 0, readBytes)
-
-                recordableListener?.let { listener ->
-                    // Create a copy of the buffer to avoid race conditions with buffer reuse
-                    val recordingBuffer = ByteArray(readBytes)
-                    System.arraycopy(readBuffer, 0, recordingBuffer, 0, readBytes)
-                    listener.onBytesAvailable(recordingBuffer, 0, readBytes)
-                }
-
-                callback.onBytesRead(readBuffer, 0, readBytes)
             } else {
                 readMetaData(inputStream)
                 bytesUntilMetaData = info!!.metadataOffset
@@ -143,45 +141,43 @@ internal class StreamProxy(
     private fun connectToStream() {
         isStopped = false
         var retry = MAX_RETRIES
-        val proxyServer: ServerSocket
+        if (BuildConfig.DEBUG) Log.d(TAG, "creating local proxy")
+
+        val proxyServer = try {
+            ServerSocket(0, 1, InetAddress.getLocalHost())
+        } catch (e: IOException) {
+            Log.e(TAG, "Failed to open local proxy socket", e)
+            return
+        }
 
         try {
-            if (BuildConfig.DEBUG) Log.d(TAG, "creating local proxy")
+            localAddress = String.format(Locale.US, "http://localhost:%d", proxyServer.localPort)
+            val request = Request.Builder().url(uri)
+                .addHeader("Icy-MetaData", "1")
+                .build()
 
-            try {
-                proxyServer = ServerSocket(0, 1, InetAddress.getLocalHost())
-            } catch (e: IOException) {
-                Log.e(TAG, "Failed to open local proxy socket", e)
-                return
-            }
-
-            try {
-                val port = proxyServer.localPort
-                localAddress = String.format(Locale.US, "http://localhost:%d", port)
-
-                val request = Request.Builder().url(uri)
-                    .addHeader("Icy-MetaData", "1")
-                    .build()
-
-                while (!isStopped && retry > 0) {
-                    if (BuildConfig.DEBUG) {
-                        Log.d(TAG, "connecting to stream (try=$retry):$uri")
-                    }
-                    retry = connectAndProxyOnce(proxyServer, request, retry)
-                    if (!isStopped && retry > 0) {
-                        retry--
+            var interrupted = false
+            while (!isStopped && retry > 0 && !interrupted) {
+                if (BuildConfig.DEBUG) {
+                    Log.d(TAG, "connecting to stream (try=$retry):$uri")
+                }
+                retry = connectAndProxyOnce(proxyServer, request, retry)
+                if (!isStopped && retry > 0) {
+                    retry--
+                    try {
                         Thread.sleep(1000)
+                    } catch (e: InterruptedException) {
+                        Log.e(TAG, "Interrupted ex Proxy() ", e)
+                        interrupted = true
                     }
                 }
-            } finally {
-                try {
-                    proxyServer.close()
-                } catch (e: IOException) {
-                    Log.e(TAG, "exception occurred while closing resources.", e)
-                }
             }
-        } catch (e: InterruptedException) {
-            Log.e(TAG, "Interrupted ex Proxy() ", e)
+        } finally {
+            try {
+                proxyServer.close()
+            } catch (e: IOException) {
+                Log.e(TAG, "exception occurred while closing resources.", e)
+            }
         }
 
         // inform outside if stream stopped, only if outside did not initiate stop

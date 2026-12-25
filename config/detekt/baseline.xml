@@ -82,7 +82,6 @@
     <ID>LongMethod:StationFiltersBar.kt$@Composable internal fun StationFiltersBar( visible: Boolean, filters: StationFiltersState, onFiltersChange: (StationFiltersState) -&gt; Unit, availableGenres: List&lt;String&gt;, hasResults: Boolean, onSurpriseMe: () -&gt; Unit, onBeforeChipClick: () -&gt; Unit )</ID>
     <ID>LongMethod:StationsScreen.kt$@OptIn(ExperimentalMaterial3Api::class) @Composable internal fun StationsScreen( stations: List&lt;DataRadioStation&gt;, isRefreshing: Boolean, hasError: Boolean, highBitratePrompt: FragmentStations.HighBitratePrompt?, searchEnabled: Boolean, searchQuery: String, hasSearched: Boolean, focusSearchRequest: Int, onFocusSearchHandled: () -&gt; Unit = {}, onSearchQueryChange: (String) -&gt; Unit, onSearchSubmit: (String) -&gt; Unit, onDismissHighBitrate: () -&gt; Unit, onConfirmHighBitrate: (FragmentStations.HighBitratePrompt, Boolean) -&gt; Unit, onRefresh: () -&gt; Unit, onRetry: () -&gt; Unit, onGroupClick: (StationGroup, Int) -&gt; Unit, onStationClick: (DataRadioStation, Int) -&gt; Unit )</ID>
     <ID>LongMethod:TrackHistoryInfoDialog.kt$TrackHistoryInfoDialog$@OptIn(ExperimentalMaterial3Api::class) override fun onCreateView( inflater: LayoutInflater, container: ViewGroup?, savedInstanceState: Bundle? ): View</ID>
-    <ID>LoopWithTooManyJumpStatements:StreamProxy.kt$StreamProxy$while</ID>
     <ID>MagicNumber:ActivityMain.kt$ActivityMain$180L</ID>
     <ID>MagicNumber:AlarmReceiver.kt$AlarmReceiver$10</ID>
     <ID>MagicNumber:AlarmReceiver.kt$AlarmReceiver$1000L</ID>
@@ -206,6 +205,7 @@
     <ID>NestedBlockDepth:ActivityMain.kt$ActivityMain$override fun onCreate(savedInstanceState: Bundle?)</ID>
     <ID>NestedBlockDepth:DataRadioStation.kt$DataRadioStation.Companion$@JvmStatic fun DecodeJson(result: String?): List&lt;DataRadioStation&gt;</ID>
     <ID>NestedBlockDepth:DataRadioStation.kt$DataRadioStation.Companion$@JvmStatic fun DecodeJsonSingle(result: String?): DataRadioStation?</ID>
+    <ID>NestedBlockDepth:StreamProxy.kt$StreamProxy$@Throws(Exception::class) private fun proxyDefaultStream( info: ShoutcastInfo?, responseBody: ResponseBody, outStream: OutputStream )</ID>
     <ID>NestedBlockDepth:StreamProxy.kt$StreamProxy$private fun connectToStream()</ID>
     <ID>ReturnCount:ActivityMain.kt$ActivityMain$@Suppress("GestureBackNavigation") override fun onKeyDown(keyCode: Int, event: KeyEvent): Boolean</ID>
     <ID>ReturnCount:ActivityMain.kt$ActivityMain$override fun onOptionsItemSelected(menuItem: MenuItem): Boolean</ID>
