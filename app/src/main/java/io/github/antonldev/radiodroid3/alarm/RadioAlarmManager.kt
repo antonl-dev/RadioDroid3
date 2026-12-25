@@ -5,11 +5,13 @@ import android.app.PendingIntent
 import android.content.Context
 import android.content.Intent
 import android.os.Build
+import android.widget.Toast
 import androidx.preference.PreferenceManager
 import android.util.Log
 import com.google.gson.Gson
 import com.google.gson.reflect.TypeToken
 import io.github.antonldev.radiodroid3.BuildConfig
+import io.github.antonldev.radiodroid3.R
 import io.github.antonldev.radiodroid3.station.DataRadioStation
 import java.util.Calendar
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -169,6 +171,7 @@ class RadioAlarmManager(private val context: Context) {
 
             if (enabled) {
                 start(alarmId)
+                showAlarmSetToast(alarm)
             } else {
                 stop(alarmId)
             }
@@ -275,8 +278,17 @@ class RadioAlarmManager(private val context: Context) {
             if (alarm.enabled) {
                 stop(alarmId)
                 start(alarmId)
+                showAlarmSetToast(alarm)
             }
         }
+    }
+
+    private fun showAlarmSetToast(alarm: DataRadioStationAlarm) {
+        Toast.makeText(
+            context,
+            context.getString(R.string.notify_alarm_set, alarm.hour, alarm.minute),
+            Toast.LENGTH_SHORT
+        ).show()
     }
 
     fun changeWeekDays(alarmId: Int, weekday: Int) {

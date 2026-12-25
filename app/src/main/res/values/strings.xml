@@ -243,6 +243,8 @@
     <string name="notify_open_link_failure">No application found to open the link</string>
 
     <string name="notify_station_removed_from_list">1 Removed</string>
+    <string name="notify_alarm_set" formatted="true">Alarm set for %1$02d:%2$02d</string>
+    <string name="notify_sleep_timer_stopped">Sleep timer finished, playback stopped</string>
     <string name="action_station_removed_from_list_undo">UNDO</string>
 
     <string name="alert_install_lyrics_app">QuickLyric is not installed on your device. Would you like to get it from Google Play Store?</string>

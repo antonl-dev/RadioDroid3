@@ -317,8 +317,13 @@ class PlayerService : JobIntentService(), RadioPlayer.PlayerListener {
             override fun cancel() = cancelSleepTimerAlarm()
         },
         onChange = { sendBroadCast(PLAYER_SERVICE_TIMER_UPDATE) },
-        onExpired = ::stop
+        onExpired = ::onSleepTimerExpired
     )
+
+    private fun onSleepTimerExpired() {
+        stop()
+        Toast.makeText(itsContext, R.string.notify_sleep_timer_stopped, Toast.LENGTH_SHORT).show()
+    }
 
     private fun sleepTimerPendingIntent(): PendingIntent {
         val intent = Intent(this, PlayerService::class.java).apply {
