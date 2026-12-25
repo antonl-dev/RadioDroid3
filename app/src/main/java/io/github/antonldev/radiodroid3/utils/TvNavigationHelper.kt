@@ -5,8 +5,6 @@ import android.util.Log
 import android.view.inputmethod.InputMethodManager
 import androidx.appcompat.widget.SearchView
 import androidx.fragment.app.FragmentManager
-import androidx.recyclerview.widget.GridLayoutManager
-import androidx.recyclerview.widget.LinearLayoutManager
 import androidx.recyclerview.widget.RecyclerView
 import com.google.android.material.navigation.NavigationView
 import io.github.antonldev.radiodroid3.FragmentHistory
@@ -15,31 +13,13 @@ import io.github.antonldev.radiodroid3.FragmentStarred
 import io.github.antonldev.radiodroid3.FragmentTabs
 import io.github.antonldev.radiodroid3.R
 import io.github.antonldev.radiodroid3.alarm.FragmentAlarm
-import io.github.antonldev.radiodroid3.station.FragmentStations
 import kotlin.math.min
 
 /**
- * Handles Android TV D-pad drawer focus and channel up/down list navigation.
+ * Handles Android TV D-pad drawer focus navigation.
  */
 object TvNavigationHelper {
     private const val TAG = "TvNavigationHelper"
-
-    fun navigateInCurrentList(fragmentManager: FragmentManager, direction: Int): Boolean {
-        return when (val currentFragment = fragmentManager.fragments.lastOrNull()) {
-            is FragmentStarred -> navigateInRecyclerView(currentFragment.getRecyclerView(), direction)
-            is FragmentHistory -> navigateInRecyclerView(currentFragment.getRecyclerView(), direction)
-            is FragmentTabs -> {
-                val activeTabFragment = currentFragment.getCurrentFragment()
-                if (activeTabFragment is FragmentStations) {
-                    navigateInRecyclerView(activeTabFragment.getRecyclerView(), direction)
-                } else {
-                    false
-                }
-            }
-            is FragmentStations -> navigateInRecyclerView(currentFragment.getRecyclerView(), direction)
-            else -> false
-        }
-    }
 
     fun selectCurrentDrawerItemForSettings(
         context: Context,
@@ -141,34 +121,5 @@ object TvNavigationHelper {
                 ?: rv.findViewHolderForAdapterPosition(targetPosition)
             vh?.itemView?.requestFocus()
         }
-    }
-
-    private fun navigateInRecyclerView(recyclerView: RecyclerView?, direction: Int): Boolean {
-        val adapter = recyclerView?.adapter ?: return false
-        val layoutManager = recyclerView.layoutManager ?: return false
-
-        val focusedView = recyclerView.focusedChild
-        val currentPosition = if (focusedView != null) {
-            recyclerView.getChildAdapterPosition(focusedView)
-        } else {
-            when (layoutManager) {
-                is LinearLayoutManager -> layoutManager.findFirstVisibleItemPosition()
-                is GridLayoutManager -> layoutManager.findFirstVisibleItemPosition()
-                else -> 0
-            }
-        }
-
-        val itemCount = adapter.itemCount
-        val newPosition = (currentPosition + direction).coerceIn(0, (itemCount - 1).coerceAtLeast(0))
-
-        if (newPosition != currentPosition && newPosition in 0 until itemCount) {
-            recyclerView.scrollToPosition(newPosition)
-            recyclerView.post {
-                recyclerView.findViewHolderForAdapterPosition(newPosition)?.itemView?.requestFocus()
-            }
-            return true
-        }
-
-        return false
     }
 }

@@ -68,7 +68,6 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.lifecycleScope
 import androidx.localbroadcastmanager.content.LocalBroadcastManager
 import androidx.preference.PreferenceManager
-import androidx.recyclerview.widget.RecyclerView
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -230,8 +229,6 @@ class FragmentStarred : Fragment(), IAdapterRefreshable {
         refreshJob?.cancel()
         super.onDestroyView()
     }
-
-    fun getRecyclerView(): RecyclerView? = null
 
     companion object {
         private const val TAG = "FragmentStarred"

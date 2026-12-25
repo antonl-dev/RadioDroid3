@@ -1114,18 +1114,6 @@ class ActivityMain : AppCompatActivity(),
                         return true
                     }
                 }
-                KeyEvent.KEYCODE_CHANNEL_UP,
-                KeyEvent.KEYCODE_PAGE_UP -> {
-                    if (TvNavigationHelper.navigateInCurrentList(mFragmentManager, -1)) {
-                        return true
-                    }
-                }
-                KeyEvent.KEYCODE_CHANNEL_DOWN,
-                KeyEvent.KEYCODE_PAGE_DOWN -> {
-                    if (TvNavigationHelper.navigateInCurrentList(mFragmentManager, 1)) {
-                        return true
-                    }
-                }
                 KeyEvent.KEYCODE_MEDIA_FAST_FORWARD -> {
                     PlayerServiceUtil.skipToNext()
                     return true

@@ -63,9 +63,6 @@
     <ID>FunctionNaming:StationSaveManager.kt$StationSaveManager$open fun Load()</ID>
     <ID>FunctionNaming:StationSaveManager.kt$StationSaveManager$open fun Save()</ID>
     <ID>FunctionNaming:Utils.kt$Utils$@JvmStatic fun IconicsIcon(context: Context, icon: IIcon): IconicsDrawable</ID>
-    <ID>FunctionOnlyReturningConstant:FragmentHistory.kt$FragmentHistory$fun getRecyclerView(): RecyclerView?</ID>
-    <ID>FunctionOnlyReturningConstant:FragmentStarred.kt$FragmentStarred$fun getRecyclerView(): RecyclerView?</ID>
-    <ID>FunctionOnlyReturningConstant:FragmentStations.kt$FragmentStations$fun getRecyclerView(): RecyclerView?</ID>
     <ID>LargeClass:ActivityMain.kt$ActivityMain : AppCompatActivityOnNavigationItemSelectedListenerOnItemSelectedListenerOnFileSelectedListenerOnTimeSetListenerSearchPreferenceResultListenerCastAwareActivity</ID>
     <ID>LargeClass:PlayerService.kt$PlayerService : JobIntentServicePlayerListener</ID>
     <ID>LongMethod:ActivityMain.kt$ActivityMain$override fun onCreate(savedInstanceState: Bundle?)</ID>
@@ -266,7 +263,6 @@
     <ID>ReturnCount:StationSaveManager.kt$StationSaveManager$private fun saveM3UUsingMediaStore(fileName: String): Boolean</ID>
     <ID>ReturnCount:TvNavigationHelper.kt$TvNavigationHelper$private fun focusLastNavigationItem(navigationView: NavigationView)</ID>
     <ID>ReturnCount:TvNavigationHelper.kt$TvNavigationHelper$private fun focusNavigationMenuItemByFragment(navigationView: NavigationView, menuItemId: Int)</ID>
-    <ID>ReturnCount:TvNavigationHelper.kt$TvNavigationHelper$private fun navigateInRecyclerView(recyclerView: RecyclerView?, direction: Int): Boolean</ID>
     <ID>ReturnCount:UpdateChecker.kt$UpdateChecker$fun isNewerVersion(latestTag: String, currentVersion: String): Boolean</ID>
     <ID>ReturnCount:UpdateChecker.kt$UpdateChecker$fun parseLatestRelease(json: String): ReleaseInfo?</ID>
     <ID>ReturnCount:Utils.kt$Utils$@JvmStatic fun downloadFeedRelative( httpClient: OkHttpClient, ctx: Context, theRelativeUri: String, forceUpdate: Boolean, dictParams: Map&lt;String, String&gt;? ): String?</ID>

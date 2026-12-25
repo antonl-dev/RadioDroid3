@@ -63,7 +63,6 @@ import androidx.lifecycle.ViewModelProvider
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.preference.PreferenceManager
 import io.github.antonldev.radiodroid3.utils.LoadingState
-import androidx.recyclerview.widget.RecyclerView
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.update
@@ -396,8 +395,6 @@ class FragmentStations : FragmentBase(), IFragmentSearchable, StationsFilter.Dat
     override fun DownloadFinished() {
         uiState.update { it.copy(isRefreshing = false) }
     }
-
-    fun getRecyclerView(): RecyclerView? = null
 
     companion object {
         private const val TAG = "FragmentStations"

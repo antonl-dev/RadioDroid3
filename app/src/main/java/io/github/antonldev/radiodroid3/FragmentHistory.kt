@@ -51,7 +51,6 @@ import androidx.fragment.app.Fragment
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.lifecycleScope
 import androidx.localbroadcastmanager.content.LocalBroadcastManager
-import androidx.recyclerview.widget.RecyclerView
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -194,8 +193,6 @@ class FragmentHistory : Fragment(), IAdapterRefreshable {
         refreshJob?.cancel()
         super.onDestroyView()
     }
-
-    fun getRecyclerView(): RecyclerView? = null
 
     companion object {
         private const val TAG = "FragmentHistory"
