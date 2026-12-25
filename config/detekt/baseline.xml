@@ -211,13 +211,10 @@
     <ID>NestedBlockDepth:ActivityMain.kt$ActivityMain$override fun onCreate(savedInstanceState: Bundle?)</ID>
     <ID>NestedBlockDepth:DataRadioStation.kt$DataRadioStation.Companion$@JvmStatic fun DecodeJson(result: String?): List&lt;DataRadioStation&gt;</ID>
     <ID>NestedBlockDepth:DataRadioStation.kt$DataRadioStation.Companion$@JvmStatic fun DecodeJsonSingle(result: String?): DataRadioStation?</ID>
-    <ID>NestedBlockDepth:LfmMetadataSearcher.kt$LfmMetadataSearcher.MetadataCallback$override fun onResponse(call: Call, response: Response)</ID>
     <ID>NestedBlockDepth:PlayerService.kt$PlayerService$override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int</ID>
     <ID>NestedBlockDepth:PlayerService.kt$PlayerService$private fun updateNotification(playState: PlayState)</ID>
     <ID>NestedBlockDepth:RadioBrowserServerManager.kt$RadioBrowserServerManager$private fun doDnsServerListing(httpClient: OkHttpClient, context: Context?): Array&lt;String&gt;</ID>
-    <ID>NestedBlockDepth:RecordingsManager.kt$RecordingsManager$@RequiresApi(api = Build.VERSION_CODES.Q) private fun updateRecordingsListFromMediaStore()</ID>
     <ID>NestedBlockDepth:StationSaveManager.kt$StationSaveManager$internal fun LoadM3UReader(reader: Reader): List&lt;DataRadioStation&gt;?</ID>
-    <ID>NestedBlockDepth:StationSaveManager.kt$StationSaveManager$private fun tryLoadFromMediaStore(fileName: String): List&lt;DataRadioStation&gt;?</ID>
     <ID>NestedBlockDepth:StationsFilter.kt$StationsFilter$override fun performFiltering(constraint: CharSequence?): FilterResults</ID>
     <ID>NestedBlockDepth:StreamProxy.kt$StreamProxy$private fun connectToStream()</ID>
     <ID>ReturnCount:ActivityMain.kt$ActivityMain$@Suppress("GestureBackNavigation") override fun onKeyDown(keyCode: Int, event: KeyEvent): Boolean</ID>

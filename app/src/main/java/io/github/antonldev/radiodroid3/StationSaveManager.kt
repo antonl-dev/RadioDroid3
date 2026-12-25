@@ -538,18 +538,15 @@ open class StationSaveManager(@JvmField protected val context: Context) {
             val contentUri = MediaStore.Downloads.getContentUri(MediaStore.VOLUME_EXTERNAL)
             val selection = "${MediaStore.Downloads.DISPLAY_NAME}=?"
             val selectionArgs = arrayOf(fileName)
-            context.contentResolver.query(contentUri, null, selection, selectionArgs, null)?.use { cursor ->
-                if (cursor.moveToFirst()) {
-                    val idColumn = cursor.getColumnIndexOrThrow(MediaStore.Downloads._ID)
-                    val id = cursor.getLong(idColumn)
-                    val fileUri = ContentUris.withAppendedId(contentUri, id)
-                    val stream = context.contentResolver.openInputStream(fileUri)
-                    if (stream != null) {
-                        return LoadM3UReader(InputStreamReader(stream))
-                    }
-                }
+            val cursor = context.contentResolver.query(contentUri, null, selection, selectionArgs, null)
+                ?: return null
+            cursor.use {
+                if (!it.moveToFirst()) return@use null
+                val idColumn = it.getColumnIndexOrThrow(MediaStore.Downloads._ID)
+                val fileUri = ContentUris.withAppendedId(contentUri, it.getLong(idColumn))
+                val stream = context.contentResolver.openInputStream(fileUri) ?: return@use null
+                LoadM3UReader(InputStreamReader(stream))
             }
-            null
         } catch (e: IOException) {
             Log.w("LOAD", "MediaStore approach failed: $e, falling back to direct file access")
             null

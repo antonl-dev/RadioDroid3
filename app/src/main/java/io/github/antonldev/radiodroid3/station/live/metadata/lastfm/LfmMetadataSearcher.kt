@@ -3,6 +3,7 @@ package io.github.antonldev.radiodroid3.station.live.metadata.lastfm
 import com.google.gson.Gson
 import io.github.antonldev.radiodroid3.station.live.metadata.TrackMetadata
 import io.github.antonldev.radiodroid3.station.live.metadata.TrackMetadataCallback
+import io.github.antonldev.radiodroid3.station.live.metadata.lastfm.data.Image
 import io.github.antonldev.radiodroid3.station.live.metadata.lastfm.data.LfmTrackMetadata
 import io.github.antonldev.radiodroid3.utils.RateLimiter
 import okhttp3.Call
@@ -96,32 +97,35 @@ class LfmMetadataSearcher(private val httpClient: OkHttpClient) {
 
                 if (trackData.album != null) {
                     trackMetadata.album = trackData.album?.title
-                    val images = trackData.album?.image
-
-                    if (images != null) {
-                        for (img in images) {
-                            val artSize = when (img.size) {
-                                "small" -> TrackMetadata.AlbumArtSize.SMALL
-                                "medium" -> TrackMetadata.AlbumArtSize.MEDIUM
-                                "large" -> TrackMetadata.AlbumArtSize.LARGE
-                                "extralarge" -> TrackMetadata.AlbumArtSize.EXTRA_LARGE
-                                else -> TrackMetadata.AlbumArtSize.SMALL
-                            }
-                            albumArts.add(TrackMetadata.AlbumArt(artSize, img.text))
-                        }
-
-                        albumArts.sortWith { o1, o2 ->
-                            val s1 = o1.size ?: TrackMetadata.AlbumArtSize.SMALL
-                            val s2 = o2.size ?: TrackMetadata.AlbumArtSize.SMALL
-                            s2.compareTo(s1)
-                        }
-                    }
+                    trackData.album?.image?.let { images -> populateAlbumArts(images, albumArts) }
                 }
 
                 trackMetadata.track = trackData.name
                 trackMetadataCallback.onSuccess(trackMetadata)
             } catch (_: Exception) {
                 trackMetadataCallback.onFailure(TrackMetadataCallback.FailureType.UNRECOVERABLE)
+            }
+        }
+
+        private fun populateAlbumArts(
+            images: List<Image>,
+            albumArts: MutableList<TrackMetadata.AlbumArt>
+        ) {
+            for (img in images) {
+                val artSize = when (img.size) {
+                    "small" -> TrackMetadata.AlbumArtSize.SMALL
+                    "medium" -> TrackMetadata.AlbumArtSize.MEDIUM
+                    "large" -> TrackMetadata.AlbumArtSize.LARGE
+                    "extralarge" -> TrackMetadata.AlbumArtSize.EXTRA_LARGE
+                    else -> TrackMetadata.AlbumArtSize.SMALL
+                }
+                albumArts.add(TrackMetadata.AlbumArt(artSize, img.text))
+            }
+
+            albumArts.sortWith { o1, o2 ->
+                val s1 = o1.size ?: TrackMetadata.AlbumArtSize.SMALL
+                val s2 = o2.size ?: TrackMetadata.AlbumArtSize.SMALL
+                s2.compareTo(s1)
             }
         }
     }

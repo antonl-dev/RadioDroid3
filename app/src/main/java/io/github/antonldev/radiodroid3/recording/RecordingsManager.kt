@@ -261,25 +261,7 @@ class RecordingsManager(private val context: Context) {
                 selection,
                 selectionArgs,
                 sortOrder
-            )?.use { cursor ->
-                val nameColumn = cursor.getColumnIndexOrThrow(MediaStore.Audio.Media.DISPLAY_NAME)
-                val dateColumn = cursor.getColumnIndexOrThrow(MediaStore.Audio.Media.DATE_MODIFIED)
-
-                while (cursor.moveToNext()) {
-                    val fileName = cursor.getString(nameColumn)
-                    val dateModified = cursor.getLong(dateColumn) * 1000 // Convert to milliseconds
-
-                    val dr = DataRecording().apply {
-                        Name = fileName
-                        Time = Date(dateModified)
-                    }
-                    savedRecordingsList.add(dr)
-
-                    if (BuildConfig.DEBUG) {
-                        Log.d(TAG, "Found MediaStore recording: $fileName")
-                    }
-                }
-            }
+            )?.use { cursor -> readRecordingsFromCursor(cursor) }
         } catch (e: SecurityException) {
             Log.e(TAG, "Error querying MediaStore for recordings", e)
             updateRecordingsListFromFiles()
@@ -289,6 +271,27 @@ class RecordingsManager(private val context: Context) {
         } catch (e: IllegalStateException) {
             Log.e(TAG, "Error querying MediaStore for recordings", e)
             updateRecordingsListFromFiles()
+        }
+    }
+
+    @RequiresApi(api = Build.VERSION_CODES.Q)
+    private fun readRecordingsFromCursor(cursor: android.database.Cursor) {
+        val nameColumn = cursor.getColumnIndexOrThrow(MediaStore.Audio.Media.DISPLAY_NAME)
+        val dateColumn = cursor.getColumnIndexOrThrow(MediaStore.Audio.Media.DATE_MODIFIED)
+
+        while (cursor.moveToNext()) {
+            val fileName = cursor.getString(nameColumn)
+            val dateModified = cursor.getLong(dateColumn) * 1000 // Convert to milliseconds
+
+            val dr = DataRecording().apply {
+                Name = fileName
+                Time = Date(dateModified)
+            }
+            savedRecordingsList.add(dr)
+
+            if (BuildConfig.DEBUG) {
+                Log.d(TAG, "Found MediaStore recording: $fileName")
+            }
         }
     }
 
