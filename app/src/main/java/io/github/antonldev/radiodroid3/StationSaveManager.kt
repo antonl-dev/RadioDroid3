@@ -579,25 +579,7 @@ open class StationSaveManager(@JvmField protected val context: Context) {
                 emptyMap()
             }
 
-            val imported = ArrayList<DataRadioStation>()
-            for (entry in entries) {
-                val uuid = entry.uuid
-                val serverStation = if (uuid != null) serverStationsByUuid[uuid] else null
-                if (serverStation != null) {
-                    serverStation.queue = this
-                    imported.add(serverStation)
-                } else {
-                    val streamUrl = entry.streamUrl?.trim().orEmpty()
-                    if (streamUrl.isNotEmpty()) {
-                        val customStation = DataRadioStation.createCustom(
-                            name = entry.name ?: streamUrl,
-                            streamUrl = streamUrl
-                        )
-                        customStation.queue = this
-                        imported.add(customStation)
-                    }
-                }
-            }
+            val imported = entries.mapNotNull { resolveImportedStation(it, serverStationsByUuid) }
 
             if (imported.isEmpty() && radioBrowserUuids.isNotEmpty()) {
                 Log.w("LOAD", "No stations loaded from M3U file")
@@ -610,6 +592,23 @@ open class StationSaveManager(@JvmField protected val context: Context) {
             Log.e("LOAD", "File read failed: $e")
             null
         }
+    }
+
+    private fun resolveImportedStation(
+        entry: M3uParser.Entry,
+        serverStationsByUuid: Map<String, DataRadioStation>
+    ): DataRadioStation? {
+        val serverStation = entry.uuid?.let { serverStationsByUuid[it] }
+        if (serverStation != null) {
+            serverStation.queue = this
+            return serverStation
+        }
+        val streamUrl = entry.streamUrl?.trim().orEmpty()
+        if (streamUrl.isEmpty()) return null
+        return DataRadioStation.createCustom(
+            name = entry.name ?: streamUrl,
+            streamUrl = streamUrl
+        ).apply { queue = this@StationSaveManager }
     }
 
     companion object {

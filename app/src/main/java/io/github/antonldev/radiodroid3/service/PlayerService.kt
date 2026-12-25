@@ -485,83 +485,82 @@ class PlayerService : JobIntentService(), RadioPlayer.PlayerListener {
     override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
         PlayerServiceUtil.bindService(itsContext.applicationContext)
 
+        val radioDroidApp = application as RadioDroidApp
         if (currentStation == null) {
-            val radioDroidApp = application as RadioDroidApp
-            currentStation = radioDroidApp.historyManager.getFirst()
-        }
-
-        if (currentStation == null) {
-            val radioDroidApp = application as RadioDroidApp
-            currentStation = radioDroidApp.favouriteManager.getFirst()
+            currentStation = radioDroidApp.historyManager.getFirst() ?: radioDroidApp.favouriteManager.getFirst()
         }
 
         var showNotification = true
-
         if (intent != null) {
-            when (intent.action) {
-                ACTION_SKIP_TO_PREVIOUS -> previous()
-                ACTION_SKIP_TO_NEXT -> next()
-                ACTION_STOP -> {
-                    stop()
-                    return START_NOT_STICKY
-                }
-                ACTION_SLEEP_TIMER_EXPIRED -> {
-                    if (timerEndElapsedRealtimeMs > 0L &&
-                        SystemClock.elapsedRealtime() >= timerEndElapsedRealtimeMs - 1000L
-                    ) {
-                        stop()
-                    }
-                    return START_NOT_STICKY
-                }
-                ACTION_PAUSE -> pause(PauseReason.USER)
-                ACTION_RESUME -> resume()
-                ACTION_REWIND -> radioPlayer?.seekBackward(NOTIFICATION_REWIND_STEP_MS)
-                ACTION_MEDIA_BUTTON -> {
-                    val key = IntentCompat.getParcelableExtra(
-                        intent,
-                        Intent.EXTRA_KEY_EVENT,
-                        KeyEvent::class.java
-                    )
-                    if (key != null && key.action == KeyEvent.ACTION_UP) {
-                        when (key.keyCode) {
-                            KeyEvent.KEYCODE_MEDIA_PLAY -> resume()
-                            KeyEvent.KEYCODE_MEDIA_NEXT -> next()
-                            KeyEvent.KEYCODE_MEDIA_PREVIOUS -> previous()
-                        }
-                    }
-                }
-            }
-
+            if (handleStartAction(intent)) return START_NOT_STICKY
             mediaSession?.let { MediaButtonReceiver.handleIntent(it, intent) }
             showNotification = !intent.getBooleanExtra(PLAYER_SERVICE_NO_NOTIFICATION_EXTRA, false)
         }
 
         if (showNotification && !notificationIsActive) {
-            if (currentStation == null) {
-                if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
-                    val channel = NotificationChannel(
-                        NOTIFICATION_CHANNEL_ID,
-                        "Temporary",
-                        NotificationManager.IMPORTANCE_DEFAULT
-                    )
-                    (getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager)
-                        .createNotificationChannel(channel)
-                    val notification = NotificationCompat.Builder(this, NOTIFICATION_CHANNEL_ID)
-                        .setContentTitle("")
-                        .setContentText("")
-                        .build()
-                    startForeground(NOTIFY_ID, notification)
-                    ServiceCompat.stopForeground(this, ServiceCompat.STOP_FOREGROUND_REMOVE)
-                } else {
-                    stopSelf()
-                    return START_NOT_STICKY
-                }
-            } else {
-                updateNotification(PlayState.Paused)
-            }
+            ensureNotificationForStart()
         }
 
         return START_NOT_STICKY
+    }
+
+    private fun handleStartAction(intent: Intent): Boolean {
+        when (intent.action) {
+            ACTION_SKIP_TO_PREVIOUS -> previous()
+            ACTION_SKIP_TO_NEXT -> next()
+            ACTION_STOP -> {
+                stop()
+                return true
+            }
+            ACTION_SLEEP_TIMER_EXPIRED -> {
+                if (timerEndElapsedRealtimeMs > 0L &&
+                    SystemClock.elapsedRealtime() >= timerEndElapsedRealtimeMs - 1000L
+                ) {
+                    stop()
+                }
+                return true
+            }
+            ACTION_PAUSE -> pause(PauseReason.USER)
+            ACTION_RESUME -> resume()
+            ACTION_REWIND -> radioPlayer?.seekBackward(NOTIFICATION_REWIND_STEP_MS)
+            ACTION_MEDIA_BUTTON -> handleStartMediaButton(intent)
+        }
+        return false
+    }
+
+    private fun handleStartMediaButton(intent: Intent) {
+        val key = IntentCompat.getParcelableExtra(intent, Intent.EXTRA_KEY_EVENT, KeyEvent::class.java)
+            ?: return
+        if (key.action != KeyEvent.ACTION_UP) return
+        when (key.keyCode) {
+            KeyEvent.KEYCODE_MEDIA_PLAY -> resume()
+            KeyEvent.KEYCODE_MEDIA_NEXT -> next()
+            KeyEvent.KEYCODE_MEDIA_PREVIOUS -> previous()
+        }
+    }
+
+    private fun ensureNotificationForStart() {
+        if (currentStation != null) {
+            updateNotification(PlayState.Paused)
+            return
+        }
+        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.O) {
+            stopSelf()
+            return
+        }
+        val channel = NotificationChannel(
+            NOTIFICATION_CHANNEL_ID,
+            "Temporary",
+            NotificationManager.IMPORTANCE_DEFAULT
+        )
+        (getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager)
+            .createNotificationChannel(channel)
+        val notification = NotificationCompat.Builder(this, NOTIFICATION_CHANNEL_ID)
+            .setContentTitle("")
+            .setContentText("")
+            .build()
+        startForeground(NOTIFY_ID, notification)
+        ServiceCompat.stopForeground(this, ServiceCompat.STOP_FOREGROUND_REMOVE)
     }
 
     private fun playWithoutWarnings(station: DataRadioStation) {
