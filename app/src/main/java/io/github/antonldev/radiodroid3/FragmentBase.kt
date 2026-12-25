@@ -67,8 +67,6 @@ open class FragmentBase : Fragment() {
             return
         }
 
-        val radioDroidApp = act.application as RadioDroidApp
-        val httpClient = radioDroidApp.httpClient
         val loadingKey = "fragment_base_${hashCode()}"
         var job: Job? = null
         job = lifecycleScope.launch(start = CoroutineStart.LAZY) {
@@ -78,7 +76,6 @@ open class FragmentBase : Fragment() {
             try {
                 val result = fetchUrlResult(
                     act = act,
-                    httpClient = httpClient,
                     url = url,
                     forceUpdate = forceUpdate,
                     showBroken = showBroken
@@ -110,7 +107,6 @@ open class FragmentBase : Fragment() {
 
     private suspend fun fetchUrlResult(
         act: android.app.Activity,
-        httpClient: okhttp3.OkHttpClient,
         url: String,
         forceUpdate: Boolean,
         showBroken: Boolean,
@@ -121,9 +117,10 @@ open class FragmentBase : Fragment() {
             if (cached != null) return cached
         }
         onBeforeNetwork()
+        val app = act.application as RadioDroidApp
         return withContext(Dispatchers.IO) {
             val params = hashMapOf("hidebroken" to (!showBroken).toString())
-            Utils.downloadFeedRelative(httpClient, act, url, forceUpdate, params)
+            Utils.downloadFeedRelative(app.httpClient, act, url, forceUpdate, params)
         }
     }
 

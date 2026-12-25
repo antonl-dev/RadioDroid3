@@ -218,11 +218,7 @@ object StationDirectorySyncManager {
         return total
     }
 
-    private fun readStationEntity(reader: JsonReader): DirectoryStationEntity? {
-        if (reader.peek() != JsonToken.BEGIN_OBJECT) {
-            reader.skipValue()
-            return null
-        }
+    private class StationEntityBuilder {
         var stationUuid = ""
         var changeUuid = ""
         var name = ""
@@ -244,40 +240,7 @@ object StationDirectorySyncManager {
         var sslError = false
         var hls = false
 
-        reader.beginObject()
-        while (reader.hasNext()) {
-            val fieldName = reader.nextName()
-            if (reader.peek() == JsonToken.NULL) {
-                reader.nextNull()
-                continue
-            }
-            when (fieldName) {
-                "stationuuid" -> stationUuid = reader.nextString()
-                "changeuuid" -> changeUuid = reader.nextString()
-                "name" -> name = reader.nextString()
-                "url" -> url = reader.nextString()
-                "url_resolved" -> urlResolved = reader.nextString()
-                "homepage" -> homepage = reader.nextString()
-                "favicon" -> favicon = reader.nextString()
-                "country" -> country = reader.nextString()
-                "countrycode" -> countryCode = reader.nextString()
-                "state" -> state = reader.nextString()
-                "tags" -> tags = reader.nextString()
-                "language" -> language = reader.nextString()
-                "votes" -> votes = runCatching { reader.nextInt() }.getOrDefault(0)
-                "clickcount" -> clickCount = runCatching { reader.nextInt() }.getOrDefault(0)
-                "clicktrend" -> clickTrend = runCatching { reader.nextInt() }.getOrDefault(0)
-                "bitrate" -> bitrate = runCatching { reader.nextInt() }.getOrDefault(0)
-                "codec" -> codec = reader.nextString()
-                "lastcheckok" -> working = runCatching { reader.nextInt() != 0 }.getOrDefault(true)
-                "ssl_error" -> sslError = runCatching { reader.nextInt() != 0 }.getOrDefault(false)
-                "hls" -> hls = runCatching { reader.nextInt() != 0 }.getOrDefault(false)
-                else -> reader.skipValue()
-            }
-        }
-        reader.endObject()
-
-        return DirectoryStationEntity(
+        fun build(): DirectoryStationEntity = DirectoryStationEntity(
             stationUuid = stationUuid,
             changeUuid = changeUuid,
             name = name.trim(),
@@ -299,5 +262,52 @@ object StationDirectorySyncManager {
             sslError = sslError,
             hls = hls
         )
+    }
+
+    private val stationFieldReaders: Map<String, (StationEntityBuilder, JsonReader) -> Unit> = mapOf(
+        "stationuuid" to { b, r -> b.stationUuid = r.nextString() },
+        "changeuuid" to { b, r -> b.changeUuid = r.nextString() },
+        "name" to { b, r -> b.name = r.nextString() },
+        "url" to { b, r -> b.url = r.nextString() },
+        "url_resolved" to { b, r -> b.urlResolved = r.nextString() },
+        "homepage" to { b, r -> b.homepage = r.nextString() },
+        "favicon" to { b, r -> b.favicon = r.nextString() },
+        "country" to { b, r -> b.country = r.nextString() },
+        "countrycode" to { b, r -> b.countryCode = r.nextString() },
+        "state" to { b, r -> b.state = r.nextString() },
+        "tags" to { b, r -> b.tags = r.nextString() },
+        "language" to { b, r -> b.language = r.nextString() },
+        "votes" to { b, r -> b.votes = runCatching { r.nextInt() }.getOrDefault(0) },
+        "clickcount" to { b, r -> b.clickCount = runCatching { r.nextInt() }.getOrDefault(0) },
+        "clicktrend" to { b, r -> b.clickTrend = runCatching { r.nextInt() }.getOrDefault(0) },
+        "bitrate" to { b, r -> b.bitrate = runCatching { r.nextInt() }.getOrDefault(0) },
+        "codec" to { b, r -> b.codec = r.nextString() },
+        "lastcheckok" to { b, r -> b.working = runCatching { r.nextInt() != 0 }.getOrDefault(true) },
+        "ssl_error" to { b, r -> b.sslError = runCatching { r.nextInt() != 0 }.getOrDefault(false) },
+        "hls" to { b, r -> b.hls = runCatching { r.nextInt() != 0 }.getOrDefault(false) }
+    )
+
+    private fun readStationEntity(reader: JsonReader): DirectoryStationEntity? {
+        if (reader.peek() != JsonToken.BEGIN_OBJECT) {
+            reader.skipValue()
+            return null
+        }
+        val builder = StationEntityBuilder()
+        reader.beginObject()
+        while (reader.hasNext()) {
+            val fieldName = reader.nextName()
+            if (reader.peek() == JsonToken.NULL) {
+                reader.nextNull()
+                continue
+            }
+            val fieldReader = stationFieldReaders[fieldName]
+            if (fieldReader != null) {
+                fieldReader(builder, reader)
+            } else {
+                reader.skipValue()
+            }
+        }
+        reader.endObject()
+        return builder.build()
     }
 }
