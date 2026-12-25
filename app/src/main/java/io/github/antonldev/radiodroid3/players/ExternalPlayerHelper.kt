@@ -82,27 +82,30 @@ object ExternalPlayerHelper {
         info: android.content.pm.ResolveInfo,
         seenPackages: MutableSet<String>
     ): ExternalPlayerApp? {
-        val activityInfo = info.activityInfo ?: return null
-        val appInfo = activityInfo.applicationInfo ?: return null
-        val pkg = appInfo.packageName ?: return null
-        if (pkg == context.packageName || !seenPackages.add(pkg)) return null
+        val activityInfo = info.activityInfo
+        val appInfo = activityInfo?.applicationInfo
+        val pkg = appInfo?.packageName
+        if (activityInfo == null || appInfo == null || pkg == null) return null
 
         val isAudioOrVideoCategory = Build.VERSION.SDK_INT >= Build.VERSION_CODES.O &&
             (appInfo.category == ApplicationInfo.CATEGORY_AUDIO ||
                 appInfo.category == ApplicationInfo.CATEGORY_VIDEO)
+        val isEligible = pkg != context.packageName &&
+            seenPackages.add(pkg) &&
+            (isAudioOrVideoCategory || excludedPackagePrefixes.none { pkg.startsWith(it) })
 
-        if (!isAudioOrVideoCategory && excludedPackagePrefixes.any { pkg.startsWith(it) }) {
-            return null
+        return if (isEligible) {
+            val label = pm.getApplicationLabel(appInfo).toString().ifBlank { pkg }
+            val recommended = pkg in recommendedPackages || isAudioOrVideoCategory
+            ExternalPlayerApp(
+                packageName = pkg,
+                activityName = activityInfo.name,
+                label = label,
+                isRecommended = recommended
+            )
+        } else {
+            null
         }
-
-        val label = pm.getApplicationLabel(appInfo).toString().ifBlank { pkg }
-        val recommended = pkg in recommendedPackages || isAudioOrVideoCategory
-        return ExternalPlayerApp(
-            packageName = pkg,
-            activityName = activityInfo.name,
-            label = label,
-            isRecommended = recommended
-        )
     }
 
     @JvmStatic
@@ -112,15 +115,19 @@ object ExternalPlayerHelper {
         val savedAct = prefs.getString(PREF_EXTERNAL_ACTIVITY, null)
         val viable = queryViablePlayers(context)
 
-        if (!savedPkg.isNullOrEmpty()) {
-            val match = viable.firstOrNull {
+        val savedMatch = if (!savedPkg.isNullOrEmpty()) {
+            viable.firstOrNull {
                 it.packageName == savedPkg && (savedAct.isNullOrEmpty() || it.activityName == savedAct)
             } ?: viable.firstOrNull { it.packageName == savedPkg }
-            if (match != null) return match
+        } else {
+            null
         }
+        if (savedMatch != null) return savedMatch
 
-        val defaultPlayer = viable.firstOrNull() ?: return null
-        saveSelectedPlayer(context, defaultPlayer.packageName, defaultPlayer.activityName)
+        val defaultPlayer = viable.firstOrNull()
+        if (defaultPlayer != null) {
+            saveSelectedPlayer(context, defaultPlayer.packageName, defaultPlayer.activityName)
+        }
         return defaultPlayer
     }
 

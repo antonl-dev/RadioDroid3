@@ -177,13 +177,12 @@ class RingBufferDataSource(
             readerError?.let { throw it }
 
             var available = liveBytePos - readBytePos
-            if (available > 0) {
-                var toCopy = min(readLength.toLong(), available).toInt()
+            return if (available > 0) {
                 if (readBytePos < oldestRetainedBytePos) {
                     readBytePos = oldestRetainedBytePos
                     available = liveBytePos - readBytePos
-                    toCopy = min(readLength.toLong(), available).toInt()
                 }
+                val toCopy = min(readLength.toLong(), available).toInt()
                 val ringStart = (readBytePos % capacityBytes).toInt()
                 val firstChunk = min(toCopy, capacityBytes - ringStart)
                 System.arraycopy(ring, ringStart, buffer, offset, firstChunk)
@@ -191,9 +190,10 @@ class RingBufferDataSource(
                     System.arraycopy(ring, 0, buffer, offset + firstChunk, toCopy - firstChunk)
                 }
                 readBytePos += toCopy
-                return toCopy
+                toCopy
+            } else {
+                C.RESULT_END_OF_INPUT
             }
-            return C.RESULT_END_OF_INPUT
         }
     }
 
@@ -264,14 +264,8 @@ class RingBufferDataSource(
         get() = synchronized(lock) { rewound }
 
     private fun measuredBytesPerSecond(): Long {
-        if (firstByteWallClockMs == 0L) {
-            return 0
-        }
-        val elapsedMs = System.currentTimeMillis() - firstByteWallClockMs
-        if (elapsedMs < 1000) {
-            return 0
-        }
-        return liveBytePos * 1000 / elapsedMs
+        val elapsedMs = if (firstByteWallClockMs == 0L) 0L else System.currentTimeMillis() - firstByteWallClockMs
+        return if (elapsedMs >= 1000) liveBytePos * 1000 / elapsedMs else 0L
     }
 
     private fun trackFrameBoundaries(buffer: ByteArray, offset: Int, length: Int, startPos: Long) {
