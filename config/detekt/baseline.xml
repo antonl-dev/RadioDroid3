@@ -196,12 +196,6 @@
     <ID>NestedBlockDepth:ActivityMain.kt$ActivityMain$override fun onCreate(savedInstanceState: Bundle?)</ID>
     <ID>NestedBlockDepth:StreamProxy.kt$StreamProxy$@Throws(Exception::class) private fun proxyDefaultStream( info: ShoutcastInfo?, responseBody: ResponseBody, outStream: OutputStream )</ID>
     <ID>NestedBlockDepth:StreamProxy.kt$StreamProxy$private fun connectToStream()</ID>
-    <ID>ReturnCount:ActivityMain.kt$ActivityMain$@Suppress("GestureBackNavigation") override fun onKeyDown(keyCode: Int, event: KeyEvent): Boolean</ID>
-    <ID>ReturnCount:ActivityMain.kt$ActivityMain$private fun setupStartUpFragment()</ID>
-    <ID>ReturnCount:ActivityMain.kt$ActivityMain.&lt;no name provided&gt;$override fun handleOnBackPressed()</ID>
-    <ID>ReturnCount:FragmentBase.kt$FragmentBase$@JvmOverloads fun DownloadUrl(forceUpdate: Boolean, displayProgress: Boolean = true)</ID>
-    <ID>ReturnCount:PlayerService.kt$PlayerService$private fun handleStartAction(intent: Intent): Boolean</ID>
-    <ID>ReturnCount:StationsFilter.kt$StationsFilter$private fun resolveBaseStations( rawQuery: String, parsed: SearchQueryParser.ParsedQuery, effectiveStyle: SearchStyle, query: String, localFilter: String ): StationResolution</ID>
     <ID>TooManyFunctions:ActivityMain.kt$ActivityMain : AppCompatActivityOnNavigationItemSelectedListenerOnItemSelectedListenerOnFileSelectedListenerOnTimeSetListenerSearchPreferenceResultListenerCastAwareActivity</ID>
     <ID>TooManyFunctions:DataRadioStation.kt$DataRadioStation : Parcelable</ID>
     <ID>TooManyFunctions:ExoPlayerWrapper.kt$ExoPlayerWrapper : PlayerWrapperIcyDataSourceListenerListener</ID>

@@ -51,8 +51,11 @@ open class FragmentBase : Fragment() {
         downloadJob?.cancel()
         downloadJob = null
 
-        val ctx = context ?: return
-        val act = activity ?: return
+        val ctx = context
+        val act = activity
+        if (ctx == null || act == null) {
+            return
+        }
         val url = relativeUrl
 
         val sharedPref = PreferenceManager.getDefaultSharedPreferences(ctx)
@@ -64,8 +67,18 @@ open class FragmentBase : Fragment() {
 
         if (url == null || !TextUtils.isGraphic(url)) {
             RefreshListGui()
-            return
+        } else {
+            launchDownloadJob(act, url, forceUpdate, showBroken, displayProgress)
         }
+    }
+
+    private fun launchDownloadJob(
+        act: android.app.Activity,
+        url: String,
+        forceUpdate: Boolean,
+        showBroken: Boolean,
+        displayProgress: Boolean
+    ) {
 
         val loadingKey = "fragment_base_${hashCode()}"
         var job: Job? = null

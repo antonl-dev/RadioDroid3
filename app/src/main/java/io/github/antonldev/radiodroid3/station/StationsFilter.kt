@@ -230,14 +230,6 @@ class StationsFilter(
             lastRemoteQuery == query &&
             lastRemoteSearchStyle == effectiveStyle &&
             lastRemoteSearchStatus != SearchStatus.ERROR
-        if (canReuseNonNameRemote) {
-            return StationResolution(
-                baseStations = unfilteredRemoteStations,
-                filterQuery = if (localFilter.isNotEmpty()) localFilter else query,
-                needsFiltering = localFilter.isNotEmpty()
-            )
-        }
-
         val canReuseNameRemote = effectiveStyle == SearchStyle.ByName &&
             StationFilterHelpers.shouldReuseRemoteResults(
                 lastRemoteQuery = lastRemoteQuery,
@@ -246,15 +238,23 @@ class StationsFilter(
                 sameSearchStyle = lastRemoteSearchStyle == effectiveStyle,
                 lastResultCount = lastRemoteResultCount
             )
-        if (canReuseNameRemote) {
-            Log.d("FILTER", "performFiltering() 3a $query lastRemoteQuery=$lastRemoteQuery")
-            return StationResolution(filteredStationsList, query, needsFiltering = true)
-        }
-
-        Log.d("FILTER", "performFiltering() 3b $query")
-        return when (filterType) {
-            FilterType.LOCAL -> resolveLocalStations(rawQuery, parsed, query)
-            FilterType.GLOBAL -> resolveGlobalStations(effectiveStyle, query, localFilter)
+        return when {
+            canReuseNonNameRemote -> StationResolution(
+                baseStations = unfilteredRemoteStations,
+                filterQuery = if (localFilter.isNotEmpty()) localFilter else query,
+                needsFiltering = localFilter.isNotEmpty()
+            )
+            canReuseNameRemote -> {
+                Log.d("FILTER", "performFiltering() 3a $query lastRemoteQuery=$lastRemoteQuery")
+                StationResolution(filteredStationsList, query, needsFiltering = true)
+            }
+            else -> {
+                Log.d("FILTER", "performFiltering() 3b $query")
+                when (filterType) {
+                    FilterType.LOCAL -> resolveLocalStations(rawQuery, parsed, query)
+                    FilterType.GLOBAL -> resolveGlobalStations(effectiveStyle, query, localFilter)
+                }
+            }
         }
     }
 

@@ -493,28 +493,25 @@ class ActivityMain : AppCompatActivity(),
             }
 
             override fun handleOnBackPressed() {
-                if (playerBottomSheet.state == BottomSheetBehavior.STATE_EXPANDED) {
-                    playerBottomSheet.handleBackInvoked()
-                    return
+                when {
+                    playerBottomSheet.state == BottomSheetBehavior.STATE_EXPANDED -> {
+                        playerBottomSheet.handleBackInvoked()
+                    }
+                    (mFragmentManager.findFragmentById(R.id.containerView) as? FragmentTabs)
+                        ?.navigateBackFromSearch() == true -> {
+                        updateBackPressedCallbackState()
+                    }
+                    mFragmentManager.backStackEntryCount > 0 -> {
+                        isEnabled = false
+                        onBackPressedDispatcher.onBackPressed()
+                        invalidateOptionsMenu()
+                        updateBackPressedCallbackState()
+                    }
+                    else -> {
+                        isEnabled = false
+                        onBackPressedDispatcher.onBackPressed()
+                    }
                 }
-
-                val currentTabs = mFragmentManager.findFragmentById(R.id.containerView) as? FragmentTabs
-                if (currentTabs?.navigateBackFromSearch() == true) {
-                    updateBackPressedCallbackState()
-                    return
-                }
-
-                val backStackCount = mFragmentManager.backStackEntryCount
-                if (backStackCount > 0) {
-                    isEnabled = false
-                    onBackPressedDispatcher.onBackPressed()
-                    invalidateOptionsMenu()
-                    updateBackPressedCallbackState()
-                    return
-                }
-
-                isEnabled = false
-                onBackPressedDispatcher.onBackPressed()
             }
         }
 
@@ -921,24 +918,20 @@ class ActivityMain : AppCompatActivity(),
             resources.getString(R.string.startup_show_history)
         )
 
-        if (startupAction == resources.getString(R.string.startup_show_history) && hm.isEmpty()) {
-            selectMenuItem(R.id.nav_item_stations)
-            return
-        }
-
-        if (startupAction == resources.getString(R.string.startup_show_favorites) && fm.isEmpty()) {
-            selectMenuItem(R.id.nav_item_stations)
-            return
-        }
-
-        when {
-            startupAction == resources.getString(R.string.startup_show_history) -> selectMenuItem(R.id.nav_item_history)
+        val targetMenuItem = when {
+            startupAction == resources.getString(R.string.startup_show_history) && hm.isEmpty() ->
+                R.id.nav_item_stations
+            startupAction == resources.getString(R.string.startup_show_favorites) && fm.isEmpty() ->
+                R.id.nav_item_stations
+            startupAction == resources.getString(R.string.startup_show_history) ->
+                R.id.nav_item_history
             startupAction == resources.getString(R.string.startup_show_favorites) ->
-                selectMenuItem(R.id.nav_item_starred)
+                R.id.nav_item_starred
             startupAction == resources.getString(R.string.startup_show_all_stations) || selectedMenuItem < 0 ->
-                selectMenuItem(R.id.nav_item_stations)
-            else -> selectMenuItem(selectedMenuItem)
+                R.id.nav_item_stations
+            else -> selectedMenuItem
         }
+        selectMenuItem(targetMenuItem)
     }
 
     private fun selectMenuItem(itemId: Int) {
@@ -1082,33 +1075,40 @@ class ActivityMain : AppCompatActivity(),
     @Suppress("GestureBackNavigation")
     override fun onKeyDown(keyCode: Int, event: KeyEvent): Boolean {
         // Handle TV remote control keys
-        if (isRunningOnTV) {
+        val handled = if (isRunningOnTV) {
             when (keyCode) {
                 KeyEvent.KEYCODE_MENU,
                 KeyEvent.KEYCODE_TV_CONTENTS_MENU,
                 KeyEvent.KEYCODE_0 -> {
                     if (!mDrawerLayout.isDrawerOpen(GravityCompat.START)) {
                         mDrawerLayout.openDrawer(GravityCompat.START)
-                        return true
+                        true
+                    } else {
+                        false
                     }
                 }
                 KeyEvent.KEYCODE_BACK -> {
                     if (mDrawerLayout.isDrawerOpen(GravityCompat.START)) {
                         mDrawerLayout.closeDrawer(GravityCompat.START)
-                        return true
+                        true
+                    } else {
+                        false
                     }
                 }
                 KeyEvent.KEYCODE_MEDIA_FAST_FORWARD -> {
                     PlayerServiceUtil.skipToNext()
-                    return true
+                    true
                 }
                 KeyEvent.KEYCODE_MEDIA_REWIND -> {
                     PlayerServiceUtil.skipToPrevious()
-                    return true
+                    true
                 }
+                else -> false
             }
+        } else {
+            false
         }
-        return super.onKeyDown(keyCode, event)
+        return handled || super.onKeyDown(keyCode, event)
     }
 
     companion object {

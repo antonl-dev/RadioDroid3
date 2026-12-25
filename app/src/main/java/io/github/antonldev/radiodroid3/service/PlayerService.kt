@@ -505,12 +505,13 @@ class PlayerService : JobIntentService(), RadioPlayer.PlayerListener {
     }
 
     private fun handleStartAction(intent: Intent): Boolean {
+        var handled = false
         when (intent.action) {
             ACTION_SKIP_TO_PREVIOUS -> previous()
             ACTION_SKIP_TO_NEXT -> next()
             ACTION_STOP -> {
                 stop()
-                return true
+                handled = true
             }
             ACTION_SLEEP_TIMER_EXPIRED -> {
                 if (timerEndElapsedRealtimeMs > 0L &&
@@ -518,14 +519,14 @@ class PlayerService : JobIntentService(), RadioPlayer.PlayerListener {
                 ) {
                     stop()
                 }
-                return true
+                handled = true
             }
             ACTION_PAUSE -> pause(PauseReason.USER)
             ACTION_RESUME -> resume()
             ACTION_REWIND -> radioPlayer?.seekBackward(NOTIFICATION_REWIND_STEP_MS)
             ACTION_MEDIA_BUTTON -> handleStartMediaButton(intent)
         }
-        return false
+        return handled
     }
 
     private fun handleStartMediaButton(intent: Intent) {
