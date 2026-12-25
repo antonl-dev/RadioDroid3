@@ -5,6 +5,7 @@ import android.app.Activity
 import android.app.UiModeManager
 import android.content.ContentResolver
 import android.content.Context
+import android.content.SharedPreferences
 import android.content.pm.PackageManager
 import android.content.res.ColorStateList
 import android.content.res.Configuration
@@ -73,7 +74,6 @@ object Utils {
     private const val MAX_PORT = 65535
     private const val ICON_SIZE_DP = 24
     private const val ICON_PADDING_DP = 4
-    private var loadIcons = -1
 
     /**
      * Check if the app is running on Android TV
@@ -366,24 +366,15 @@ object Utils {
     fun play(radioDroidApp: RadioDroidApp, station: DataRadioStation) =
         PlaybackHelper.play(radioDroidApp, station)
 
+    /** Whether station icons should be shown, per the "Show station icons" setting. */
     @JvmStatic
-    fun shouldLoadIcons(context: Context): Boolean {
-        return when (loadIcons) {
-            -1 -> {
-                loadIcons = if (PreferenceManager.getDefaultSharedPreferences(context.applicationContext)
-                        .getBoolean("load_icons", false)
-                ) {
-                    1
-                } else {
-                    0
-                }
-                true
-            }
-            0 -> false
-            1 -> true
-            else -> false
-        }
-    }
+    fun shouldLoadIcons(context: Context): Boolean =
+        shouldLoadIcons(PreferenceManager.getDefaultSharedPreferences(context.applicationContext))
+
+    // Read on every call: the setting must apply as soon as it changes. The default matches
+    // preferences.xml for code that runs before the settings defaults are written.
+    @JvmStatic
+    fun shouldLoadIcons(prefs: SharedPreferences): Boolean = prefs.getBoolean("load_icons", true)
 
     @JvmStatic
     fun getTheme(context: Context): String {
