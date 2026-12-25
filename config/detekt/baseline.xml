@@ -18,8 +18,6 @@
     <ID>FunctionNaming:IFragmentRefreshable.kt$IFragmentRefreshable$fun Refresh()</ID>
     <ID>FunctionNaming:IFragmentSearchable.kt$IFragmentSearchable$fun Search(searchStyle: StationsFilter.SearchStyle, query: String?)</ID>
     <ID>FunctionNaming:ShoutcastInfo.kt$ShoutcastInfo.Companion$@JvmStatic fun Decode(response: Response): ShoutcastInfo?</ID>
-    <ID>FunctionNaming:StationSaveManager.kt$StationSaveManager$open fun Load()</ID>
-    <ID>FunctionNaming:StationSaveManager.kt$StationSaveManager$open fun Save()</ID>
     <ID>FunctionNaming:Utils.kt$Utils$@JvmStatic fun IconicsIcon(context: Context, icon: IIcon): IconicsDrawable</ID>
     <ID>LargeClass:ActivityMain.kt$ActivityMain : AppCompatActivityOnNavigationItemSelectedListenerOnItemSelectedListenerOnFileSelectedListenerOnTimeSetListenerSearchPreferenceResultListenerCastAwareActivity</ID>
     <ID>LargeClass:PlayerService.kt$PlayerService : JobIntentServicePlayerListener</ID>

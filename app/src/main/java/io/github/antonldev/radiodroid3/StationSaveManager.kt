@@ -46,7 +46,7 @@ open class StationSaveManager(
     val stationUuidsFlow: StateFlow<Set<String>> = _stationUuidsFlow.asStateFlow()
 
     init {
-        Load()
+        load()
     }
 
     protected fun setStationStatusListener(stationStatusListener: StationStatusListener?) {
@@ -58,7 +58,7 @@ open class StationSaveManager(
             station.queue = this
         }
         listStations.add(station)
-        Save()
+        save()
         notifyStationsChanged()
         stationStatusListener?.onStationStatusChanged(station, true)
     }
@@ -70,14 +70,14 @@ open class StationSaveManager(
             }
         }
         listStations.addAll(stations)
-        Save()
+        save()
         notifyStationsChanged()
     }
 
     fun updateStationIcon(stationUuid: String, iconUrl: String): Boolean {
         val target = listStations.firstOrNull { it.StationUuid == stationUuid } ?: return false
         target.IconUrl = iconUrl.trim()
-        Save()
+        save()
         notifyStationsChanged()
         return true
     }
@@ -91,7 +91,7 @@ open class StationSaveManager(
                 }
             }
         }
-        Save()
+        save()
         notifyStationsChanged()
     }
 
@@ -100,7 +100,7 @@ open class StationSaveManager(
             station.queue = this
         }
         listStations.add(0, station)
-        Save()
+        save()
         notifyStationsChanged()
         stationStatusListener?.onStationStatusChanged(station, true)
     }
@@ -170,7 +170,7 @@ open class StationSaveManager(
             val station = listStations[i]
             if (station.StationUuid == id) {
                 listStations.removeAt(i)
-                Save()
+                save()
                 notifyStationsChanged()
                 stationStatusListener?.onStationStatusChanged(station, false)
                 return i
@@ -183,7 +183,7 @@ open class StationSaveManager(
         station.queue = this
         val safePos = pos.coerceIn(0, listStations.size)
         listStations.add(safePos, station)
-        Save()
+        save()
         notifyStationsChanged()
         stationStatusListener?.onStationStatusChanged(station, false)
     }
@@ -191,7 +191,7 @@ open class StationSaveManager(
     fun clear() {
         val oldStations = listStations
         listStations = ArrayList()
-        Save()
+        save()
         notifyStationsChanged()
         stationStatusListener?.let { listener ->
             for (station in oldStations) {
@@ -232,7 +232,7 @@ open class StationSaveManager(
                 }
 
                 listStations.removeAll(stationsToRemove.toSet())
-                Save()
+                save()
                 notifyStationsChanged()
             } finally {
                 LoadingState.setActive(KEY_REFRESH_SAVED, false)
@@ -240,7 +240,7 @@ open class StationSaveManager(
         }
     }
 
-    open fun Load() {
+    open fun load() {
         listStations.clear()
 
         val stored = store.load()
@@ -253,12 +253,12 @@ open class StationSaveManager(
                 refreshStationsFromServer()
             }
         } else {
-            Log.w("SAVE", "Load() no stations to load")
+            Log.w("SAVE", "load() no stations to load")
         }
         notifyStationsChanged()
     }
 
-    open fun Save() {
+    open fun save() {
         store.save(listStations)
     }
 
