@@ -133,75 +133,13 @@ internal fun FullPlayerScreen(
                 .padding(horizontal = 16.dp, vertical = 12.dp),
             verticalArrangement = Arrangement.spacedBy(12.dp)
         ) {
-            Text(
-                text = state.title,
-                style = MaterialTheme.typography.headlineSmall,
-                fontWeight = FontWeight.SemiBold,
-                color = MaterialTheme.colorScheme.onSurface,
-                textAlign = TextAlign.Center,
-                maxLines = 2,
-                overflow = TextOverflow.Ellipsis,
-                modifier = Modifier.fillMaxWidth()
+            FullPlayerHeaderAndStats(
+                state = state,
+                topPagerState = topPagerState,
+                shimmerBrush = shimmerBrush,
+                fadeEnabled = fadeEnabled,
+                onTagClick = onTagClick
             )
-            AnimatedVisibility(
-                visible = shimmerBrush != null,
-                enter = fadeIn(tween(durationMillis = if (fadeEnabled) 180 else 1)),
-                exit = fadeOut(tween(durationMillis = if (fadeEnabled) 220 else 1))
-            ) {
-                if (shimmerBrush != null) {
-                    Box(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .padding(horizontal = 80.dp)
-                            .height(10.dp)
-                            .clip(RoundedCornerShape(4.dp))
-                            .background(shimmerBrush)
-                    )
-                }
-            }
-
-            FullPlayerTopPager(state = state, topPagerState = topPagerState, onTagClick = onTagClick)
-
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.spacedBy(8.dp)
-            ) {
-                StatChip(label = state.timePlayed, modifier = Modifier.weight(1f))
-                if (state.networkUsage.isNotEmpty()) {
-                    StatChip(label = state.networkUsage, modifier = Modifier.weight(1.4f))
-                }
-                StatChip(label = state.timeCached, modifier = Modifier.weight(1f))
-            }
-
-            if (state.isRecording && state.recordingName.isNotEmpty()) {
-                Surface(
-                    modifier = Modifier.fillMaxWidth(),
-                    shape = RoundedCornerShape(12.dp),
-                    color = MaterialTheme.colorScheme.errorContainer
-                ) {
-                    Row(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .padding(horizontal = 14.dp, vertical = 10.dp),
-                        horizontalArrangement = Arrangement.SpaceBetween,
-                        verticalAlignment = Alignment.CenterVertically
-                    ) {
-                        Text(
-                            text = state.recordingName,
-                            style = MaterialTheme.typography.bodyMedium,
-                            color = MaterialTheme.colorScheme.onErrorContainer,
-                            maxLines = 1,
-                            overflow = TextOverflow.Ellipsis,
-                            modifier = Modifier.weight(1f)
-                        )
-                        Text(
-                            text = state.recordingSize,
-                            style = MaterialTheme.typography.labelLarge,
-                            color = MaterialTheme.colorScheme.onErrorContainer
-                        )
-                    }
-                }
-            }
 
             FullPlayerPlaybackControls(
                 state = state,
@@ -245,6 +183,85 @@ internal fun FullPlayerScreen(
                 bottomPagerState = bottomPagerState,
                 onOpenRecording = onOpenRecording
             )
+        }
+    }
+}
+
+@Composable
+private fun FullPlayerHeaderAndStats(
+    state: FullPlayerUiState,
+    topPagerState: androidx.compose.foundation.pager.PagerState,
+    shimmerBrush: androidx.compose.ui.graphics.Brush?,
+    fadeEnabled: Boolean,
+    onTagClick: (String) -> Unit
+) {
+    Text(
+        text = state.title,
+        style = MaterialTheme.typography.headlineSmall,
+        fontWeight = FontWeight.SemiBold,
+        color = MaterialTheme.colorScheme.onSurface,
+        textAlign = TextAlign.Center,
+        maxLines = 2,
+        overflow = TextOverflow.Ellipsis,
+        modifier = Modifier.fillMaxWidth()
+    )
+    AnimatedVisibility(
+        visible = shimmerBrush != null,
+        enter = fadeIn(tween(durationMillis = if (fadeEnabled) 180 else 1)),
+        exit = fadeOut(tween(durationMillis = if (fadeEnabled) 220 else 1))
+    ) {
+        if (shimmerBrush != null) {
+            Box(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(horizontal = 80.dp)
+                    .height(10.dp)
+                    .clip(RoundedCornerShape(4.dp))
+                    .background(shimmerBrush)
+            )
+        }
+    }
+
+    FullPlayerTopPager(state = state, topPagerState = topPagerState, onTagClick = onTagClick)
+
+    Row(
+        modifier = Modifier.fillMaxWidth(),
+        horizontalArrangement = Arrangement.spacedBy(8.dp)
+    ) {
+        StatChip(label = state.timePlayed, modifier = Modifier.weight(1f))
+        if (state.networkUsage.isNotEmpty()) {
+            StatChip(label = state.networkUsage, modifier = Modifier.weight(1.4f))
+        }
+        StatChip(label = state.timeCached, modifier = Modifier.weight(1f))
+    }
+
+    if (state.isRecording && state.recordingName.isNotEmpty()) {
+        Surface(
+            modifier = Modifier.fillMaxWidth(),
+            shape = RoundedCornerShape(12.dp),
+            color = MaterialTheme.colorScheme.errorContainer
+        ) {
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(horizontal = 14.dp, vertical = 10.dp),
+                horizontalArrangement = Arrangement.SpaceBetween,
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                Text(
+                    text = state.recordingName,
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = MaterialTheme.colorScheme.onErrorContainer,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                    modifier = Modifier.weight(1f)
+                )
+                Text(
+                    text = state.recordingSize,
+                    style = MaterialTheme.typography.labelLarge,
+                    color = MaterialTheme.colorScheme.onErrorContainer
+                )
+            }
         }
     }
 }

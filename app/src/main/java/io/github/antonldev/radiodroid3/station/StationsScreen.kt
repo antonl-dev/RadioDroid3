@@ -128,63 +128,110 @@ internal fun StationsScreen(
         modifier = Modifier.fillMaxSize(),
         color = MaterialTheme.colorScheme.background
     ) {
-        Column(modifier = Modifier.fillMaxSize()) {
-            if (searchEnabled) {
-                StationsSearchBar(
-                    searchQuery = searchQuery,
-                    focusSearchRequest = focusSearchRequest,
-                    onFocusSearchHandled = onFocusSearchHandled,
-                    onSearchQueryChange = onSearchQueryChange,
-                    onSearchSubmit = onSearchSubmit
-                )
-            }
-            StationFiltersBar(
-                visible = (stations.isNotEmpty() || hasActiveFilters) && filterBarVisible,
-                filters = filters,
-                onFiltersChange = { filters = it },
-                availableGenres = availableGenres,
-                hasResults = displayGroups.isNotEmpty(),
-                onSurpriseMe = {
-                    val pool = displayGroups.filter { it.primary.Working && !it.primary.SslError }
-                    if (pool.isNotEmpty()) {
-                        val idx = pool.indices.random()
-                        onGroupClick(pool[idx], idx)
-                    }
-                },
-                onBeforeChipClick = dismissSearchFocus
+        val ctx = LocalContext.current
+        val isLowMemory = remember(ctx) { DevicePerformance.isLowMemoryDevice(ctx) }
+        val fadeEnabled = remember(ctx) { DevicePerformance.isFadeEnabled(ctx) }
+        val contentState = resolveStationsContentState(
+            StationsContentQuery(
+                hasError = hasError,
+                stationsEmpty = stations.isEmpty(),
+                filteredEmpty = filteredStations.isEmpty(),
+                hasActiveFilters = hasActiveFilters,
+                groupsEmpty = displayGroups.isEmpty(),
+                isRefreshing = isRefreshing,
+                searchEnabled = searchEnabled,
+                hasSearched = hasSearched
             )
+        )
+        StationsScreenBody(
+            searchEnabled = searchEnabled,
+            searchQuery = searchQuery,
+            focusSearchRequest = focusSearchRequest,
+            filtersVisible = (stations.isNotEmpty() || hasActiveFilters) && filterBarVisible,
+            filters = filters,
+            availableGenres = availableGenres,
+            displayGroups = displayGroups,
+            contentState = contentState,
+            isRefreshing = isRefreshing && displayGroups.isNotEmpty(),
+            fadeEnabled = fadeEnabled,
+            isLowMemory = isLowMemory,
+            listState = listState,
+            onFocusSearchHandled = onFocusSearchHandled,
+            onSearchQueryChange = onSearchQueryChange,
+            onSearchSubmit = onSearchSubmit,
+            onFiltersChange = { filters = it },
+            onBeforeChipClick = dismissSearchFocus,
+            onRefresh = onRefresh,
+            onRetry = onRetry,
+            onGroupClick = onGroupClick,
+            onStationClick = onStationClick
+        )
+    }
+}
 
-            val ctx = LocalContext.current
-            val isLowMemory = remember(ctx) { DevicePerformance.isLowMemoryDevice(ctx) }
-            val fadeEnabled = remember(ctx) { DevicePerformance.isFadeEnabled(ctx) }
-            val contentState = resolveStationsContentState(
-                StationsContentQuery(
-                    hasError = hasError,
-                    stationsEmpty = stations.isEmpty(),
-                    filteredEmpty = filteredStations.isEmpty(),
-                    hasActiveFilters = hasActiveFilters,
-                    groupsEmpty = displayGroups.isEmpty(),
-                    isRefreshing = isRefreshing,
-                    searchEnabled = searchEnabled,
-                    hasSearched = hasSearched
-                )
-            )
-
-            StationsContentArea(
-                contentState = contentState,
-                isRefreshing = isRefreshing && displayGroups.isNotEmpty(),
-                fadeEnabled = fadeEnabled,
-                isLowMemory = isLowMemory,
-                listState = listState,
-                displayGroups = displayGroups,
-                modifier = Modifier.weight(1f).fillMaxWidth(),
-                onRefresh = onRefresh,
-                onRetry = onRetry,
-                onClearFilters = { filters = StationFiltersState() },
-                onGroupClick = onGroupClick,
-                onStationClick = onStationClick
+@Composable
+private fun StationsScreenBody(
+    searchEnabled: Boolean,
+    searchQuery: String,
+    focusSearchRequest: Int,
+    filtersVisible: Boolean,
+    filters: StationFiltersState,
+    availableGenres: List<String>,
+    displayGroups: List<StationGroup>,
+    contentState: StationsContentState,
+    isRefreshing: Boolean,
+    fadeEnabled: Boolean,
+    isLowMemory: Boolean,
+    listState: androidx.compose.foundation.lazy.LazyListState,
+    onFocusSearchHandled: () -> Unit,
+    onSearchQueryChange: (String) -> Unit,
+    onSearchSubmit: (String) -> Unit,
+    onFiltersChange: (StationFiltersState) -> Unit,
+    onBeforeChipClick: () -> Unit,
+    onRefresh: () -> Unit,
+    onRetry: () -> Unit,
+    onGroupClick: (StationGroup, Int) -> Unit,
+    onStationClick: (DataRadioStation, Int) -> Unit
+) {
+    Column(modifier = Modifier.fillMaxSize()) {
+        if (searchEnabled) {
+            StationsSearchBar(
+                searchQuery = searchQuery,
+                focusSearchRequest = focusSearchRequest,
+                onFocusSearchHandled = onFocusSearchHandled,
+                onSearchQueryChange = onSearchQueryChange,
+                onSearchSubmit = onSearchSubmit
             )
         }
+        StationFiltersBar(
+            visible = filtersVisible,
+            filters = filters,
+            onFiltersChange = onFiltersChange,
+            availableGenres = availableGenres,
+            hasResults = displayGroups.isNotEmpty(),
+            onSurpriseMe = {
+                val pool = displayGroups.filter { it.primary.Working && !it.primary.SslError }
+                if (pool.isNotEmpty()) {
+                    val idx = pool.indices.random()
+                    onGroupClick(pool[idx], idx)
+                }
+            },
+            onBeforeChipClick = onBeforeChipClick
+        )
+        StationsContentArea(
+            contentState = contentState,
+            isRefreshing = isRefreshing,
+            fadeEnabled = fadeEnabled,
+            isLowMemory = isLowMemory,
+            listState = listState,
+            displayGroups = displayGroups,
+            modifier = Modifier.weight(1f).fillMaxWidth(),
+            onRefresh = onRefresh,
+            onRetry = onRetry,
+            onClearFilters = { onFiltersChange(StationFiltersState()) },
+            onGroupClick = onGroupClick,
+            onStationClick = onStationClick
+        )
     }
 }
 

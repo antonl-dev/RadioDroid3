@@ -134,46 +134,22 @@ fun StationRowCard(
             CardDefaults.elevatedCardColors()
         }
     ) {
-        Column(modifier = Modifier.fillMaxWidth()) {
-            Row(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .padding(horizontal = 12.dp, vertical = 10.dp),
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(12.dp)
-            ) {
-                StationRowHeaderContent(
-                    station = station,
-                    isCurrent = isCurrent,
-                    infoExpanded = infoExpanded,
-                    shouldLoadIcons = shouldLoadIcons,
-                    useCircularIcons = useCircularIcons,
-                    modifier = Modifier.weight(1f)
-                )
-
-            if (variants.size > 1 && onSelectVariant != null) {
-                StationVariantsMenu(variants = variants, onSelectVariant = onSelectVariant)
-            }
-
-            StationOverflowMenu(
-                station = station,
-                activity = activity,
-                starred = starred,
-                infoExpanded = infoExpanded,
-                canChangeIcon = starred && favouriteManager != null,
-                onFavouriteToggled = onFavouriteToggled,
-                onToggleInfo = { infoExpanded = !infoExpanded },
-                onOpenCustomIcon = { showCustomIconDialog = true }
-            )
-        }
-
-            StationExpandableDetails(
-                station = station,
-                infoExpanded = infoExpanded,
-                animationsEnabled = animationsEnabled,
-                activity = activity
-            )
-        }
+        StationRowCardBody(
+            station = station,
+            activity = activity,
+            isCurrent = isCurrent,
+            starred = starred,
+            infoExpanded = infoExpanded,
+            shouldLoadIcons = shouldLoadIcons,
+            useCircularIcons = useCircularIcons,
+            animationsEnabled = animationsEnabled,
+            canChangeIcon = starred && favouriteManager != null,
+            variants = variants,
+            onFavouriteToggled = onFavouriteToggled,
+            onToggleInfo = { infoExpanded = !infoExpanded },
+            onOpenCustomIcon = { showCustomIconDialog = true },
+            onSelectVariant = onSelectVariant
+        )
     }
 
     if (showCustomIconDialog && favouriteManager != null) {
@@ -185,6 +161,62 @@ fun StationRowCard(
                 applyCustomStationIcon(favouriteManager, station.StationUuid, newIconUrl)
                 showCustomIconDialog = false
             }
+        )
+    }
+}
+
+@Composable
+private fun StationRowCardBody(
+    station: DataRadioStation,
+    activity: FragmentActivity?,
+    isCurrent: Boolean,
+    starred: Boolean,
+    infoExpanded: Boolean,
+    shouldLoadIcons: Boolean,
+    useCircularIcons: Boolean,
+    animationsEnabled: Boolean,
+    canChangeIcon: Boolean,
+    variants: List<DataRadioStation>,
+    onFavouriteToggled: (() -> Unit)?,
+    onToggleInfo: () -> Unit,
+    onOpenCustomIcon: () -> Unit,
+    onSelectVariant: ((DataRadioStation) -> Unit)?
+) {
+    Column(modifier = Modifier.fillMaxWidth()) {
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(horizontal = 12.dp, vertical = 10.dp),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(12.dp)
+        ) {
+            StationRowHeaderContent(
+                station = station,
+                isCurrent = isCurrent,
+                infoExpanded = infoExpanded,
+                shouldLoadIcons = shouldLoadIcons,
+                useCircularIcons = useCircularIcons,
+                modifier = Modifier.weight(1f)
+            )
+            if (variants.size > 1 && onSelectVariant != null) {
+                StationVariantsMenu(variants = variants, onSelectVariant = onSelectVariant)
+            }
+            StationOverflowMenu(
+                station = station,
+                activity = activity,
+                starred = starred,
+                infoExpanded = infoExpanded,
+                canChangeIcon = canChangeIcon,
+                onFavouriteToggled = onFavouriteToggled,
+                onToggleInfo = onToggleInfo,
+                onOpenCustomIcon = onOpenCustomIcon
+            )
+        }
+        StationExpandableDetails(
+            station = station,
+            infoExpanded = infoExpanded,
+            animationsEnabled = animationsEnabled,
+            activity = activity
         )
     }
 }
