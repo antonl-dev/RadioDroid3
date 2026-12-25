@@ -1,8 +1,5 @@
 package io.github.antonldev.radiodroid3.service
 
-import android.animation.Animator
-import android.animation.AnimatorListenerAdapter
-import android.animation.ValueAnimator
 import android.app.AlarmManager
 import android.app.NotificationChannel
 import android.app.NotificationManager
@@ -526,9 +523,7 @@ class PlayerService : JobIntentService(), RadioPlayer.PlayerListener {
         this.currentStation = station
     }
 
-    private var volumeAnimator: ValueAnimator? = null
-    private var shouldFadeInNextPlay = false
-    private var nextPlayFadeDurationMs = NORMAL_FADE_IN_DURATION_MS
+    private val volumeFader = VolumeFader.animating { radioPlayer?.setVolume(it) }
 
     private fun isSmoothFadeEnabled(): Boolean =
         PreferenceManager.getDefaultSharedPreferences(itsContext)
@@ -538,59 +533,24 @@ class PlayerService : JobIntentService(), RadioPlayer.PlayerListener {
         PreferenceManager.getDefaultSharedPreferences(itsContext)
             .getBoolean("alarm_increasing_volume", true)
 
-    private fun cancelVolumeFade() {
-        volumeAnimator?.cancel()
-        volumeAnimator = null
-    }
-
-    private fun animatePlayerVolume(from: Float, to: Float, durationMs: Long, onEnd: (() -> Unit)? = null) {
-        cancelVolumeFade()
-        val player = radioPlayer
-        if (player == null) {
-            onEnd?.invoke()
-            return
-        }
-        player.setVolume(from)
-        volumeAnimator = ValueAnimator.ofFloat(from, to).apply {
-            duration = durationMs
-            addUpdateListener { anim ->
-                radioPlayer?.setVolume(anim.animatedValue as Float)
-            }
-            if (onEnd != null) {
-                addListener(object : AnimatorListenerAdapter() {
-                    private var canceled = false
-                    override fun onAnimationCancel(animation: Animator) {
-                        canceled = true
-                    }
-                    override fun onAnimationEnd(animation: Animator) {
-                        if (!canceled) onEnd()
-                    }
-                })
-            }
-            start()
-        }
-    }
-
     fun playCurrentStation(isAlarm: Boolean) {
         val station = currentStation ?: return
-        cancelVolumeFade()
-        val useAlarmFade = isAlarm && isAlarmIncreasingVolumeEnabled()
-        if (useAlarmFade || isSmoothFadeEnabled()) {
-            shouldFadeInNextPlay = true
-            nextPlayFadeDurationMs = if (useAlarmFade) ALARM_FADE_IN_DURATION_MS else NORMAL_FADE_IN_DURATION_MS
-            if (radioPlayer?.isPlaying() == true) {
-                animatePlayerVolume(FULL_VOLUME, 0f, VOLUME_FADE_OUT_DURATION_MS) {
-                    startStationPlayback(station, isAlarm)
-                }
-                return
-            }
-            radioPlayer?.setVolume(0f)
-        } else {
-            shouldFadeInNextPlay = false
-            nextPlayFadeDurationMs = NORMAL_FADE_IN_DURATION_MS
+        volumeFader.cancel()
+        val fadeInMs = VolumeFader.fadeInDurationMs(isAlarm, isAlarmIncreasingVolumeEnabled(), isSmoothFadeEnabled())
+        if (fadeInMs == null) {
             radioPlayer?.setVolume(FULL_VOLUME)
+            startStationPlayback(station, isAlarm)
+            return
         }
-        startStationPlayback(station, isAlarm)
+        volumeFader.planFadeIn(fadeInMs)
+        if (radioPlayer?.isPlaying() == true) {
+            volumeFader.fade(FULL_VOLUME, 0f, VOLUME_FADE_OUT_DURATION_MS) {
+                startStationPlayback(station, isAlarm)
+            }
+        } else {
+            radioPlayer?.setVolume(0f)
+            startStationPlayback(station, isAlarm)
+        }
     }
 
     private fun startStationPlayback(station: DataRadioStation, isAlarm: Boolean) {
@@ -613,8 +573,7 @@ class PlayerService : JobIntentService(), RadioPlayer.PlayerListener {
         }
 
         this.pauseReason = pauseReason
-        cancelVolumeFade()
-        shouldFadeInNextPlay = false
+        volumeFader.cancel()
         forceStopAudioWarning()
 
         if (pauseReason == PauseReason.METERED_CONNECTION) {
@@ -681,8 +640,7 @@ class PlayerService : JobIntentService(), RadioPlayer.PlayerListener {
         this.pauseReason = PauseReason.NONE
         meteredWarningBypass.reset()
         this.notificationIsActive = false
-        cancelVolumeFade()
-        shouldFadeInNextPlay = false
+        volumeFader.cancel()
 
         liveInfo = StreamLiveInfo(null)
         streamInfo = null
@@ -992,10 +950,7 @@ class PlayerService : JobIntentService(), RadioPlayer.PlayerListener {
                 PlayState.Playing -> {
                     enableMediaSession()
                     EqualizerManager.attachToSession(itsContext, audioSessionId)
-                    if (shouldFadeInNextPlay) {
-                        shouldFadeInNextPlay = false
-                        animatePlayerVolume(0f, FULL_VOLUME, nextPlayFadeDurationMs)
-                    } else {
+                    if (!volumeFader.fadeInIfPlanned(FULL_VOLUME)) {
                         radioPlayer?.setVolume(FULL_VOLUME)
                     }
                     if (BuildConfig.DEBUG) {
@@ -1151,8 +1106,6 @@ class PlayerService : JobIntentService(), RadioPlayer.PlayerListener {
 
         private const val FULL_VOLUME = AudioFocusPolicy.FULL_VOLUME
         private const val AUDIO_WARNING_DURATION = 2000
-        private const val NORMAL_FADE_IN_DURATION_MS = 350L
-        private const val ALARM_FADE_IN_DURATION_MS = 15_000L
         private const val VOLUME_FADE_OUT_DURATION_MS = 220L
         private const val REPLAY_RESUME_DELAY_MS = 300L
         private const val ICON_NOTIFICATION_DP = 70f
