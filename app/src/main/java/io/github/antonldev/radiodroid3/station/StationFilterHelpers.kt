@@ -65,17 +65,6 @@ object StationFilterHelpers {
             lastResultCount < resultLimit
     }
 
-    private fun stationHasTag(station: DataRadioStation, tag: String): Boolean =
-        station.TagsAll.split(',').any { it.trim().equals(tag, ignoreCase = true) }
-
-    private fun stationMatchesCountry(station: DataRadioStation, country: String): Boolean =
-        station.CountryCode.equals(country, ignoreCase = true) ||
-            station.Country.contains(country, ignoreCase = true)
-
-    private fun stationMatchesLanguage(station: DataRadioStation, language: String): Boolean =
-        station.Language.split(',').any { it.trim().equals(language, ignoreCase = true) } ||
-            station.Language.contains(language, ignoreCase = true)
-
     fun matchesExtraFilters(
         station: DataRadioStation,
         parsed: SearchQueryParser.ParsedQuery
@@ -115,3 +104,14 @@ object StationFilterHelpers {
         return stations.filter { matchesStructuredQuery(it, rawQuery) }
     }
 }
+
+private fun stationHasTag(station: DataRadioStation, tag: String): Boolean =
+    station.TagsAll.split(',').any { it.trim().equals(tag, ignoreCase = true) }
+
+private fun stationMatchesCountry(station: DataRadioStation, country: String): Boolean =
+    station.CountryCode.equals(country, ignoreCase = true) ||
+        station.Country.contains(country, ignoreCase = true)
+
+private fun stationMatchesLanguage(station: DataRadioStation, language: String): Boolean =
+    station.Language.split(',').any { it.trim().equals(language, ignoreCase = true) } ||
+        station.Language.contains(language, ignoreCase = true)

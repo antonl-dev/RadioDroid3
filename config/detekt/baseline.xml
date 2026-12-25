@@ -55,7 +55,6 @@
     <ID>TooManyFunctions:RadioPlayer.kt$RadioPlayer : PlayListenerRecordable</ID>
     <ID>TooManyFunctions:RecordingsManager.kt$RecordingsManager</ID>
     <ID>TooManyFunctions:RingBufferDataSource.kt$RingBufferDataSource : DataSource</ID>
-    <ID>TooManyFunctions:StationFilterHelpers.kt$StationFilterHelpers</ID>
     <ID>TooManyFunctions:StationSaveManager.kt$StationSaveManager</ID>
     <ID>TooManyFunctions:StreamProxy.kt$StreamProxy : Recordable</ID>
     <ID>TooManyFunctions:Utils.kt$Utils</ID>
