@@ -1,0 +1,3 @@
+- Android Auto: station search, live favourites and history updates, browse grid icons, and clearer playback error reporting
+- Favourites & UI: Driving Mode screen, custom station icon picker ("Change icon" on favourites and custom stations), and artwork fade-in and grid tile fixes
+- Maintenance: updated dependencies and cleaned up detekt static-analysis baseline
