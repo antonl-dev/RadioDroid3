@@ -36,7 +36,7 @@ class FavouriteManager(ctx: Context) : StationSaveManager(ctx) {
     }
 
     fun updateShortcuts() {
-        if (Build.VERSION.SDK_INT >= 25 && !BuildConfig.IS_TESTING) {
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.N_MR1 && !BuildConfig.IS_TESTING) {
             val number = min(listStations.size, ActivityMain.MAX_DYNAMIC_LAUNCHER_SHORTCUTS)
             val setDynamicAppLauncherShortcuts = SetDynamicAppLauncherShortcuts(number)
             for (i in 0 until number) {

@@ -11,7 +11,7 @@ class MPDPlayTask(url: String, failureCallback: FailureCallback?) : MPDAsyncTask
                 okReadStage(),
                 ReadStage { _, result ->
                     if (result.startsWith("Id:")) {
-                        songId = result.substring(3, result.indexOf("\n")).trim().toInt()
+                        songId = result.removePrefix("Id:").substringBefore("\n").trim().toInt()
                     }
                     true
                 },

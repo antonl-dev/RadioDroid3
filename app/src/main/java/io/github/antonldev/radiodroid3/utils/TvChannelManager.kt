@@ -42,7 +42,7 @@ class TvChannelManager(val app: RadioDroidApp) {
     private var channelId = INVALID_CONTENT_ID
 
     init {
-        if (Build.VERSION.SDK_INT >= 26) {
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
             channelId = helper.allChannels.firstOrNull()?.id ?: createDefaultChannel()
         }
     }

@@ -30,6 +30,7 @@ object StationActions {
     private const val TAG = "StationActions"
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Main)
     private const val KEY_STATION_ACTION = "station_action"
+    private const val SNACKBAR_UNDO_DURATION_MS = 6000
 
     @JvmStatic
     fun setAsAlarm(activity: FragmentActivity, station: DataRadioStation) {
@@ -130,7 +131,11 @@ object StationActions {
         if (view != null) {
             val viewAttachTo = view.rootView.findViewById<View>(R.id.fragment_player_small)
 
-            val snackbar = Snackbar.make(viewAttachTo, R.string.notify_station_removed_from_list, 6000)
+            val snackbar = Snackbar.make(
+                viewAttachTo,
+                R.string.notify_station_removed_from_list,
+                SNACKBAR_UNDO_DURATION_MS
+            )
             snackbar.setAnchorView(viewAttachTo)
             snackbar.setAction(R.string.action_station_removed_from_list_undo) {
                 favouriteManager.restore(station, removedIdx)

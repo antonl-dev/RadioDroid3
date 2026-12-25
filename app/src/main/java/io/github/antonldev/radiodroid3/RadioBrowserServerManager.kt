@@ -31,7 +31,7 @@ object RadioBrowserServerManager {
                 )
                 true
             }
-            Build.VERSION.SDK_INT <= 24 -> {
+            Build.VERSION.SDK_INT <= Build.VERSION_CODES.N -> {
                 Log.i("DNS", "API level <= 24: Skipping server availability check for $serverName")
                 true
             }

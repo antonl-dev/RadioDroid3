@@ -59,7 +59,7 @@ class TrackHistoryInfoDialog(private val historyEntry: TrackHistoryEntry) : Bott
     ): View {
         val dateText = DateFormat.getDateInstance().format(historyEntry.startTime)
         val durationText = if (historyEntry.endTime.after(historyEntry.startTime)) {
-            DateUtils.formatElapsedTime((historyEntry.endTime.time - historyEntry.startTime.time) / 1000)
+            DateUtils.formatElapsedTime((historyEntry.endTime.time - historyEntry.startTime.time) / MS_PER_SECOND)
         } else {
             ""
         }
@@ -132,6 +132,10 @@ class TrackHistoryInfoDialog(private val historyEntry: TrackHistoryEntry) : Bott
         } catch (_: PackageManager.NameNotFoundException) {
             false
         }
+    }
+
+    companion object {
+        private const val MS_PER_SECOND = 1000
     }
 }
 

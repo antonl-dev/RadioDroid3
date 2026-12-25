@@ -21,7 +21,7 @@ class MPDChangeVolumeTask(
             arrayOf(
                 statusWriteStage(),
                 WriteStage { task, bufferedWriter ->
-                    val newVolume = (task.getMpdServerData().volume + deltaVolume).coerceIn(0, 100)
+                    val newVolume = (task.getMpdServerData().volume + deltaVolume).coerceIn(0, MAX_VOLUME_PERCENT)
                     bufferedWriter.write(
                         String.format(
                             Locale.ROOT,
@@ -34,5 +34,9 @@ class MPDChangeVolumeTask(
             ),
             failureCallback
         )
+    }
+
+    companion object {
+        private const val MAX_VOLUME_PERCENT = 100
     }
 }

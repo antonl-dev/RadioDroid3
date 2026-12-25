@@ -104,7 +104,7 @@ class MediaSessionCallback(
     override fun onRewind() {
         // Rewind feature: -15s from the system media controls / lock screen.
         try {
-            playerService.SeekBackward(15000)
+            playerService.SeekBackward(REWIND_STEP_MS)
         } catch (e: RemoteException) {
             Log.e(TAG, "RemoteException in onRewind", e)
         }
@@ -115,7 +115,7 @@ class MediaSessionCallback(
         // action, which arrives here.
         try {
             when (action) {
-                PlayerService.CUSTOM_ACTION_REWIND -> playerService.SeekBackward(15000)
+                PlayerService.CUSTOM_ACTION_REWIND -> playerService.SeekBackward(REWIND_STEP_MS)
                 PlayerService.CUSTOM_ACTION_GO_LIVE -> playerService.SeekToLive()
             }
         } catch (e: RemoteException) {
@@ -165,6 +165,7 @@ class MediaSessionCallback(
 
     companion object {
         private const val TAG = "MediaSessionCallback"
+        private const val REWIND_STEP_MS = 15000L
         const val BROADCAST_PLAY_STATION_BY_ID = "PLAY_STATION_BY_ID"
         const val EXTRA_STATION_ID = "STATION_ID"
         const val ACTION_PLAY_STATION_BY_UUID = "PLAY_STATION_BY_UUID"

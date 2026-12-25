@@ -79,7 +79,7 @@ open class MPDAsyncTask : Runnable {
 
     @Throws(IOException::class)
     private fun onConnected(reader: BufferedReader, writer: BufferedWriter) {
-        val readBuffer = CharBuffer.allocate(1024)
+        val readBuffer = CharBuffer.allocate(READ_BUFFER_CHARS)
         var c = true
         while (c) {
             readBuffer.clear()
@@ -141,6 +141,8 @@ open class MPDAsyncTask : Runnable {
                 true
             }
         }
+
+        private const val READ_BUFFER_CHARS = 1024
 
         @JvmStatic
         internal fun loginWriteStage(password: String): WriteStage {

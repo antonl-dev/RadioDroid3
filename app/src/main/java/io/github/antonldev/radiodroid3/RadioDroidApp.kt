@@ -136,9 +136,9 @@ class RadioDroidApp : Application() {
 
     fun rebuildHttpClient() {
         val builder = newHttpClient()
-            .connectTimeout(10, TimeUnit.SECONDS)
-            .writeTimeout(10, TimeUnit.SECONDS)
-            .readTimeout(10, TimeUnit.SECONDS)
+            .connectTimeout(HTTP_TIMEOUT_SECONDS, TimeUnit.SECONDS)
+            .writeTimeout(HTTP_TIMEOUT_SECONDS, TimeUnit.SECONDS)
+            .readTimeout(HTTP_TIMEOUT_SECONDS, TimeUnit.SECONDS)
             .addInterceptor(UserAgentInterceptor("RadioDroid2/${BuildConfig.VERSION_NAME}"))
 
         httpClient = builder.build()
@@ -188,6 +188,8 @@ class RadioDroidApp : Application() {
     }
 
     companion object {
+        private const val HTTP_TIMEOUT_SECONDS = 10L
+
         init {
             AppCompatDelegate.setCompatVectorFromResourcesEnabled(true)
         }
