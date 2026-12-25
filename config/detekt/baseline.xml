@@ -15,7 +15,6 @@
     <ID>FunctionNaming:IAdapterRefreshable.kt$IAdapterRefreshable$fun RefreshListGui()</ID>
     <ID>FunctionNaming:IFragmentRefreshable.kt$IFragmentRefreshable$fun Refresh()</ID>
     <ID>FunctionNaming:IFragmentSearchable.kt$IFragmentSearchable$fun Search(searchStyle: StationsFilter.SearchStyle, query: String?)</ID>
-    <ID>FunctionNaming:Utils.kt$Utils$@JvmStatic fun IconicsIcon(context: Context, icon: IIcon): IconicsDrawable</ID>
     <ID>LargeClass:ActivityMain.kt$ActivityMain : AppCompatActivityOnNavigationItemSelectedListenerOnItemSelectedListenerOnFileSelectedListenerOnTimeSetListenerSearchPreferenceResultListenerCastAwareActivity</ID>
     <ID>LargeClass:PlayerService.kt$PlayerService : JobIntentServicePlayerListener</ID>
     <ID>TooManyFunctions:ActivityMain.kt$ActivityMain : AppCompatActivityOnNavigationItemSelectedListenerOnItemSelectedListenerOnFileSelectedListenerOnTimeSetListenerSearchPreferenceResultListenerCastAwareActivity</ID>

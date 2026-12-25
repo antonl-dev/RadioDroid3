@@ -572,7 +572,7 @@ object Utils {
     }
 
     @JvmStatic
-    fun IconicsIcon(context: Context, icon: IIcon): IconicsDrawable {
+    fun iconicsIcon(context: Context, icon: IIcon): IconicsDrawable {
         val drawable = IconicsDrawable(context, icon)
         val density = context.resources.displayMetrics.density
         drawable.sizeXPx = (ICON_SIZE_DP * density).toInt()
