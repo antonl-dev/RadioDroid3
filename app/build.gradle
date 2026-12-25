@@ -278,7 +278,7 @@ dependencies {
     playImplementation 'com.google.android.gms:play-services-safetynet:18.1.0'
 
     testImplementation 'junit:junit:4.13.2'
-    testImplementation 'org.junit.jupiter:junit-jupiter-api:5.13.3'
+    testImplementation 'org.junit.jupiter:junit-jupiter-api:6.1.3'
     testRuntimeOnly 'org.junit.jupiter:junit-jupiter-engine:5.13.3'
     testRuntimeOnly 'org.junit.vintage:junit-vintage-engine:5.13.3'
     // Required on the test runtime classpath by Gradle 9's useJUnitPlatform().
