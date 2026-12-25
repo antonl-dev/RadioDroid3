@@ -213,7 +213,7 @@ class FragmentCategories : FragmentBase() {
                                 Log.d(TAG, "onRefresh called from PullToRefreshBox")
                             }
                             uiState.update { it.copy(isRefreshing = true) }
-                            DownloadUrl(true, false)
+                            downloadUrl(true, false)
                         },
                         onCategoryClick = { category -> clickOnItem(category) }
                     )
@@ -226,7 +226,7 @@ class FragmentCategories : FragmentBase() {
         this.singleUseFilter = b
     }
 
-    override fun DownloadFinished() {
+    override fun downloadFinished() {
         uiState.update { it.copy(isRefreshing = false) }
     }
 

@@ -305,7 +305,7 @@ class FragmentTabs : Fragment(), IFragmentRefreshable, IFragmentSearchable {
     override fun refresh() {
         val fragment = getCurrentFragment()
         if (fragment is FragmentBase) {
-            fragment.DownloadUrl(true)
+            fragment.downloadUrl(true)
         }
     }
 

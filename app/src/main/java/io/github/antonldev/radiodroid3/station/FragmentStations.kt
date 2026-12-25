@@ -323,7 +323,7 @@ class FragmentStations : FragmentBase(), IFragmentSearchable, StationsFilter.Dat
     private fun handleRefresh() {
         if (hasUrl()) {
             uiState.update { it.copy(isRefreshing = true) }
-            DownloadUrl(true, false)
+            downloadUrl(true, false)
         } else if (searchEnabled) {
             uiState.update { it.copy(isRefreshing = true) }
             stationsFilter?.clearList()
@@ -394,11 +394,11 @@ class FragmentStations : FragmentBase(), IFragmentSearchable, StationsFilter.Dat
         performStationSearch(searchStyle, displayQuery)
     }
 
-    override fun DownloadStarted() {
+    override fun downloadStarted() {
         uiState.update { it.copy(isRefreshing = true, hasError = false) }
     }
 
-    override fun DownloadFinished() {
+    override fun downloadFinished() {
         uiState.update { it.copy(isRefreshing = false) }
     }
 

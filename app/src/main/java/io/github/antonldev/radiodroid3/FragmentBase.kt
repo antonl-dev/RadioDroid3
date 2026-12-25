@@ -31,7 +31,7 @@ open class FragmentBase : Fragment() {
             relativeUrl = arguments?.getString("url")
         }
 
-        DownloadUrl(false)
+        downloadUrl(false)
     }
 
     override fun onDestroy() {
@@ -44,7 +44,7 @@ open class FragmentBase : Fragment() {
     protected fun hasUrl(): Boolean = !TextUtils.isEmpty(relativeUrl)
 
     @JvmOverloads
-    fun DownloadUrl(forceUpdate: Boolean, displayProgress: Boolean = true) {
+    fun downloadUrl(forceUpdate: Boolean, displayProgress: Boolean = true) {
         if (!isCreated) {
             return
         }
@@ -84,7 +84,7 @@ open class FragmentBase : Fragment() {
         var job: Job? = null
         job = lifecycleScope.launch(start = CoroutineStart.LAZY) {
             isDownloading = true
-            DownloadStarted()
+            downloadStarted()
             var showedLoading = false
             try {
                 val result = fetchUrlResult(
@@ -107,7 +107,7 @@ open class FragmentBase : Fragment() {
                 if (downloadJob === job) {
                     downloadJob = null
                     isDownloading = false
-                    DownloadFinished()
+                    downloadFinished()
                     if (showedLoading || parentFragment is FragmentTabs) {
                         setLoadingIndicator(loadingKey, false)
                     }
@@ -173,10 +173,10 @@ open class FragmentBase : Fragment() {
     protected open fun refreshListGui() {
     }
 
-    protected open fun DownloadStarted() {
+    protected open fun downloadStarted() {
     }
 
-    protected open fun DownloadFinished() {
+    protected open fun downloadFinished() {
     }
 
     companion object {
