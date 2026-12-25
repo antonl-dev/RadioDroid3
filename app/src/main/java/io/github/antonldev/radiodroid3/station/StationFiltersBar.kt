@@ -52,9 +52,6 @@ internal fun StationFiltersBar(
     onSurpriseMe: () -> Unit,
     onBeforeChipClick: () -> Unit
 ) {
-    var sortMenuExpanded by remember { mutableStateOf(false) }
-    var genreMenuExpanded by remember { mutableStateOf(false) }
-
     CollapsibleHeader(visible = visible) {
         LazyRow(
             modifier = Modifier.fillMaxWidth(),
@@ -72,72 +69,20 @@ internal fun StationFiltersBar(
                 )
             }
             item(key = "sort") {
-                Box {
-                    FilterChip(
-                        selected = filters.sortOrder != StationSortOrder.DEFAULT,
-                        onClick = {
-                            onBeforeChipClick()
-                            sortMenuExpanded = true
-                        },
-                        label = {
-                            Text(
-                                if (filters.sortOrder == StationSortOrder.DEFAULT) {
-                                    "Sort"
-                                } else {
-                                    "Sort: ${filters.sortOrder.label}"
-                                }
-                            )
-                        }
-                    )
-                    DropdownMenu(
-                        expanded = sortMenuExpanded,
-                        onDismissRequest = { sortMenuExpanded = false }
-                    ) {
-                        StationSortOrder.entries.forEach { order ->
-                            DropdownMenuItem(
-                                text = { Text(order.label) },
-                                onClick = {
-                                    onFiltersChange(filters.copy(sortOrder = order))
-                                    sortMenuExpanded = false
-                                }
-                            )
-                        }
-                    }
-                }
+                SortFilterChip(
+                    selectedOrder = filters.sortOrder,
+                    onBeforeClick = onBeforeChipClick,
+                    onSelect = { order -> onFiltersChange(filters.copy(sortOrder = order)) }
+                )
             }
             if (availableGenres.isNotEmpty()) {
                 item(key = "genre") {
-                    Box {
-                        FilterChip(
-                            selected = filters.selectedGenre != null,
-                            onClick = {
-                                onBeforeChipClick()
-                                genreMenuExpanded = true
-                            },
-                            label = { Text(filters.selectedGenre ?: "Genre") }
-                        )
-                        DropdownMenu(
-                            expanded = genreMenuExpanded,
-                            onDismissRequest = { genreMenuExpanded = false }
-                        ) {
-                            DropdownMenuItem(
-                                text = { Text("All genres") },
-                                onClick = {
-                                    onFiltersChange(filters.copy(selectedGenre = null))
-                                    genreMenuExpanded = false
-                                }
-                            )
-                            availableGenres.forEach { genre ->
-                                DropdownMenuItem(
-                                    text = { Text(genre) },
-                                    onClick = {
-                                        onFiltersChange(filters.copy(selectedGenre = genre))
-                                        genreMenuExpanded = false
-                                    }
-                                )
-                            }
-                        }
-                    }
+                    GenreFilterChip(
+                        selectedGenre = filters.selectedGenre,
+                        availableGenres = availableGenres,
+                        onBeforeClick = onBeforeChipClick,
+                        onSelect = { genre -> onFiltersChange(filters.copy(selectedGenre = genre)) }
+                    )
                 }
             }
             item(key = "music_only") {
@@ -180,6 +125,78 @@ internal fun StationFiltersBar(
                         )
                     },
                     label = { Text(codec) }
+                )
+            }
+        }
+    }
+}
+
+@Composable
+private fun SortFilterChip(
+    selectedOrder: StationSortOrder,
+    onBeforeClick: () -> Unit,
+    onSelect: (StationSortOrder) -> Unit
+) {
+    var expanded by remember { mutableStateOf(false) }
+    Box {
+        FilterChip(
+            selected = selectedOrder != StationSortOrder.DEFAULT,
+            onClick = {
+                onBeforeClick()
+                expanded = true
+            },
+            label = {
+                Text(
+                    if (selectedOrder == StationSortOrder.DEFAULT) "Sort" else "Sort: ${selectedOrder.label}"
+                )
+            }
+        )
+        DropdownMenu(expanded = expanded, onDismissRequest = { expanded = false }) {
+            StationSortOrder.entries.forEach { order ->
+                DropdownMenuItem(
+                    text = { Text(order.label) },
+                    onClick = {
+                        onSelect(order)
+                        expanded = false
+                    }
+                )
+            }
+        }
+    }
+}
+
+@Composable
+private fun GenreFilterChip(
+    selectedGenre: String?,
+    availableGenres: List<String>,
+    onBeforeClick: () -> Unit,
+    onSelect: (String?) -> Unit
+) {
+    var expanded by remember { mutableStateOf(false) }
+    Box {
+        FilterChip(
+            selected = selectedGenre != null,
+            onClick = {
+                onBeforeClick()
+                expanded = true
+            },
+            label = { Text(selectedGenre ?: "Genre") }
+        )
+        DropdownMenu(expanded = expanded, onDismissRequest = { expanded = false }) {
+            DropdownMenuItem(
+                text = { Text("All genres") },
+                onClick = {
+                    onSelect(null)
+                    expanded = false
+                }
+            )
+            availableGenres.forEach { genre ->
+                DropdownMenuItem(
+                    text = { Text(genre) },
+                    onClick = {
+                        onSelect(genre)
+                        expanded = false
+                    }
                 )
             }
         }

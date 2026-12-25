@@ -243,48 +243,76 @@ private fun HistoryScreen(
                     filteredStations.isEmpty() -> 1
                     else -> 2
                 }
-                PullToRefreshBox(
+                HistoryContentArea(
+                    historyState = historyState,
                     isRefreshing = isRefreshing && stations.isNotEmpty(),
+                    fadeEnabled = fadeEnabled,
+                    isLowMemory = isLowMemory,
+                    listState = listState,
+                    filteredStations = filteredStations,
+                    modifier = Modifier.weight(1f).fillMaxWidth(),
                     onRefresh = onRefresh,
-                    modifier = Modifier.weight(1f).fillMaxWidth()
-                ) {
-                    Crossfade(
-                        targetState = historyState,
-                        animationSpec = tween(durationMillis = if (fadeEnabled) 200 else 1),
-                        label = "historyContentFade"
-                    ) { state ->
-                        when (state) {
-                            0 -> HistoryEmptyMessage()
-                            1 -> io.github.antonldev.radiodroid3.ui.components.EmptyStateView(
-                                iconRes = R.drawable.ic_search_24dp,
-                                title = "No stations found",
-                                subtitle = "Try another name, tag:, country:, or lang: filter"
+                    onStationClick = { station ->
+                        onStationClick(station)
+                        scope.launch { listState.animateScrollToItem(0) }
+                    },
+                    onRemoveWithUndo = { station ->
+                        val removedIdx = onRemoveStation(station)
+                        scope.launch {
+                            val result = snackbarHostState.showSnackbar(
+                                message = removedMessage,
+                                actionLabel = undoLabel,
+                                duration = SnackbarDuration.Short
                             )
-                            else -> HistoryStationList(
-                                listState = listState,
-                                filteredStations = filteredStations,
-                                isLowMemory = isLowMemory,
-                                onStationClick = { station ->
-                                    onStationClick(station)
-                                    scope.launch { listState.animateScrollToItem(0) }
-                                },
-                                onRemoveWithUndo = { station ->
-                                    val removedIdx = onRemoveStation(station)
-                                    scope.launch {
-                                        val result = snackbarHostState.showSnackbar(
-                                            message = removedMessage,
-                                            actionLabel = undoLabel,
-                                            duration = SnackbarDuration.Short
-                                        )
-                                        if (result == SnackbarResult.ActionPerformed) {
-                                            onRestoreStation(station, removedIdx)
-                                        }
-                                    }
-                                }
-                            )
+                            if (result == SnackbarResult.ActionPerformed) {
+                                onRestoreStation(station, removedIdx)
+                            }
                         }
                     }
-                }
+                )
+            }
+        }
+    }
+}
+
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+private fun HistoryContentArea(
+    historyState: Int,
+    isRefreshing: Boolean,
+    fadeEnabled: Boolean,
+    isLowMemory: Boolean,
+    listState: androidx.compose.foundation.lazy.LazyListState,
+    filteredStations: List<DataRadioStation>,
+    modifier: Modifier = Modifier,
+    onRefresh: () -> Unit,
+    onStationClick: (DataRadioStation) -> Unit,
+    onRemoveWithUndo: (DataRadioStation) -> Unit
+) {
+    PullToRefreshBox(
+        isRefreshing = isRefreshing,
+        onRefresh = onRefresh,
+        modifier = modifier
+    ) {
+        Crossfade(
+            targetState = historyState,
+            animationSpec = tween(durationMillis = if (fadeEnabled) 200 else 1),
+            label = "historyContentFade"
+        ) { state ->
+            when (state) {
+                0 -> HistoryEmptyMessage()
+                1 -> io.github.antonldev.radiodroid3.ui.components.EmptyStateView(
+                    iconRes = R.drawable.ic_search_24dp,
+                    title = "No stations found",
+                    subtitle = "Try another name, tag:, country:, or lang: filter"
+                )
+                else -> HistoryStationList(
+                    listState = listState,
+                    filteredStations = filteredStations,
+                    isLowMemory = isLowMemory,
+                    onStationClick = onStationClick,
+                    onRemoveWithUndo = onRemoveWithUndo
+                )
             }
         }
     }

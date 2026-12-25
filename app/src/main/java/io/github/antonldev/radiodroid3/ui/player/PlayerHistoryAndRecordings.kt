@@ -75,38 +75,14 @@ internal fun PlayerHistoryTab(
     }
 
     Column(modifier = Modifier.fillMaxSize()) {
-        Row(
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(top = 6.dp),
-            horizontalArrangement = Arrangement.spacedBy(8.dp),
-            verticalAlignment = Alignment.CenterVertically
-        ) {
-            FilterChip(
-                selected = !stationHistoryOnly,
-                onClick = { stationHistoryOnly = false },
-                label = { Text("All") }
-            )
-            FilterChip(
-                selected = stationHistoryOnly,
-                onClick = { stationHistoryOnly = true },
-                enabled = !currentStationUuid.isNullOrEmpty(),
-                label = { Text("This station") }
-            )
-            Spacer(modifier = Modifier.weight(1f))
-            AssistChip(
-                onClick = { exportLauncher.launch("RadioDroid3_Track_History.csv") },
-                enabled = displayedHistory.isNotEmpty(),
-                label = { Text("Export CSV") },
-                leadingIcon = {
-                    Icon(
-                        painter = painterResource(R.drawable.ic_save_black_24dp),
-                        contentDescription = null,
-                        modifier = Modifier.size(16.dp)
-                    )
-                }
-            )
-        }
+        PlayerHistoryFilterRow(
+            stationHistoryOnly = stationHistoryOnly,
+            hasCurrentStation = !currentStationUuid.isNullOrEmpty(),
+            hasHistory = displayedHistory.isNotEmpty(),
+            onSelectAll = { stationHistoryOnly = false },
+            onSelectStation = { stationHistoryOnly = true },
+            onExportClick = { exportLauncher.launch("RadioDroid3_Track_History.csv") }
+        )
 
         if (displayedHistory.isEmpty()) {
             EmptyStateView(
@@ -131,6 +107,49 @@ internal fun PlayerHistoryTab(
                 }
             }
         }
+    }
+}
+
+@Composable
+private fun PlayerHistoryFilterRow(
+    stationHistoryOnly: Boolean,
+    hasCurrentStation: Boolean,
+    hasHistory: Boolean,
+    onSelectAll: () -> Unit,
+    onSelectStation: () -> Unit,
+    onExportClick: () -> Unit
+) {
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .padding(top = 6.dp),
+        horizontalArrangement = Arrangement.spacedBy(8.dp),
+        verticalAlignment = Alignment.CenterVertically
+    ) {
+        FilterChip(
+            selected = !stationHistoryOnly,
+            onClick = onSelectAll,
+            label = { Text("All") }
+        )
+        FilterChip(
+            selected = stationHistoryOnly,
+            onClick = onSelectStation,
+            enabled = hasCurrentStation,
+            label = { Text("This station") }
+        )
+        Spacer(modifier = Modifier.weight(1f))
+        AssistChip(
+            onClick = onExportClick,
+            enabled = hasHistory,
+            label = { Text("Export CSV") },
+            leadingIcon = {
+                Icon(
+                    painter = painterResource(R.drawable.ic_save_black_24dp),
+                    contentDescription = null,
+                    modifier = Modifier.size(16.dp)
+                )
+            }
+        )
     }
 }
 

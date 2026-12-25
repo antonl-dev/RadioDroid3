@@ -272,42 +272,17 @@ private fun StarredScreen(
                     iconsOnly -> 2
                     else -> 3
                 }
-                PullToRefreshBox(
+                StarredContentArea(
+                    starredState = starredState,
                     isRefreshing = isRefreshing && stations.isNotEmpty(),
+                    fadeEnabled = fadeEnabled,
+                    isLowMemory = isLowMemory,
+                    filteredStations = filteredStations,
+                    modifier = Modifier.weight(1f).fillMaxWidth(),
                     onRefresh = onRefresh,
-                    modifier = Modifier.weight(1f).fillMaxWidth()
-                ) {
-                    Crossfade(
-                        targetState = starredState,
-                        animationSpec = tween(durationMillis = if (fadeEnabled) 200 else 1),
-                        label = "starredContentFade"
-                    ) { state ->
-                        when (state) {
-                            0 -> EmptyStateView(
-                                iconRes = R.drawable.ic_star_border_24dp,
-                                title = stringResource(R.string.nav_item_starred),
-                                subtitle = "Tap the star on any station or + to add a custom stream"
-                            )
-                            1 -> EmptyStateView(
-                                iconRes = R.drawable.ic_search_24dp,
-                                title = "No stations found",
-                                subtitle = "Try another name, tag:, country:, or lang: filter"
-                            )
-                            2 -> StarredIconsGrid(
-                                filteredStations = filteredStations,
-                                isLowMemory = isLowMemory,
-                                onStationClick = onStationClick,
-                                onRemoveFavourite = onRemoveFavourite
-                            )
-                            else -> StarredStationList(
-                                filteredStations = filteredStations,
-                                isLowMemory = isLowMemory,
-                                onStationClick = onStationClick,
-                                onRemoveFavourite = onRemoveFavourite
-                            )
-                        }
-                    }
-                }
+                    onStationClick = onStationClick,
+                    onRemoveFavourite = onRemoveFavourite
+                )
             }
 
             FloatingActionButton(
@@ -332,6 +307,57 @@ private fun StarredScreen(
                 showAddDialog = false
             }
         )
+    }
+}
+
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+private fun StarredContentArea(
+    starredState: Int,
+    isRefreshing: Boolean,
+    fadeEnabled: Boolean,
+    isLowMemory: Boolean,
+    filteredStations: List<DataRadioStation>,
+    modifier: Modifier = Modifier,
+    onRefresh: () -> Unit,
+    onStationClick: (DataRadioStation) -> Unit,
+    onRemoveFavourite: (DataRadioStation) -> Unit
+) {
+    PullToRefreshBox(
+        isRefreshing = isRefreshing,
+        onRefresh = onRefresh,
+        modifier = modifier
+    ) {
+        Crossfade(
+            targetState = starredState,
+            animationSpec = tween(durationMillis = if (fadeEnabled) 200 else 1),
+            label = "starredContentFade"
+        ) { state ->
+            when (state) {
+                0 -> EmptyStateView(
+                    iconRes = R.drawable.ic_star_border_24dp,
+                    title = stringResource(R.string.nav_item_starred),
+                    subtitle = "Tap the star on any station or + to add a custom stream"
+                )
+                1 -> EmptyStateView(
+                    iconRes = R.drawable.ic_search_24dp,
+                    title = "No stations found",
+                    subtitle = "Try another name, tag:, country:, or lang: filter"
+                )
+                2 -> StarredIconsGrid(
+                    filteredStations = filteredStations,
+                    isLowMemory = isLowMemory,
+                    onStationClick = onStationClick,
+                    onRemoveFavourite = onRemoveFavourite
+                )
+                else -> StarredStationList(
+                    filteredStations = filteredStations,
+                    isLowMemory = isLowMemory,
+                    onStationClick = onStationClick,
+                    onRemoveFavourite = onRemoveFavourite
+                )
+            }
+        }
     }
 }
 
