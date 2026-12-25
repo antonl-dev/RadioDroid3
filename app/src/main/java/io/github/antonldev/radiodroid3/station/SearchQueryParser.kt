@@ -33,15 +33,11 @@ object SearchQueryParser {
     fun parse(raw: String): ParsedQuery {
         val trimmed = raw.trim()
         val matches = if (trimmed.isEmpty()) emptyList() else PREFIX_TOKEN_REGEX.findAll(trimmed).toList()
-        if (trimmed.isEmpty() || matches.isEmpty()) {
+        if (matches.isEmpty()) {
             return ParsedQuery(SearchMode.BY_NAME, trimmed, "")
         }
 
-        var primaryMode: SearchMode? = null
-        var primaryValue = ""
-        val extraTags = ArrayList<String>()
-        val extraCountries = ArrayList<String>()
-        val extraLanguages = ArrayList<String>()
+        val state = ParseAccumulator()
         val leftoverBuilder = StringBuilder()
         var cursor = 0
 
@@ -50,44 +46,53 @@ object SearchQueryParser {
                 leftoverBuilder.append(trimmed, cursor, match.range.first)
             }
             cursor = match.range.last + 1
-
-            val prefix = match.groupValues[1].lowercase()
-            val quotedVal = match.groupValues[2]
-            val plainVal = match.groupValues[3]
-            val value = quotedVal.ifEmpty { plainVal }.trim()
-            if (value.isEmpty()) continue
-
-            val mode = when (prefix) {
-                "tag" -> SearchMode.BY_TAG
-                "country" -> SearchMode.BY_COUNTRY
-                else -> SearchMode.BY_LANGUAGE
-            }
-            if (primaryMode == null) {
-                primaryMode = mode
-                primaryValue = value
-            } else {
-                when (mode) {
-                    SearchMode.BY_TAG -> extraTags.add(value)
-                    SearchMode.BY_COUNTRY -> extraCountries.add(value)
-                    SearchMode.BY_LANGUAGE -> extraLanguages.add(value)
-                    SearchMode.BY_NAME -> Unit
-                }
+            val value = match.groupValues[2].ifEmpty { match.groupValues[3] }.trim()
+            if (value.isNotEmpty()) {
+                state.addToken(parseMode(match.groupValues[1]), value)
             }
         }
         if (cursor < trimmed.length) {
             leftoverBuilder.append(trimmed, cursor, trimmed.length)
         }
 
-        val resolvedMode = primaryMode ?: return ParsedQuery(SearchMode.BY_NAME, trimmed, "")
+        val resolvedMode = state.primaryMode ?: return ParsedQuery(SearchMode.BY_NAME, trimmed, "")
         val localFilter = leftoverBuilder.toString().trim().replace(Regex("""\s+"""), " ")
         return ParsedQuery(
             mode = resolvedMode,
-            remoteQuery = primaryValue,
+            remoteQuery = state.primaryValue,
             localNameFilter = localFilter,
-            extraTags = extraTags,
-            extraCountries = extraCountries,
-            extraLanguages = extraLanguages
+            extraTags = state.extraTags,
+            extraCountries = state.extraCountries,
+            extraLanguages = state.extraLanguages
         )
+    }
+
+    private fun parseMode(prefix: String): SearchMode = when (prefix.lowercase()) {
+        "tag" -> SearchMode.BY_TAG
+        "country" -> SearchMode.BY_COUNTRY
+        else -> SearchMode.BY_LANGUAGE
+    }
+
+    private class ParseAccumulator {
+        var primaryMode: SearchMode? = null
+        var primaryValue = ""
+        val extraTags = ArrayList<String>()
+        val extraCountries = ArrayList<String>()
+        val extraLanguages = ArrayList<String>()
+
+        fun addToken(mode: SearchMode, value: String) {
+            if (primaryMode == null) {
+                primaryMode = mode
+                primaryValue = value
+                return
+            }
+            when (mode) {
+                SearchMode.BY_TAG -> extraTags.add(value)
+                SearchMode.BY_COUNTRY -> extraCountries.add(value)
+                SearchMode.BY_LANGUAGE -> extraLanguages.add(value)
+                SearchMode.BY_NAME -> Unit
+            }
+        }
     }
 
     fun formatPrefixedQuery(mode: SearchMode, value: String): String {

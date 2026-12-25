@@ -62,83 +62,98 @@ open class FragmentBase : Fragment() {
             Log.d(TAG, "Download relativeUrl:$url")
         }
 
-        if (url != null && TextUtils.isGraphic(url)) {
-            val radioDroidApp = act.application as RadioDroidApp
-            val httpClient = radioDroidApp.httpClient
+        if (url == null || !TextUtils.isGraphic(url)) {
+            RefreshListGui()
+            return
+        }
 
-            val loadingKey = "fragment_base_${hashCode()}"
-            var job: Job? = null
-            job = lifecycleScope.launch(start = CoroutineStart.LAZY) {
-                isDownloading = true
-                DownloadStarted()
-                var showedLoading = false
-                try {
-                    val cached = if (!forceUpdate) {
-                        withContext(Dispatchers.IO) {
-                            Utils.getCacheFile(act, url)
-                        }
-                    } else {
-                        null
+        val radioDroidApp = act.application as RadioDroidApp
+        val httpClient = radioDroidApp.httpClient
+        val loadingKey = "fragment_base_${hashCode()}"
+        var job: Job? = null
+        job = lifecycleScope.launch(start = CoroutineStart.LAZY) {
+            isDownloading = true
+            DownloadStarted()
+            var showedLoading = false
+            try {
+                val result = fetchUrlResult(
+                    act = act,
+                    httpClient = httpClient,
+                    url = url,
+                    forceUpdate = forceUpdate,
+                    showBroken = showBroken
+                ) {
+                    if (displayProgress) {
+                        showedLoading = true
+                        setLoadingIndicator(loadingKey, true)
                     }
+                }
 
-                    val result = if (cached != null) {
-                        cached
-                    } else {
-                        if (displayProgress) {
-                            showedLoading = true
-                            val tabsParent = parentFragment as? FragmentTabs
-                            if (tabsParent != null) {
-                                tabsParent.syncCurrentTabLoading()
-                            } else {
-                                LoadingState.setActive(loadingKey, true)
-                            }
-                        }
-
-                        withContext(Dispatchers.IO) {
-                            val params = hashMapOf("hidebroken" to (!showBroken).toString())
-                            Utils.downloadFeedRelative(httpClient, act, url, forceUpdate, params)
-                        }
-                    }
-
-                    if (BuildConfig.DEBUG) {
-                        Log.d(TAG, "Download relativeUrl finished:$url")
-                    }
-                    if (result != null) {
-                        if (BuildConfig.DEBUG) {
-                            Log.d(TAG, "Download relativeUrl OK:$url")
-                        }
-                        urlResult = result
-                        withContext(Dispatchers.Default) {
-                            processResultInBackground(result)
-                        }
-                        RefreshListGui()
-                    } else {
-                        context?.let { ctx ->
-                            Toast.makeText(
-                                ctx,
-                                ctx.getText(R.string.error_list_update),
-                                Toast.LENGTH_SHORT
-                            ).show()
-                        }
-                    }
-                } finally {
-                    if (downloadJob === job) {
-                        downloadJob = null
-                        isDownloading = false
-                        DownloadFinished()
-                        val tabsParent = parentFragment as? FragmentTabs
-                        if (tabsParent != null) {
-                            tabsParent.syncCurrentTabLoading()
-                        } else if (showedLoading) {
-                            LoadingState.setActive(loadingKey, false)
-                        }
+                if (BuildConfig.DEBUG) {
+                    Log.d(TAG, "Download relativeUrl finished:$url")
+                }
+                handleDownloadResult(url, result)
+            } finally {
+                if (downloadJob === job) {
+                    downloadJob = null
+                    isDownloading = false
+                    DownloadFinished()
+                    if (showedLoading || parentFragment is FragmentTabs) {
+                        setLoadingIndicator(loadingKey, false)
                     }
                 }
             }
-            downloadJob = job
-            job.start()
+        }
+        downloadJob = job
+        job.start()
+    }
+
+    private suspend fun fetchUrlResult(
+        act: android.app.Activity,
+        httpClient: okhttp3.OkHttpClient,
+        url: String,
+        forceUpdate: Boolean,
+        showBroken: Boolean,
+        onBeforeNetwork: () -> Unit
+    ): String? {
+        if (!forceUpdate) {
+            val cached = withContext(Dispatchers.IO) { Utils.getCacheFile(act, url) }
+            if (cached != null) return cached
+        }
+        onBeforeNetwork()
+        return withContext(Dispatchers.IO) {
+            val params = hashMapOf("hidebroken" to (!showBroken).toString())
+            Utils.downloadFeedRelative(httpClient, act, url, forceUpdate, params)
+        }
+    }
+
+    private suspend fun handleDownloadResult(url: String, result: String?) {
+        if (result == null) {
+            context?.let { fragmentCtx ->
+                Toast.makeText(
+                    fragmentCtx,
+                    fragmentCtx.getText(R.string.error_list_update),
+                    Toast.LENGTH_SHORT
+                ).show()
+            }
+            return
+        }
+        if (BuildConfig.DEBUG) {
+            Log.d(TAG, "Download relativeUrl OK:$url")
+        }
+        urlResult = result
+        withContext(Dispatchers.Default) {
+            processResultInBackground(result)
+        }
+        RefreshListGui()
+    }
+
+    private fun setLoadingIndicator(loadingKey: String, active: Boolean) {
+        val tabsParent = parentFragment as? FragmentTabs
+        if (tabsParent != null) {
+            tabsParent.syncCurrentTabLoading()
         } else {
-            RefreshListGui()
+            LoadingState.setActive(loadingKey, active)
         }
     }
 
