@@ -34,21 +34,9 @@ class MediaSessionCallback(
             return super.onMediaButtonEvent(mediaButtonEvent)
         }
         if (event.action == KeyEvent.ACTION_UP && !event.isLongPress) {
-            togglePlayPauseFromHook()
+            togglePlayPauseFromHook(playerService)
         }
         return true
-    }
-
-    private fun togglePlayPauseFromHook() {
-        try {
-            if (playerService.isPlaying) {
-                playerService.Pause(PauseReason.USER)
-            } else {
-                playerService.Resume()
-            }
-        } catch (e: RemoteException) {
-            Log.e(TAG, "RemoteException handling media button event", e)
-        }
     }
 
     override fun onPause() {
@@ -67,16 +55,8 @@ class MediaSessionCallback(
         }
     }
 
-    private fun shouldIgnoreSkipWhenLocked(): Boolean {
-        val disable = PreferenceManager.getDefaultSharedPreferences(context)
-            .getBoolean("disable_lockscreen_skip", false)
-        if (!disable) return false
-        val pm = context.getSystemService(Context.POWER_SERVICE) as? PowerManager
-        return pm != null && !pm.isInteractive
-    }
-
     override fun onSkipToNext() {
-        if (shouldIgnoreSkipWhenLocked()) return
+        if (shouldIgnoreSkipWhenLocked(context)) return
         try {
             playerService.SkipToNext()
         } catch (e: RemoteException) {
@@ -85,7 +65,7 @@ class MediaSessionCallback(
     }
 
     override fun onSkipToPrevious() {
-        if (shouldIgnoreSkipWhenLocked()) return
+        if (shouldIgnoreSkipWhenLocked(context)) return
         try {
             playerService.SkipToPrevious()
         } catch (e: RemoteException) {
@@ -133,7 +113,8 @@ class MediaSessionCallback(
             AutoSearch.latestResults
         )
         if (station != null) {
-            play(station)
+            playTask?.cancel()
+            playTask = startStationPlayback(context, station, playerService, onPlayRequestFailed)
         } else {
             onPlayRequestFailed(R.string.error_station_not_found)
         }
@@ -149,22 +130,14 @@ class MediaSessionCallback(
             ?: app.fallbackStationsManager.getBestNameMatch(cleanQuery)
 
         if (station != null) {
-            play(station)
+            playTask?.cancel()
+            playTask = startStationPlayback(context, station, playerService, onPlayRequestFailed)
         } else {
             onPlayRequestFailed(R.string.error_station_not_found)
         }
     }
 
-    private fun play(station: DataRadioStation) {
-        // A newer request replaces one whose stream URL is still being resolved.
-        playTask?.cancel()
-        playTask = GetRealLinkAndPlayTask(context, station, playerService) {
-            onPlayRequestFailed(R.string.error_station_load)
-        }.also { it.execute() }
-    }
-
     companion object {
-        private const val TAG = "MediaSessionCallback"
         private const val REWIND_STEP_MS = 15000L
         const val BROADCAST_PLAY_STATION_BY_ID = "PLAY_STATION_BY_ID"
         const val EXTRA_STATION_ID = "STATION_ID"
@@ -172,3 +145,34 @@ class MediaSessionCallback(
         const val EXTRA_STATION_UUID = "STATION_UUID"
     }
 }
+
+private const val TAG = "MediaSessionCallback"
+
+private fun togglePlayPauseFromHook(playerService: IPlayerService) {
+    try {
+        if (playerService.isPlaying) {
+            playerService.Pause(PauseReason.USER)
+        } else {
+            playerService.Resume()
+        }
+    } catch (e: RemoteException) {
+        Log.e(TAG, "RemoteException handling media button event", e)
+    }
+}
+
+private fun shouldIgnoreSkipWhenLocked(context: Context): Boolean {
+    val disable = PreferenceManager.getDefaultSharedPreferences(context)
+        .getBoolean("disable_lockscreen_skip", false)
+    if (!disable) return false
+    val pm = context.getSystemService(Context.POWER_SERVICE) as? PowerManager
+    return pm != null && !pm.isInteractive
+}
+
+private fun startStationPlayback(
+    context: Context,
+    station: DataRadioStation,
+    playerService: IPlayerService,
+    onPlayRequestFailed: (Int) -> Unit
+): GetRealLinkAndPlayTask = GetRealLinkAndPlayTask(context, station, playerService) {
+    onPlayRequestFailed(R.string.error_station_load)
+}.also { it.execute() }

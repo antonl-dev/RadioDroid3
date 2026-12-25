@@ -15,7 +15,6 @@
     <ID>TooManyFunctions:IcyDataSource.kt$IcyDataSource : HttpDataSource</ID>
     <ID>TooManyFunctions:ImageLoader.kt$ImageLoader</ID>
     <ID>TooManyFunctions:MediaPlayerWrapper.kt$MediaPlayerWrapper : PlayerWrapperStreamProxyListener</ID>
-    <ID>TooManyFunctions:MediaSessionCallback.kt$MediaSessionCallback : Callback</ID>
     <ID>TooManyFunctions:PlayerService.kt$PlayerService : JobIntentServicePlayerListener</ID>
     <ID>TooManyFunctions:PlayerService.kt$PlayerService$&lt;no name provided&gt; : Stub</ID>
     <ID>TooManyFunctions:PlayerServiceUtil.kt$PlayerServiceUtil</ID>
