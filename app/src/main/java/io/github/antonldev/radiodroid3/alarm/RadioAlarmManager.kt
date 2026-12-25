@@ -138,19 +138,26 @@ class RadioAlarmManager(private val context: Context) {
             id.toInt()
         } catch (e: NumberFormatException) {
             Log.e("ALARM", "could not decode:$id", e)
-            return null
+            null
         }
-        val station = DataRadioStation.DecodeJsonSingle(sharedPref.getString("alarm.$id.station", null))
-            ?: return null
-        val weekDaysString = sharedPref.getString("alarm.$id.weekDays", "[]")
-        return DataRadioStationAlarm().apply {
-            this.id = alarmId
-            this.station = station
-            weekDays = gson.fromJson(weekDaysString, object : TypeToken<List<Int>>() {}.type)
-            hour = sharedPref.getInt("alarm.$id.timeHour", 0)
-            minute = sharedPref.getInt("alarm.$id.timeMinutes", 0)
-            enabled = sharedPref.getBoolean("alarm.$id.enabled", false)
-            repeating = sharedPref.getBoolean("alarm.$id.repeating", false)
+        val station = if (alarmId != null) {
+            DataRadioStation.DecodeJsonSingle(sharedPref.getString("alarm.$id.station", null))
+        } else {
+            null
+        }
+        return if (alarmId != null && station != null) {
+            val weekDaysString = sharedPref.getString("alarm.$id.weekDays", "[]")
+            DataRadioStationAlarm().apply {
+                this.id = alarmId
+                this.station = station
+                weekDays = gson.fromJson(weekDaysString, object : TypeToken<List<Int>>() {}.type)
+                hour = sharedPref.getInt("alarm.$id.timeHour", 0)
+                minute = sharedPref.getInt("alarm.$id.timeMinutes", 0)
+                enabled = sharedPref.getBoolean("alarm.$id.enabled", false)
+                repeating = sharedPref.getBoolean("alarm.$id.repeating", false)
+            }
+        } else {
+            null
         }
     }
 

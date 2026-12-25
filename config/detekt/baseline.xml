@@ -200,12 +200,7 @@
     <ID>ReturnCount:ActivityMain.kt$ActivityMain$private fun setupStartUpFragment()</ID>
     <ID>ReturnCount:ActivityMain.kt$ActivityMain.&lt;no name provided&gt;$override fun handleOnBackPressed()</ID>
     <ID>ReturnCount:FragmentBase.kt$FragmentBase$@JvmOverloads fun DownloadUrl(forceUpdate: Boolean, displayProgress: Boolean = true)</ID>
-    <ID>ReturnCount:FragmentPlayerFull.kt$FragmentPlayerFull$private fun updateAlbumArt()</ID>
-    <ID>ReturnCount:FragmentStations.kt$FragmentStations$override fun RefreshListGui()</ID>
     <ID>ReturnCount:PlayerService.kt$PlayerService$private fun handleStartAction(intent: Intent): Boolean</ID>
-    <ID>ReturnCount:RadioAlarmManager.kt$RadioAlarmManager$private fun parseAlarm( sharedPref: android.content.SharedPreferences, gson: Gson, id: String ): DataRadioStationAlarm?</ID>
-    <ID>ReturnCount:RadioBrowserServerManager.kt$RadioBrowserServerManager$private fun isServerAvailable(serverName: String, httpClient: OkHttpClient, context: Context?): Boolean</ID>
-    <ID>ReturnCount:SearchQueryParser.kt$SearchQueryParser$fun parse(raw: String): ParsedQuery</ID>
     <ID>ReturnCount:StationsFilter.kt$StationsFilter$private fun resolveBaseStations( rawQuery: String, parsed: SearchQueryParser.ParsedQuery, effectiveStyle: SearchStyle, query: String, localFilter: String ): StationResolution</ID>
     <ID>TooManyFunctions:ActivityMain.kt$ActivityMain : AppCompatActivityOnNavigationItemSelectedListenerOnItemSelectedListenerOnFileSelectedListenerOnTimeSetListenerSearchPreferenceResultListenerCastAwareActivity</ID>
     <ID>TooManyFunctions:DataRadioStation.kt$DataRadioStation : Parcelable</ID>

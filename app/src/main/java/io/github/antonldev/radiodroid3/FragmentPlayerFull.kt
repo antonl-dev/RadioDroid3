@@ -473,32 +473,26 @@ class FragmentPlayerFull : Fragment() {
                     artRefreshToken = it.artRefreshToken + 1
                 )
             }
-            return
-        }
+        } else {
+            trackMetadataLastFailureType = null
+            lastLiveInfoForTrackMetadata = liveInfo
+            trackMetadataCallback?.cancel()
 
-        trackMetadataLastFailureType = null
-        lastLiveInfoForTrackMetadata = liveInfo
-        trackMetadataCallback?.cancel()
+            val trackMetadataSearcher = radioDroidApp.trackMetadataSearcher
+            val fragmentWeakReference = WeakReference(this)
 
-        val trackMetadataSearcher = radioDroidApp.trackMetadataSearcher
-        val fragmentWeakReference = WeakReference(this)
-
-        trackHistoryRepository.getLastInsertedHistoryItem { trackHistoryEntry, _ ->
-            if (trackHistoryEntry == null) {
-                Log.e(TAG, "trackHistoryEntry is null in updateAlbumArt which should not happen.")
-                return@getLastInsertedHistoryItem
-            }
-
-            if (!trackHistoryEntry.artUrl.isNullOrEmpty()) {
-                return@getLastInsertedHistoryItem
-            }
-
-            val fragment = fragmentWeakReference.get()
-            fragment?.activity?.runOnUiThread {
-                if (fragment.isResumed) {
-                    val cb = PlayerTrackMetadataCallback(fragmentWeakReference, trackHistoryEntry)
-                    fragment.trackMetadataCallback = cb
-                    trackMetadataSearcher.fetchTrackMetadata(lastFMApiKey, liveInfo.artist, liveInfo.track, cb)
+            trackHistoryRepository.getLastInsertedHistoryItem { trackHistoryEntry, _ ->
+                if (trackHistoryEntry == null) {
+                    Log.e(TAG, "trackHistoryEntry is null in updateAlbumArt which should not happen.")
+                } else if (trackHistoryEntry.artUrl.isNullOrEmpty()) {
+                    val fragment = fragmentWeakReference.get()
+                    fragment?.activity?.runOnUiThread {
+                        if (fragment.isResumed) {
+                            val cb = PlayerTrackMetadataCallback(fragmentWeakReference, trackHistoryEntry)
+                            fragment.trackMetadataCallback = cb
+                            trackMetadataSearcher.fetchTrackMetadata(lastFMApiKey, liveInfo.artist, liveInfo.track, cb)
+                        }
+                    }
                 }
             }
         }

@@ -55,16 +55,20 @@ object SearchQueryParser {
             leftoverBuilder.append(trimmed, cursor, trimmed.length)
         }
 
-        val resolvedMode = state.primaryMode ?: return ParsedQuery(SearchMode.BY_NAME, trimmed, "")
-        val localFilter = leftoverBuilder.toString().trim().replace(Regex("""\s+"""), " ")
-        return ParsedQuery(
-            mode = resolvedMode,
-            remoteQuery = state.primaryValue,
-            localNameFilter = localFilter,
-            extraTags = state.extraTags,
-            extraCountries = state.extraCountries,
-            extraLanguages = state.extraLanguages
-        )
+        val resolvedMode = state.primaryMode
+        return if (resolvedMode == null) {
+            ParsedQuery(SearchMode.BY_NAME, trimmed, "")
+        } else {
+            val localFilter = leftoverBuilder.toString().trim().replace(Regex("""\s+"""), " ")
+            ParsedQuery(
+                mode = resolvedMode,
+                remoteQuery = state.primaryValue,
+                localNameFilter = localFilter,
+                extraTags = state.extraTags,
+                extraCountries = state.extraCountries,
+                extraLanguages = state.extraLanguages
+            )
+        }
     }
 
     private fun parseMode(prefix: String): SearchMode = when (prefix.lowercase()) {

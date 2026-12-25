@@ -18,25 +18,26 @@ object RadioBrowserServerManager {
     var serverList: Array<String>? = null
 
     private fun isServerAvailable(serverName: String, httpClient: OkHttpClient, context: Context?): Boolean {
-        if (context != null) {
-            val sharedPreferences = PreferenceManager.getDefaultSharedPreferences(context)
-            val checkRadioBrowserServer = sharedPreferences.getBoolean("settings_check_radio_browser_server", false)
-            if (!checkRadioBrowserServer) {
+        val skipCheck = when {
+            context == null -> {
+                Log.w("DNS", "Context is null, skipping server availability check for $serverName")
+                true
+            }
+            !PreferenceManager.getDefaultSharedPreferences(context)
+                .getBoolean("settings_check_radio_browser_server", false) -> {
                 Log.i(
                     "DNS",
                     "Radio Browser server checking disabled in preferences, skipping check for $serverName"
                 )
-                return true
+                true
             }
-        } else {
-            Log.w("DNS", "Context is null, skipping server availability check for $serverName")
-            return true
+            Build.VERSION.SDK_INT <= 24 -> {
+                Log.i("DNS", "API level <= 24: Skipping server availability check for $serverName")
+                true
+            }
+            else -> false
         }
-
-        if (Build.VERSION.SDK_INT <= 24) {
-            Log.i("DNS", "API level <= 24: Skipping server availability check for $serverName")
-            return true
-        }
+        if (skipCheck) return true
 
         return try {
             val request = Request.Builder()

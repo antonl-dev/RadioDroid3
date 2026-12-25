@@ -172,29 +172,31 @@ class FragmentStations : FragmentBase(), IFragmentSearchable, StationsFilter.Dat
 
         if (BuildConfig.DEBUG) Log.d(TAG, "refreshing the stations list.")
 
-        val ctx = context ?: return
-        val raw = getUrlResult() ?: return
-        val prefs = sharedPref ?: PreferenceManager.getDefaultSharedPreferences(ctx).also {
-            sharedPref = it
-        }
-        val showBroken = prefs.getBoolean("show_broken", false)
-        val vm = feedViewModel ?: ViewModelProvider(this)[StationsFeedViewModel::class.java].also {
-            feedViewModel = it
-        }
-        val parsed = vm.parseOrGetCached(raw, showBroken)
+        val ctx = context
+        val raw = getUrlResult()
+        if (ctx != null && raw != null) {
+            val prefs = sharedPref ?: PreferenceManager.getDefaultSharedPreferences(ctx).also {
+                sharedPref = it
+            }
+            val showBroken = prefs.getBoolean("show_broken", false)
+            val vm = feedViewModel ?: ViewModelProvider(this)[StationsFeedViewModel::class.java].also {
+                feedViewModel = it
+            }
+            val parsed = vm.parseOrGetCached(raw, showBroken)
 
-        if (queue == null) {
-            context?.let { queue = StationSaveManager(it) }
-        }
-        queue?.clear()
-        queue?.addAll(parsed.allStations)
+            if (queue == null) {
+                context?.let { queue = StationSaveManager(it) }
+            }
+            queue?.clear()
+            queue?.addAll(parsed.allStations)
 
-        if (BuildConfig.DEBUG) Log.d(TAG, "station count:${parsed.allStations.size}")
+            if (BuildConfig.DEBUG) Log.d(TAG, "station count:${parsed.allStations.size}")
 
-        unFilteredStations = parsed.filteredStations
-        uiState.update { it.copy(stations = parsed.filteredStations, hasError = false) }
-        if (searchEnabled) {
-            stationsFilter?.filter("")
+            unFilteredStations = parsed.filteredStations
+            uiState.update { it.copy(stations = parsed.filteredStations, hasError = false) }
+            if (searchEnabled) {
+                stationsFilter?.filter("")
+            }
         }
     }
 
