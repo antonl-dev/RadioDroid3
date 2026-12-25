@@ -107,7 +107,7 @@ class AlarmReceiver : BroadcastReceiver() {
             if (warnOnMetered && isMetered) {
                 playSystemAlarm(context)
             } else {
-                play(context, foundStation.StationUuid)
+                play(context, foundStation.stationUuid)
             }
         } else {
             Toast.makeText(
@@ -182,7 +182,7 @@ class AlarmReceiver : BroadcastReceiver() {
                 val result = withContext(Dispatchers.IO) {
                     val isCustom = station?.isCustomStation() == true
                     var link: String? = if (isCustom) {
-                        station?.StreamUrl?.takeIf { it.isNotBlank() }
+                        station?.streamUrl?.takeIf { it.isNotBlank() }
                     } else {
                         null
                     }

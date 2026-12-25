@@ -64,8 +64,8 @@ object StationActions {
 
     @JvmStatic
     fun openStationHomeUrl(activity: FragmentActivity, station: DataRadioStation) {
-        if (!TextUtils.isEmpty(station.HomePageUrl)) {
-            val stationUrl = Uri.parse(station.HomePageUrl)
+        if (!TextUtils.isEmpty(station.homePageUrl)) {
+            val stationUrl = Uri.parse(station.homePageUrl)
             if (stationUrl != null) {
                 val newIntent = Intent(Intent.ACTION_VIEW, stationUrl)
                 activity.startActivity(newIntent)
@@ -123,7 +123,7 @@ object StationActions {
     fun removeFromFavourites(context: Context, view: View?, station: DataRadioStation) {
         val radioDroidApp = context.applicationContext as RadioDroidApp
         val favouriteManager = radioDroidApp.favouriteManager
-        val removedIdx = favouriteManager.remove(station.StationUuid)
+        val removedIdx = favouriteManager.remove(station.stationUuid)
         if (removedIdx < 0) {
             return
         }
@@ -166,7 +166,7 @@ object StationActions {
             if (result != null) {
                 val shareIntent = Intent(Intent.ACTION_SEND).apply {
                     type = "text/plain"
-                    putExtra(Intent.EXTRA_SUBJECT, station.Name)
+                    putExtra(Intent.EXTRA_SUBJECT, station.name)
                     putExtra(Intent.EXTRA_TEXT, result)
                 }
                 val title = ctx.resources.getString(R.string.share_action)
@@ -196,7 +196,7 @@ object StationActions {
             val ctx = contextRef.get() ?: return@launch
             val radioDroidApp = ctx.applicationContext as RadioDroidApp
             val httpClient = radioDroidApp.httpClient
-            Utils.downloadFeedRelative(httpClient, ctx, "json/vote/${station.StationUuid}", true, null)
+            Utils.downloadFeedRelative(httpClient, ctx, "json/vote/${station.stationUuid}", true, null)
         }
     }
 }

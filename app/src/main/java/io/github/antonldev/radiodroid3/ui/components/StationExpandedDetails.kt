@@ -30,43 +30,43 @@ internal fun StationExpandedDetails(
     onOpenWebsite: (() -> Unit)?
 ) {
     val context = LocalContext.current
-    val location = remember(station.Country, station.State) {
-        listOf(station.Country.trim(), station.State.trim())
+    val location = remember(station.country, station.state) {
+        listOf(station.country.trim(), station.state.trim())
             .filter { it.isNotEmpty() }
             .distinct()
             .joinToString(", ")
     }
     val streamParts = remember(
-        station.StationUuid,
-        station.Codec,
-        station.Bitrate,
-        station.Hls,
-        station.Working,
-        station.DeletedOnServer
+        station.stationUuid,
+        station.codec,
+        station.bitrate,
+        station.hls,
+        station.working,
+        station.deletedOnServer
     ) {
         buildList {
-            if (station.Bitrate > 0) {
-                add(context.getString(R.string.station_detail_bitrate, station.Bitrate))
+            if (station.bitrate > 0) {
+                add(context.getString(R.string.station_detail_bitrate, station.bitrate))
             }
-            if (station.Codec.isNotBlank() && !station.Codec.equals("UNKNOWN", ignoreCase = true)) {
-                add(station.Codec.trim())
+            if (station.codec.isNotBlank() && !station.codec.equals("UNKNOWN", ignoreCase = true)) {
+                add(station.codec.trim())
             }
-            if (station.Hls) add("HLS")
-            if (station.DeletedOnServer) {
+            if (station.hls) add("HLS")
+            if (station.deletedOnServer) {
                 add(context.getString(R.string.station_detail_deleted_on_server))
             }
-            if (!station.Working) add(context.getString(R.string.station_detail_broken))
+            if (!station.working) add(context.getString(R.string.station_detail_broken))
         }.joinToString(" • ")
     }
-    val tags = remember(station.TagsAll) {
-        station.TagsAll.split(",")
+    val tags = remember(station.tagsAll) {
+        station.tagsAll.split(",")
             .map { it.trim() }
             .filter { it.isNotEmpty() }
             .take(MAX_EXPANDED_TAGS)
             .joinToString(", ")
     }
-    val language = remember(station.Language) { station.Language.trim() }
-    val website = remember(station.HomePageUrl) { station.HomePageUrl.trim() }
+    val language = remember(station.language) { station.language.trim() }
+    val website = remember(station.homePageUrl) { station.homePageUrl.trim() }
 
     Column(
         modifier = Modifier
@@ -87,10 +87,10 @@ internal fun StationExpandedDetails(
         if (tags.isNotEmpty()) {
             StationInfoRow(label = stringResource(R.string.station_info_tags), value = tags)
         }
-        if (station.ClickCount > 0 || station.Votes > 0) {
+        if (station.clickCount > 0 || station.votes > 0) {
             StationInfoRow(
                 label = stringResource(R.string.station_info_stats),
-                value = stringResource(R.string.station_info_stats_value, station.ClickCount, station.Votes)
+                value = stringResource(R.string.station_info_stats_value, station.clickCount, station.votes)
             )
         }
         if (website.isNotEmpty()) {

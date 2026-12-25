@@ -10,8 +10,8 @@ import org.junit.jupiter.api.Test
 class StationSaveManagerTest {
 
     private fun station(uuid: String, name: String) = DataRadioStation().apply {
-        StationUuid = uuid
-        Name = name
+        this.stationUuid = uuid
+        this.name = name
     }
 
     @Test
@@ -32,7 +32,7 @@ class StationSaveManagerTest {
         manager.restore(restored, -1)
 
         assertEquals(2, manager.size())
-        assertEquals("b", manager.getList()[0].StationUuid)
+        assertEquals("b", manager.getList()[0].stationUuid)
         assertTrue(manager.has("b"))
     }
 
@@ -45,7 +45,7 @@ class StationSaveManagerTest {
         manager.restore(restored, 999)
 
         assertEquals(2, manager.size())
-        assertEquals("b", manager.getList()[1].StationUuid)
+        assertEquals("b", manager.getList()[1].stationUuid)
     }
 
     @Test
@@ -64,7 +64,7 @@ class StationSaveManagerTest {
 
         manager.restore(second, removedIdx)
         assertEquals(3, manager.size())
-        assertEquals(listOf("a", "b", "c"), manager.getList().map { it.StationUuid })
+        assertEquals(listOf("a", "b", "c"), manager.getList().map { it.stationUuid })
     }
 
     @Test
@@ -73,11 +73,11 @@ class StationSaveManagerTest {
             listOf(station("a", "A1"), station("a", "A2"), station("b", "B"))
         )
         val manager = FavouriteManager(ContextWrapper(null), store)
-        assertEquals(listOf("a", "b"), manager.getList().map { it.StationUuid })
+        assertEquals(listOf("a", "b"), manager.getList().map { it.stationUuid })
 
         manager.addMultiple(
             listOf(station("b", "B dup"), station("c", "C1"), station("c", "C2"))
         )
-        assertEquals(listOf("a", "b", "c"), manager.getList().map { it.StationUuid })
+        assertEquals(listOf("a", "b", "c"), manager.getList().map { it.stationUuid })
     }
 }

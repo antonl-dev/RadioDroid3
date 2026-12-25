@@ -12,8 +12,8 @@ import org.junit.jupiter.api.Test
 class RadioDroidBrowserStationLookupTest {
 
     private fun station(uuid: String) = DataRadioStation().apply {
-        StationUuid = uuid
-        Name = "Station $uuid"
+        this.stationUuid = uuid
+        this.name = "Station $uuid"
     }
 
     private val favourites = StationSaveManager(ContextWrapper(null), InMemoryStationStore())

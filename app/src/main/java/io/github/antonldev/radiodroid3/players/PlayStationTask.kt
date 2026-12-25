@@ -58,7 +58,7 @@ class PlayStationTask(
 
         if (autoFavorite) {
             val favouriteManager = radioDroidApp.favouriteManager
-            if (!favouriteManager.has(stationToPlay.StationUuid)) {
+            if (!favouriteManager.has(stationToPlay.stationUuid)) {
                 favouriteManager.add(stationToPlay)
                 Toast.makeText(ctx, ctx.getString(R.string.notify_autostarred), Toast.LENGTH_SHORT).show()
             }
@@ -148,7 +148,7 @@ class PlayStationTask(
             return PlayStationTask(
                 stationToPlay,
                 ctx,
-                { url -> castHandler.playRemote(stationToPlay.Name, url, stationToPlay.IconUrl) },
+                { url -> castHandler.playRemote(stationToPlay.name, url, stationToPlay.iconUrl) },
                 null
             )
         }

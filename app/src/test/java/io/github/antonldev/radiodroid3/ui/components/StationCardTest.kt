@@ -8,7 +8,7 @@ import org.junit.jupiter.api.Test
 class StationCardTest {
 
     private fun station(uuid: String): DataRadioStation =
-        DataRadioStation().apply { StationUuid = uuid }
+        DataRadioStation().apply { stationUuid = uuid }
 
     @Test
     fun isStationOrVariantCurrent_matchesPrimaryOrAnyVariant() {
@@ -20,6 +20,6 @@ class StationCardTest {
         assertTrue(isStationOrVariantCurrent("uuid-primary", primary, listOf(primary, alt)))
         assertTrue(isStationOrVariantCurrent("uuid-alt", primary, listOf(primary, alt)))
         assertFalse(isStationOrVariantCurrent("uuid-other", primary, listOf(primary, alt)))
-        assertFalse(isStationOrVariantCurrent(other.StationUuid, primary, emptyList()))
+        assertFalse(isStationOrVariantCurrent(other.stationUuid, primary, emptyList()))
     }
 }

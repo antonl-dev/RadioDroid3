@@ -79,7 +79,7 @@ class RadioPlayer(private val mainContext: Context) :
         val task = PlayStationTask(
             station,
             mainContext,
-            { _ -> play(station.playableUrl ?: station.StreamUrl, station.Name, isAlarm) },
+            { _ -> play(station.playableUrl ?: station.streamUrl, station.name, isAlarm) },
             { executionResult ->
                 playStationTask = null
                 if (executionResult == PlayStationTask.ExecutionResult.FAILURE) {

@@ -7,9 +7,9 @@ import java.io.StringWriter
 class M3uWriterTest {
 
     private val radioBrowserStation = DataRadioStation().apply {
-        StationUuid = "11111111-2222-3333-4444-555555555555"
-        Name = "Radio One"
-        StreamUrl = "https://example.com/radio1.mp3"
+        this.stationUuid = "11111111-2222-3333-4444-555555555555"
+        this.name = "Radio One"
+        this.streamUrl = "https://example.com/radio1.mp3"
     }
 
     private val customStation = DataRadioStation.createCustom(
@@ -36,8 +36,8 @@ class M3uWriterTest {
     @Test
     fun write_skipsTheUuidLineWhenTheUuidIsBlank() {
         val noUuid = DataRadioStation().apply {
-            Name = "Bare"
-            StreamUrl = "http://bare.example.org:8000/stream"
+            this.name = "Bare"
+            this.streamUrl = "http://bare.example.org:8000/stream"
         }
 
         assertEquals("#EXTM3U\n#EXTINF:-1,Bare\nhttp://bare.example.org:8000/stream\n\n", write(noUuid))

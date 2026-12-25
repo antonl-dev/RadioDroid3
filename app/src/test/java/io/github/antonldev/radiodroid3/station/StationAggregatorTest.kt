@@ -15,13 +15,13 @@ class StationAggregatorTest {
         working: Boolean = true,
         streamUrl: String = ""
     ) = DataRadioStation().apply {
-        StationUuid = uuid
-        Name = name
-        Bitrate = bitrate
-        Codec = codec
-        CountryCode = countryCode
-        Working = working
-        StreamUrl = streamUrl
+        this.stationUuid = uuid
+        this.name = name
+        this.bitrate = bitrate
+        this.codec = codec
+        this.countryCode = countryCode
+        this.working = working
+        this.streamUrl = streamUrl
     }
 
     @Test
@@ -33,9 +33,9 @@ class StationAggregatorTest {
         val groups = StationAggregator.groupStations(listOf(s64, s320, sDe))
 
         assertEquals(2, groups.size)
-        assertEquals("2", groups[0].primary.StationUuid)
+        assertEquals("2", groups[0].primary.stationUuid)
         assertEquals(2, groups[0].variants.size)
-        assertEquals("3", groups[1].primary.StationUuid)
+        assertEquals("3", groups[1].primary.stationUuid)
     }
 
     @Test
@@ -45,7 +45,7 @@ class StationAggregatorTest {
         val s320 = station("3", "Test", 320, "MP3")
 
         val picked = StationAggregator.selectVariantForLimit(listOf(s64, s128, s320), 128)
-        assertEquals("2", picked?.StationUuid)
+        assertEquals("2", picked?.stationUuid)
 
         val none = StationAggregator.selectVariantForLimit(listOf(s320), 128)
         assertNull(none)
@@ -61,6 +61,6 @@ class StationAggregatorTest {
 
         assertEquals(1, groups.size)
         assertEquals(2, groups[0].variants.size)
-        assertEquals(listOf("1", "3"), groups[0].variants.map { it.StationUuid })
+        assertEquals(listOf("1", "3"), groups[0].variants.map { it.stationUuid })
     }
 }

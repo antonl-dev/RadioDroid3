@@ -27,14 +27,14 @@ class StationsScreenUiTest {
         tags: String,
         url: String
     ) = DataRadioStation().apply {
-        StationUuid = uuid
-        Name = name
-        Bitrate = bitrate
-        Codec = codec
-        CountryCode = "US"
-        TagsAll = tags
-        StreamUrl = url
-        Working = true
+        this.stationUuid = uuid
+        this.name = name
+        this.bitrate = bitrate
+        this.codec = codec
+        this.countryCode = "US"
+        this.tagsAll = tags
+        this.streamUrl = url
+        this.working = true
     }
 
     @Test
@@ -85,7 +85,7 @@ class StationsScreenUiTest {
                     onRefresh = {},
                     onRetry = {},
                     onGroupClick = { _, _ -> },
-                    onStationClick = { station, _ -> selectedVariantUuid = station.StationUuid }
+                    onStationClick = { station, _ -> selectedVariantUuid = station.stationUuid }
                 )
             }
         }

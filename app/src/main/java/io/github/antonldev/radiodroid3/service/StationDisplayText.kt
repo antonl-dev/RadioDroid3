@@ -10,12 +10,12 @@ internal object StationDisplayText {
 
     /** Country and first tags, e.g. "Germany · rock, classic rock, metal". */
     fun subtitle(station: DataRadioStation): String {
-        val tags = station.TagsAll.split(',')
+        val tags = station.tagsAll.split(',')
             .map { it.trim() }
             .filter { it.isNotEmpty() }
             .take(MAX_TAGS)
             .joinToString(", ")
-        return listOf(station.Country.trim(), tags)
+        return listOf(station.country.trim(), tags)
             .filter { it.isNotEmpty() }
             .joinToString(" · ")
     }
@@ -26,10 +26,10 @@ internal object StationDisplayText {
      */
     fun nowPlaying(station: DataRadioStation, liveTitle: String?): NowPlaying {
         val title = liveTitle?.trim().orEmpty()
-        return if (title.isEmpty() || title == station.Name) {
-            NowPlaying(station.Name, subtitle(station))
+        return if (title.isEmpty() || title == station.name) {
+            NowPlaying(station.name, subtitle(station))
         } else {
-            NowPlaying(title, station.Name)
+            NowPlaying(title, station.name)
         }
     }
 }

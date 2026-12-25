@@ -60,7 +60,7 @@ class RadioDroidBrowser(private val radioDroidApp: RadioDroidApp) {
             val ctx = contextRef.get() ?: break
             val imageLoadTarget = object : ImageLoader.BitmapTarget {
                 override fun onBitmapLoaded(bitmap: Bitmap) {
-                    stationIdToIcon[station.StationUuid] = bitmap
+                    stationIdToIcon[station.stationUuid] = bitmap
                     countDownLatch.countDown()
                 }
 
@@ -79,7 +79,7 @@ class RadioDroidBrowser(private val radioDroidApp: RadioDroidApp) {
             imageLoadTargets.add(imageLoadTarget)
 
             val iconUrl = if (station.hasIcon()) {
-                station.IconUrl
+                station.iconUrl
             } else {
                 resourceToUri(resources, R.drawable.ic_launcher).toString()
             }
@@ -108,7 +108,7 @@ class RadioDroidBrowser(private val radioDroidApp: RadioDroidApp) {
             val mediaItems = ArrayList<MediaBrowserCompat.MediaItem>()
 
             for (station in stations) {
-                val stationIcon = stationIdToIcon[station.StationUuid] ?: fallbackIcon
+                val stationIcon = stationIdToIcon[station.stationUuid] ?: fallbackIcon
 
                 val extras = Bundle().apply {
                     putParcelable(MediaMetadataCompat.METADATA_KEY_ALBUM_ART, stationIcon)
@@ -116,14 +116,14 @@ class RadioDroidBrowser(private val radioDroidApp: RadioDroidApp) {
                 }
 
                 val mediaItem = MediaDescriptionCompat.Builder()
-                    .setMediaId(mediaIdFor(parentId, station.StationUuid))
-                    .setTitle(station.Name)
+                    .setMediaId(mediaIdFor(parentId, station.stationUuid))
+                    .setTitle(station.name)
                     .setSubtitle(StationDisplayText.subtitle(station))
                     .setIconBitmap(stationIcon)
                     .setExtras(extras)
 
-                if (!station.IconUrl.isNullOrEmpty()) {
-                    var iconUrl = station.IconUrl
+                if (!station.iconUrl.isNullOrEmpty()) {
+                    var iconUrl = station.iconUrl
                     if (iconUrl.startsWith("http:")) {
                         iconUrl = iconUrl.replace("http:", "https:")
                     }

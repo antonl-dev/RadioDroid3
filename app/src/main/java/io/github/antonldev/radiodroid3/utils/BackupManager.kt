@@ -41,9 +41,9 @@ object BackupManager {
         val histArray = root.optJSONArray(KEY_HISTORY) ?: JSONArray()
 
         val importedFavs = DataRadioStation.decodeJson(favArray.toString())
-            .filter { !app.favouriteManager.has(it.StationUuid) }
+            .filter { !app.favouriteManager.has(it.stationUuid) }
         val importedHist = DataRadioStation.decodeJson(histArray.toString())
-            .filter { !app.historyManager.has(it.StationUuid) }
+            .filter { !app.historyManager.has(it.stationUuid) }
 
         if (importedFavs.isNotEmpty()) {
             app.favouriteManager.addMultiple(importedFavs)

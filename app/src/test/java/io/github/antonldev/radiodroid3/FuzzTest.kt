@@ -28,22 +28,22 @@ internal class FuzzTest {
     }
 
     private fun Random.nextFuzzStation(): DataRadioStation = DataRadioStation().apply {
-        StationUuid = nextFuzzString(40)
-        Name = nextFuzzString(80)
-        StreamUrl = nextFuzzString(100)
-        HomePageUrl = nextFuzzString(100)
-        IconUrl = nextFuzzString(100)
-        Country = nextFuzzString(40)
-        CountryCode = nextFuzzString(8)
-        State = nextFuzzString(40)
-        Language = nextFuzzString(40)
-        TagsAll = nextFuzzString(100)
-        Codec = listOf("", "MP3", "AAC", "FLAC", "OGG", nextFuzzString(12))[nextInt(6)]
-        Bitrate = listOf(-100, -1, 0, 32, 128, 320, Int.MAX_VALUE, Int.MIN_VALUE)[nextInt(8)]
-        Votes = nextInt()
-        ClickCount = nextInt()
-        Working = nextBoolean()
-        SslError = nextBoolean()
+        this.stationUuid = nextFuzzString(40)
+        this.name = nextFuzzString(80)
+        this.streamUrl = nextFuzzString(100)
+        this.homePageUrl = nextFuzzString(100)
+        this.iconUrl = nextFuzzString(100)
+        this.country = nextFuzzString(40)
+        this.countryCode = nextFuzzString(8)
+        this.state = nextFuzzString(40)
+        this.language = nextFuzzString(40)
+        this.tagsAll = nextFuzzString(100)
+        this.codec = listOf("", "MP3", "AAC", "FLAC", "OGG", nextFuzzString(12))[nextInt(6)]
+        this.bitrate = listOf(-100, -1, 0, 32, 128, 320, Int.MAX_VALUE, Int.MIN_VALUE)[nextInt(8)]
+        this.votes = nextInt()
+        this.clickCount = nextInt()
+        this.working = nextBoolean()
+        this.sslError = nextBoolean()
     }
 
     @Test
@@ -82,8 +82,8 @@ internal class FuzzTest {
             val genres = StationFilterHelpers.extractTopGenres(stations)
             assertNotNull(genres)
             for (station in stations) {
-                StationFilterHelpers.isTalkStation(station.TagsAll)
-                StationFilterHelpers.isArtistOnlyStation(station.Name)
+                StationFilterHelpers.isTalkStation(station.tagsAll)
+                StationFilterHelpers.isArtistOnlyStation(station.name)
             }
         }
     }

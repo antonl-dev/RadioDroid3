@@ -9,11 +9,11 @@ import org.junit.jupiter.api.Test
 class StationStoreTest {
 
     private fun station(uuid: String) = DataRadioStation().apply {
-        StationUuid = uuid
-        Name = "Station $uuid"
+        this.stationUuid = uuid
+        this.name = "Station $uuid"
     }
 
-    private fun uuids(stations: List<DataRadioStation>?) = stations?.map { it.StationUuid }
+    private fun uuids(stations: List<DataRadioStation>?) = stations?.map { it.stationUuid }
 
     @Test
     fun manager_startsWithTheStoredStationsAsTheirQueue() {

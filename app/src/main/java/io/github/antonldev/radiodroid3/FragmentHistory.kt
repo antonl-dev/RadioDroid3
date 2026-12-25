@@ -111,7 +111,7 @@ class FragmentHistory : Fragment(), IAdapterRefreshable {
                         onRefresh = { refreshDownloadList() },
                         onStationClick = { onStationClick(it) },
                         onRemoveStation = { station ->
-                            val removedIdx = historyManager.remove(station.StationUuid)
+                            val removedIdx = historyManager.remove(station.stationUuid)
                             refreshListGui()
                             removedIdx
                         },
@@ -132,7 +132,7 @@ class FragmentHistory : Fragment(), IAdapterRefreshable {
         uiState.update { it.copy(isRefreshing = true) }
         val radioDroidApp = act.application as RadioDroidApp
         val httpClient = radioDroidApp.httpClient
-        val listUuids = historyManager.getList().map { it.StationUuid }
+        val listUuids = historyManager.getList().map { it.stationUuid }
 
         Log.d(TAG, "Search for items: ${listUuids.size}")
 
@@ -161,11 +161,11 @@ class FragmentHistory : Fragment(), IAdapterRefreshable {
     private fun syncList(listNew: List<DataRadioStation>) {
         val toRemove = ArrayList<String>()
         for (stationCurrent in historyManager.getList()) {
-            val found = listNew.any { it.StationUuid == stationCurrent.StationUuid }
+            val found = listNew.any { it.stationUuid == stationCurrent.stationUuid }
             if (!found) {
-                Log.d(TAG, "Remove station: ${stationCurrent.StationUuid} - ${stationCurrent.Name}")
-                toRemove.add(stationCurrent.StationUuid)
-                stationCurrent.DeletedOnServer = true
+                Log.d(TAG, "Remove station: ${stationCurrent.stationUuid} - ${stationCurrent.name}")
+                toRemove.add(stationCurrent.stationUuid)
+                stationCurrent.deletedOnServer = true
             }
         }
         historyManager.replaceList(listNew)
@@ -383,7 +383,7 @@ private fun HistoryStationList(
     ) {
         itemsIndexed(
             items = filteredStations,
-            key = { index, item -> item.StationUuid.ifBlank { "custom_$index" } }
+            key = { index, item -> item.stationUuid.ifBlank { "custom_$index" } }
         ) { _, station ->
             SwipeableStationRowCard(
                 station = station,

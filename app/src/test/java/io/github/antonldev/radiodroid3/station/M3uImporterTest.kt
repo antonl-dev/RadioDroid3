@@ -12,9 +12,9 @@ import java.io.StringReader
 class M3uImporterTest {
 
     private fun serverStation(uuid: String) = DataRadioStation().apply {
-        StationUuid = uuid
-        Name = "Server $uuid"
-        StreamUrl = "http://server/$uuid"
+        this.stationUuid = uuid
+        this.name = "Server $uuid"
+        this.streamUrl = "http://server/$uuid"
     }
 
     @Test
@@ -56,8 +56,8 @@ class M3uImporterTest {
 
         val stations = importer.import(StringReader(playlist))!!
 
-        assertEquals(listOf("My radio", "http://bare/stream"), stations.map { it.Name })
-        assertEquals(listOf("http://my/stream", "http://bare/stream"), stations.map { it.StreamUrl })
+        assertEquals(listOf("My radio", "http://bare/stream"), stations.map { it.name })
+        assertEquals(listOf("http://my/stream", "http://bare/stream"), stations.map { it.streamUrl })
         assertTrue(stations.all { it.isCustomStation() })
     }
 
@@ -80,11 +80,11 @@ class M3uImporterTest {
         val custom = DataRadioStation.createCustom("Custom", "http://custom/stream")
 
         val stations = importer.import(
-            StringReader("${M3uParser.M3U_UUID_PREFIX}${custom.StationUuid}\nhttp://custom/stream\n")
+            StringReader("${M3uParser.M3U_UUID_PREFIX}${custom.stationUuid}\nhttp://custom/stream\n")
         )!!
 
         assertEquals(false, queried)
-        assertEquals(listOf("http://custom/stream"), stations.map { it.StreamUrl })
+        assertEquals(listOf("http://custom/stream"), stations.map { it.streamUrl })
     }
 
     @Test

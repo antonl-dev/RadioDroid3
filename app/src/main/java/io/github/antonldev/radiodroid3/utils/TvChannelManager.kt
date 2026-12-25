@@ -87,7 +87,7 @@ class TvChannelManager(val app: RadioDroidApp) {
         }.toMap().toMutableMap()
 
         for (station in app.favouriteManager.getList()) {
-            val existingProgram = starredPrograms[station.StationUuid]
+            val existingProgram = starredPrograms[station.stationUuid]
             val programBuilder = existingProgram?.let {
                 PreviewProgram.Builder(it)
             } ?: PreviewProgram.Builder()
@@ -97,15 +97,15 @@ class TvChannelManager(val app: RadioDroidApp) {
                     null,
                     app,
                     ActivityMain::class.java
-            ).putExtra(MediaSessionCallback.EXTRA_STATION_UUID, station.StationUuid)
+            ).putExtra(MediaSessionCallback.EXTRA_STATION_UUID, station.stationUuid)
 
             val program = with(programBuilder) {
                 setChannelId(channelId)
-                setContentId(station.StationUuid)
+                setContentId(station.stationUuid)
                 setType(TvContractCompat.PreviewPrograms.TYPE_STATION)
-                setTitle(station.Name)
-                setPosterArtUri(station.IconUrl.toUri())
-                setLogoUri(station.IconUrl.toUri())
+                setTitle(station.name)
+                setPosterArtUri(station.iconUrl.toUri())
+                setLogoUri(station.iconUrl.toUri())
                 setIntent(intent)
                 setLive(true)
                 build()

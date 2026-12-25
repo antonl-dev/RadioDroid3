@@ -37,26 +37,26 @@ data class DirectoryStationEntity(
 ) {
     fun toDataRadioStation(): DataRadioStation {
         return DataRadioStation().apply {
-            StationUuid = stationUuid
-            ChangeUuid = changeUuid
-            Name = name
-            StreamUrl = streamUrl.ifBlank { streamUrlResolved }
-            StreamUrlResolved = streamUrlResolved
-            HomePageUrl = homePageUrl
-            IconUrl = iconUrl
-            Country = country
-            CountryCode = countryCode
-            State = state
-            TagsAll = tagsAll
-            Language = language
-            Votes = votes
-            ClickCount = clickCount
-            ClickTrend = clickTrend
-            Bitrate = bitrate
-            Codec = codec
-            Working = working
-            SslError = sslError
-            Hls = hls
+            this.stationUuid = stationUuid
+            this.changeUuid = changeUuid
+            this.name = name
+            this.streamUrl = streamUrl.ifBlank { streamUrlResolved }
+            this.streamUrlResolved = streamUrlResolved
+            this.homePageUrl = homePageUrl
+            this.iconUrl = iconUrl
+            this.country = country
+            this.countryCode = countryCode
+            this.state = state
+            this.tagsAll = tagsAll
+            this.language = language
+            this.votes = votes
+            this.clickCount = clickCount
+            this.clickTrend = clickTrend
+            this.bitrate = bitrate
+            this.codec = codec
+            this.working = working
+            this.sslError = sslError
+            this.hls = hls
         }
     }
 }

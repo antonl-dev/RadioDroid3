@@ -96,7 +96,7 @@ internal fun DrivingModeScreen(
             if (state.favourites.isNotEmpty()) {
                 DrivingFavouritesStrip(
                     favourites = state.favourites,
-                    currentUuid = state.station?.StationUuid,
+                    currentUuid = state.station?.stationUuid,
                     onSelectFavourite = onSelectFavourite
                 )
             } else {
@@ -193,14 +193,14 @@ private fun DrivingHeroCard(
             verticalArrangement = Arrangement.spacedBy(12.dp)
         ) {
             StationArtworkBox(
-                url = if (station?.hasIcon() == true) station.IconUrl else null,
+                url = if (station?.hasIcon() == true) station.iconUrl else null,
                 modifier = Modifier
                     .size(92.dp)
                     .clip(RoundedCornerShape(20.dp)),
                 enableReset = true
             )
             Text(
-                text = station?.Name ?: stringResource(R.string.driving_mode_no_station),
+                text = station?.name ?: stringResource(R.string.driving_mode_no_station),
                 style = MaterialTheme.typography.headlineMedium,
                 fontWeight = FontWeight.Bold,
                 textAlign = TextAlign.Center,
@@ -208,7 +208,7 @@ private fun DrivingHeroCard(
                 overflow = TextOverflow.Ellipsis
             )
             val subtitle = trackTitle.ifBlank {
-                station?.Country?.trim().orEmpty()
+                station?.country?.trim().orEmpty()
             }
             if (subtitle.isNotEmpty()) {
                 Text(
@@ -300,8 +300,8 @@ private fun DrivingFavouritesStrip(
             horizontalArrangement = Arrangement.spacedBy(10.dp),
             contentPadding = PaddingValues(end = 8.dp)
         ) {
-            items(favourites, key = { it.StationUuid }) { station ->
-                val selected = station.StationUuid == currentUuid
+            items(favourites, key = { it.stationUuid }) { station ->
+                val selected = station.stationUuid == currentUuid
                 FilledTonalButton(
                     onClick = { onSelectFavourite(station) },
                     modifier = Modifier.height(60.dp),
@@ -317,7 +317,7 @@ private fun DrivingFavouritesStrip(
                     }
                 ) {
                     StationArtworkBox(
-                        url = if (station.hasIcon()) station.IconUrl else null,
+                        url = if (station.hasIcon()) station.iconUrl else null,
                         modifier = Modifier
                             .size(40.dp)
                             .clip(RoundedCornerShape(10.dp)),
@@ -328,7 +328,7 @@ private fun DrivingFavouritesStrip(
                     )
                     Spacer(modifier = Modifier.width(10.dp))
                     Text(
-                        text = station.Name,
+                        text = station.name,
                         style = MaterialTheme.typography.titleSmall,
                         fontWeight = if (selected) FontWeight.Bold else FontWeight.Medium,
                         maxLines = 1,

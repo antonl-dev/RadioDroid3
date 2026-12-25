@@ -249,10 +249,10 @@ object Utils {
     @JvmStatic
     fun resolvePlayableStreamUrl(httpClient: OkHttpClient, ctx: Context, station: DataRadioStation): String? {
         return when {
-            station.isCustomStation() -> station.StreamUrl.takeIf { it.isNotBlank() }
+            station.isCustomStation() -> station.streamUrl.takeIf { it.isNotBlank() }
             PreferenceManager.getDefaultSharedPreferences(ctx)
-                .getBoolean("disable_click_count", false) && station.StreamUrl.isNotBlank() -> station.StreamUrl
-            else -> getRealStationLink(httpClient, ctx, station.StationUuid)
+                .getBoolean("disable_click_count", false) && station.streamUrl.isNotBlank() -> station.streamUrl
+            else -> getRealStationLink(httpClient, ctx, station.stationUuid)
         }
     }
 

@@ -308,7 +308,7 @@ private fun AlarmCard(
                         color = MaterialTheme.colorScheme.onSurface
                     )
                     Text(
-                        text = alarm.station?.Name ?: "",
+                        text = alarm.station?.name ?: "",
                         style = MaterialTheme.typography.titleMedium,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                         maxLines = 1,

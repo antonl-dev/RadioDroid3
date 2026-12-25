@@ -29,26 +29,26 @@ internal object StationPlaybackHelper {
 
         val maxBitrate = prefs.getString("data_saver_max_bitrate", DEFAULT_MAX_BITRATE_KBPS.toString())
             ?.toIntOrNull() ?: DEFAULT_MAX_BITRATE_KBPS
-        val lowerVariant = if (saveData && isRestricted && group.primary.Bitrate !in 1..maxBitrate) {
+        val lowerVariant = if (saveData && isRestricted && group.primary.bitrate !in 1..maxBitrate) {
             StationAggregator.selectVariantForLimit(group.variants, maxBitrate)
         } else {
             null
         }
 
         return when {
-            !saveData || !isRestricted || group.primary.Bitrate in 1..maxBitrate ->
+            !saveData || !isRestricted || group.primary.bitrate in 1..maxBitrate ->
                 StationGroupClickAction.Play(group.primary, pos)
             lowerVariant != null -> {
                 Toast.makeText(
                     context,
-                    "Data Saver: switched to ${lowerVariant.Bitrate} kbps",
+                    "Data Saver: switched to ${lowerVariant.bitrate} kbps",
                     Toast.LENGTH_SHORT
                 ).show()
                 StationGroupClickAction.Play(lowerVariant, pos)
             }
-            group.primary.Bitrate > maxBitrate &&
+            group.primary.bitrate > maxBitrate &&
                 prefs.getBoolean(PREF_DATA_SAVER_WARN_HIGH_BITRATE, true) -> {
-                val mbPerHour = (group.primary.Bitrate * SECONDS_PER_HOUR) / BITS_PER_BYTE / KILOBITS_PER_MEGABIT
+                val mbPerHour = (group.primary.bitrate * SECONDS_PER_HOUR) / BITS_PER_BYTE / KILOBITS_PER_MEGABIT
                 StationGroupClickAction.PromptHighBitrate(
                     FragmentStations.HighBitratePrompt(group.primary, pos, mbPerHour)
                 )

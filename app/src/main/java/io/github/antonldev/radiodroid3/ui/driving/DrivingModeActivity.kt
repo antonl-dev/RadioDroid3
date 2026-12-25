@@ -61,7 +61,7 @@ class DrivingModeActivity : ComponentActivity() {
                 }
 
                 val currentStation = station
-                val isFavourite = currentStation != null && currentStation.StationUuid in favouriteUuids
+                val isFavourite = currentStation != null && currentStation.stationUuid in favouriteUuids
 
                 DrivingModeScreen(
                     state = DrivingModeUiState(

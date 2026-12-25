@@ -35,8 +35,8 @@ class StationFilterHelpersTest {
 
     @Test
     fun extractTopGenresFiltersSpamAndRanksByFrequency() {
-        val s1 = DataRadioStation().apply { TagsAll = "house, deep house, music, #charts" }
-        val s2 = DataRadioStation().apply { TagsAll = "house, techno, fm" }
+        val s1 = DataRadioStation().apply { tagsAll = "house, deep house, music, #charts" }
+        val s2 = DataRadioStation().apply { tagsAll = "house, techno, fm" }
 
         val genres = StationFilterHelpers.extractTopGenres(listOf(s1, s2))
         assertEquals("house", genres.first())
@@ -48,18 +48,18 @@ class StationFilterHelpersTest {
     @Test
     fun filterLocalStationsSupportsTagCountryLangAndName() {
         val houseDe = DataRadioStation().apply {
-            Name = "1.FM Deep House"
-            TagsAll = "house, deep house"
-            CountryCode = "DE"
-            Country = "Germany"
-            Language = "english, german"
+            this.name = "1.FM Deep House"
+            this.tagsAll = "house, deep house"
+            this.countryCode = "DE"
+            this.country = "Germany"
+            this.language = "english, german"
         }
         val jazzIn = DataRadioStation().apply {
-            Name = "Mumbai Jazz"
-            TagsAll = "jazz, smooth jazz"
-            CountryCode = "IN"
-            Country = "India"
-            Language = "hindi, english"
+            this.name = "Mumbai Jazz"
+            this.tagsAll = "jazz, smooth jazz"
+            this.countryCode = "IN"
+            this.country = "India"
+            this.language = "hindi, english"
         }
         val list = listOf(houseDe, jazzIn)
 

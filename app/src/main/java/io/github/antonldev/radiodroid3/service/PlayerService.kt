@@ -107,7 +107,7 @@ class PlayerService : JobIntentService(), RadioPlayer.PlayerListener {
 
     internal fun sendBroadCast(action: String) {
         if (action == PLAYER_SERVICE_META_UPDATE || action == PLAYER_SERVICE_STATE_CHANGE) {
-            PlayerServiceUtil.updateCurrentStationUuid(currentStation?.StationUuid)
+            PlayerServiceUtil.updateCurrentStationUuid(currentStation?.stationUuid)
         }
         when (action) {
             PLAYER_SERVICE_META_UPDATE -> PlayerEvents.notifyMetaUpdate()
@@ -187,7 +187,7 @@ class PlayerService : JobIntentService(), RadioPlayer.PlayerListener {
         override fun getTimerSeconds(): Long = this@PlayerService.getTimerSeconds()
 
         @Throws(RemoteException::class)
-        override fun getCurrentStationID(): String? = this@PlayerService.currentStation?.StationUuid
+        override fun getCurrentStationID(): String? = this@PlayerService.currentStation?.stationUuid
 
         @Throws(RemoteException::class)
         override fun getCurrentStation(): DataRadioStation? = this@PlayerService.currentStation
@@ -597,7 +597,7 @@ class PlayerService : JobIntentService(), RadioPlayer.PlayerListener {
     fun next() {
         val current = currentStation ?: return
         setMediaPlaybackState(PlaybackStateCompat.STATE_SKIPPING_TO_NEXT)
-        val station = current.queue?.getNextById(current.StationUuid) ?: return
+        val station = current.queue?.getNextById(current.stationUuid) ?: return
         if (radioPlayer?.isPlaying() == true) {
             playWithoutWarnings(station)
         } else {
@@ -607,7 +607,7 @@ class PlayerService : JobIntentService(), RadioPlayer.PlayerListener {
 
     fun previous() {
         val current = currentStation ?: return
-        val station = current.queue?.getPreviousById(current.StationUuid) ?: return
+        val station = current.queue?.getPreviousById(current.stationUuid) ?: return
         if (radioPlayer?.isPlaying() == true) {
             playWithoutWarnings(station)
         } else {
@@ -749,7 +749,7 @@ class PlayerService : JobIntentService(), RadioPlayer.PlayerListener {
             spec = PlayerNotificationHelper.PlaybackNotificationSpec(
                 channelId = NOTIFICATION_CHANNEL_ID,
                 pendingIntentFlag = pendingIntentFlag,
-                stationUuid = station.StationUuid,
+                stationUuid = station.stationUuid,
                 title = theTitle,
                 message = theMessage,
                 ticker = theTicker,
@@ -798,7 +798,7 @@ class PlayerService : JobIntentService(), RadioPlayer.PlayerListener {
             PlayState.PrePlaying -> {
                 if (station != null) {
                     val prePlay = itsContext.resources.getString(R.string.notify_pre_play)
-                    sendMessage(station.Name, prePlay, prePlay)
+                    sendMessage(station.name, prePlay, prePlay)
                 }
                 setMediaPlaybackState(PlaybackStateCompat.STATE_BUFFERING)
             }
@@ -811,9 +811,9 @@ class PlayerService : JobIntentService(), RadioPlayer.PlayerListener {
             PlayState.Paused -> {
                 if (station != null) {
                     sendMessage(
-                        station.Name,
+                        station.name,
                         itsContext.resources.getString(R.string.notify_paused),
-                        station.Name
+                        station.name
                     )
                 }
                 if (lastErrorFromPlayer != -1) {
@@ -829,12 +829,12 @@ class PlayerService : JobIntentService(), RadioPlayer.PlayerListener {
         val title = liveInfo.title
         if (!TextUtils.isEmpty(title)) {
             if (BuildConfig.DEBUG) Log.d(TAG, "update message:$title")
-            sendMessage(station.Name, title, title)
+            sendMessage(station.name, title, title)
         } else {
             sendMessage(
-                station.Name,
+                station.name,
                 itsContext.resources.getString(R.string.notify_play),
-                station.Name
+                station.name
             )
         }
 
@@ -865,7 +865,7 @@ class PlayerService : JobIntentService(), RadioPlayer.PlayerListener {
 
         ImageLoader.loadStationIconForBrowser(
             this,
-            station.IconUrl,
+            station.iconUrl,
             px.toInt(),
             Utils.useCircularIcons(itsContext),
             object : ImageLoader.BitmapTarget {
@@ -1064,11 +1064,11 @@ class PlayerService : JobIntentService(), RadioPlayer.PlayerListener {
                     dao.setCurrentPlayingTrackEndTime(currentTime)
 
                     val newTrackHistoryEntry = TrackHistoryEntry().apply {
-                        stationUuid = station.StationUuid
+                        stationUuid = station.stationUuid
                         artist = info.artist
                         title = info.title
                         track = info.track
-                        stationIconUrl = station.IconUrl
+                        stationIconUrl = station.iconUrl
                         startTime = currentTime
                         endTime = Date(0)
                     }

@@ -13,11 +13,11 @@ object M3uWriter {
     fun write(stations: List<DataRadioStation>, writer: Writer) {
         writer.write("#EXTM3U\n")
         for (station in stations) {
-            if (!station.isCustomStation() && station.StationUuid.isNotBlank()) {
-                writer.write("${M3uParser.M3U_UUID_PREFIX}${station.StationUuid}\n")
+            if (!station.isCustomStation() && station.stationUuid.isNotBlank()) {
+                writer.write("${M3uParser.M3U_UUID_PREFIX}${station.stationUuid}\n")
             }
-            writer.write("#EXTINF:-1,${station.Name}\n")
-            writer.write("${station.StreamUrl}\n\n")
+            writer.write("#EXTINF:-1,${station.name}\n")
+            writer.write("${station.streamUrl}\n\n")
         }
         writer.flush()
     }

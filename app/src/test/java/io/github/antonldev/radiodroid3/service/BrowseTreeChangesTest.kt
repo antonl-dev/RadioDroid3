@@ -12,7 +12,7 @@ import org.junit.jupiter.api.Test
 
 class BrowseTreeChangesTest {
 
-    private fun station(uuid: String) = DataRadioStation().apply { StationUuid = uuid }
+    private fun station(uuid: String) = DataRadioStation().apply { stationUuid = uuid }
 
     private val favourites = MutableStateFlow(listOf(station("a")))
     private val history = MutableStateFlow(listOf(station("b")))

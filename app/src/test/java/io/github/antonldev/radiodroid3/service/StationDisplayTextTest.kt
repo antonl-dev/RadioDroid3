@@ -8,9 +8,9 @@ class StationDisplayTextTest {
 
     private fun station(name: String = "Rock Antenne", country: String = "", tags: String = "") =
         DataRadioStation().apply {
-            Name = name
-            Country = country
-            TagsAll = tags
+            this.name = name
+            this.country = country
+            this.tagsAll = tags
         }
 
     @Test

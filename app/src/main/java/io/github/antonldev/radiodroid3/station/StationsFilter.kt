@@ -302,7 +302,7 @@ class StationsFilter(
     ): List<DataRadioStation> {
         val filteredStations = ArrayList<WeightedStation>()
         for (station in stationsToFilter) {
-            val nameLower = station.Name.lowercase(Locale.getDefault())
+            val nameLower = station.name.lowercase(Locale.getDefault())
             val weight = if (nameLower.contains(filterQuery)) {
                 EXACT_SUBSTRING_WEIGHT
             } else {
@@ -314,7 +314,7 @@ class StationsFilter(
         }
         filteredStations.sortWith { x, y ->
             if (x.weight == y.weight) {
-                -x.station.ClickCount.compareTo(y.station.ClickCount)
+                -x.station.clickCount.compareTo(y.station.clickCount)
             } else {
                 -x.weight.compareTo(y.weight)
             }

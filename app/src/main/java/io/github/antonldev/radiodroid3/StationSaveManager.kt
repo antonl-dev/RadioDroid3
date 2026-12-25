@@ -75,8 +75,8 @@ open class StationSaveManager(
     }
 
     fun updateStationIcon(stationUuid: String, iconUrl: String): Boolean {
-        val target = listStations.firstOrNull { it.StationUuid == stationUuid } ?: return false
-        target.IconUrl = iconUrl.trim()
+        val target = listStations.firstOrNull { it.stationUuid == stationUuid } ?: return false
+        target.iconUrl = iconUrl.trim()
         save()
         notifyStationsChanged()
         return true
@@ -85,7 +85,7 @@ open class StationSaveManager(
     fun replaceList(stationsNew: List<DataRadioStation>) {
         for (stationNew in stationsNew) {
             for (i in listStations.indices) {
-                if (listStations[i].StationUuid == stationNew.StationUuid) {
+                if (listStations[i].stationUuid == stationNew.stationUuid) {
                     listStations[i] = stationNew
                     break
                 }
@@ -120,18 +120,18 @@ open class StationSaveManager(
         if (listStations.isNotEmpty()) listStations[0] else null
 
     fun getById(id: String): DataRadioStation? =
-        listStations.firstOrNull { id == it.StationUuid }
+        listStations.firstOrNull { id == it.stationUuid }
 
     fun getNextById(id: String): DataRadioStation? {
         if (listStations.isEmpty()) return null
-        val idx = (0 until listStations.size - 1).firstOrNull { listStations[it].StationUuid == id }
+        val idx = (0 until listStations.size - 1).firstOrNull { listStations[it].stationUuid == id }
         val nextIdx = if (idx != null) idx + 1 else 0
         return listStations[nextIdx]
     }
 
     fun getPreviousById(id: String): DataRadioStation? {
         if (listStations.isEmpty()) return null
-        val idx = (1 until listStations.size).firstOrNull { listStations[it].StationUuid == id }
+        val idx = (1 until listStations.size).firstOrNull { listStations[it].stationUuid == id }
         val prevIdx = if (idx != null) idx - 1 else listStations.size - 1
         return listStations[prevIdx]
     }
@@ -155,7 +155,7 @@ open class StationSaveManager(
 
         val distMeasure = Cosine() // must be in the loop for some measures (e.g. Sift4)
         for (station in listStations) {
-            val distance = distMeasure.distance(station.Name.uppercase(), upperQuery)
+            val distance = distMeasure.distance(station.name.uppercase(), upperQuery)
             if (distance < smallestDistance) {
                 bestStation = station
                 smallestDistance = distance
@@ -168,7 +168,7 @@ open class StationSaveManager(
     fun remove(id: String): Int {
         for (i in listStations.indices) {
             val station = listStations[i]
-            if (station.StationUuid == id) {
+            if (station.stationUuid == id) {
                 listStations.removeAt(i)
                 save()
                 notifyStationsChanged()
@@ -202,7 +202,7 @@ open class StationSaveManager(
 
     protected fun notifyStationsChanged() {
         _stationsFlow.value = listStations.toList()
-        _stationUuidsFlow.value = listStations.mapTo(HashSet()) { it.StationUuid }
+        _stationUuidsFlow.value = listStations.mapTo(HashSet()) { it.stationUuid }
     }
 
     fun size(): Int = listStations.size
@@ -227,7 +227,7 @@ open class StationSaveManager(
                     savedStations.filter { station ->
                         !station.refresh(httpClient, context) &&
                             !station.hasValidUuid() &&
-                            station.RefreshRetryCount > DataRadioStation.MAX_REFRESH_RETRIES
+                            station.refreshRetryCount > DataRadioStation.MAX_REFRESH_RETRIES
                     }
                 }
 

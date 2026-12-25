@@ -73,8 +73,8 @@ internal fun isStationOrVariantCurrent(
     variants: List<DataRadioStation>
 ): Boolean {
     if (currentStationUuid == null) return false
-    return currentStationUuid == primary.StationUuid ||
-        variants.any { it.StationUuid == currentStationUuid }
+    return currentStationUuid == primary.stationUuid ||
+        variants.any { it.stationUuid == currentStationUuid }
 }
 
 @OptIn(ExperimentalFoundationApi::class)
@@ -99,12 +99,12 @@ fun StationRowCard(
     val currentStationUuid by PlayerServiceUtil.currentStationUuidFlow.collectAsState()
     val isCurrent = isStationOrVariantCurrent(currentStationUuid, station, variants)
 
-    var infoExpanded by remember(station.StationUuid) { mutableStateOf(false) }
-    var showCustomIconDialog by remember(station.StationUuid) { mutableStateOf(false) }
+    var infoExpanded by remember(station.stationUuid) { mutableStateOf(false) }
+    var showCustomIconDialog by remember(station.stationUuid) { mutableStateOf(false) }
     val haptic = LocalHapticFeedback.current
     val favouriteUuids by favouriteManager?.stationUuidsFlow?.collectAsState()
         ?: remember { mutableStateOf(emptySet()) }
-    val starred = isFavourite ?: (station.StationUuid in favouriteUuids)
+    val starred = isFavourite ?: (station.stationUuid in favouriteUuids)
 
     val isLowMemory = remember(context) { DevicePerformance.isLowMemoryDevice(context) }
     val animationsEnabled = remember(context) { DevicePerformance.isFadeEnabled(context) }
@@ -154,11 +154,11 @@ fun StationRowCard(
 
     if (showCustomIconDialog && favouriteManager != null) {
         CustomIconDialog(
-            stationUuid = station.StationUuid,
-            initialIconUrl = station.IconUrl,
+            stationUuid = station.stationUuid,
+            initialIconUrl = station.iconUrl,
             onDismiss = { showCustomIconDialog = false },
             onSave = { newIconUrl ->
-                applyCustomStationIcon(favouriteManager, station.StationUuid, newIconUrl)
+                applyCustomStationIcon(favouriteManager, station.stationUuid, newIconUrl)
                 showCustomIconDialog = false
             }
         )
@@ -234,7 +234,7 @@ private fun StationRowHeaderContent(
     if (shouldLoadIcons) {
         val iconShape = if (useCircularIcons) CircleShape else RoundedCornerShape(10.dp)
         StationArtworkBox(
-            url = if (station.hasIcon()) station.IconUrl else null,
+            url = if (station.hasIcon()) station.iconUrl else null,
             modifier = Modifier
                 .size(42.dp)
                 .clip(iconShape),
@@ -245,10 +245,10 @@ private fun StationRowHeaderContent(
 
     Column(modifier = modifier) {
         Text(
-            text = station.Name,
+            text = station.name,
             style = MaterialTheme.typography.titleMedium,
             fontWeight = if (isCurrent) FontWeight.Bold else FontWeight.Medium,
-            color = if (station.Working) {
+            color = if (station.working) {
                 MaterialTheme.colorScheme.onSurface
             } else {
                 MaterialTheme.colorScheme.error
@@ -256,7 +256,7 @@ private fun StationRowHeaderContent(
             maxLines = if (infoExpanded) Int.MAX_VALUE else 2,
             overflow = TextOverflow.Ellipsis
         )
-        val details = remember(station.StationUuid, station.Country, station.Bitrate, station.Codec) {
+        val details = remember(station.stationUuid, station.country, station.bitrate, station.codec) {
             station.getShortDetails(context)
         }
         if (details.isNotEmpty()) {
@@ -297,9 +297,9 @@ private fun StationVariantsMenu(
         ) {
             variants.forEach { variant ->
                 val label = buildString {
-                    if (variant.Bitrate > 0) append("${variant.Bitrate} kbps") else append("Auto")
-                    if (variant.Codec.isNotBlank() && !variant.Codec.equals("UNKNOWN", ignoreCase = true)) {
-                        append(" • ${variant.Codec}")
+                    if (variant.bitrate > 0) append("${variant.bitrate} kbps") else append("Auto")
+                    if (variant.codec.isNotBlank() && !variant.codec.equals("UNKNOWN", ignoreCase = true)) {
+                        append(" • ${variant.codec}")
                     }
                 }
                 DropdownMenuItem(
@@ -405,8 +405,8 @@ private fun StationExpandableDetails(
     animationsEnabled: Boolean,
     activity: FragmentActivity?
 ) {
-    val openWebsiteAction: (() -> Unit)? = remember(activity, station.StationUuid, station.HomePageUrl) {
-        if (activity != null && station.HomePageUrl.isNotBlank()) {
+    val openWebsiteAction: (() -> Unit)? = remember(activity, station.stationUuid, station.homePageUrl) {
+        if (activity != null && station.homePageUrl.isNotBlank()) {
             { StationActions.showWebLinks(activity, station) }
         } else {
             null

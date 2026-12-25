@@ -33,7 +33,7 @@ object StationFilterHelpers {
 
     fun extractTopGenres(stations: List<DataRadioStation>, limit: Int = 60): List<String> {
         return stations.asSequence()
-            .flatMap { it.TagsAll.split(',').asSequence() }
+            .flatMap { it.tagsAll.split(',').asSequence() }
             .map { it.trim().lowercase() }
             .filter { !isTrashTag(it) && it !in IGNORED_GENRE_TAGS }
             .groupingBy { it }
@@ -84,7 +84,7 @@ object StationFilterHelpers {
 
         val local = parsed.localNameFilter.trim()
         val nameMatches = { filter: String ->
-            filter.isEmpty() || station.Name.contains(filter, ignoreCase = true)
+            filter.isEmpty() || station.name.contains(filter, ignoreCase = true)
         }
 
         val primaryMatches = when (parsed.mode) {
@@ -106,12 +106,12 @@ object StationFilterHelpers {
 }
 
 private fun stationHasTag(station: DataRadioStation, tag: String): Boolean =
-    station.TagsAll.split(',').any { it.trim().equals(tag, ignoreCase = true) }
+    station.tagsAll.split(',').any { it.trim().equals(tag, ignoreCase = true) }
 
 private fun stationMatchesCountry(station: DataRadioStation, country: String): Boolean =
-    station.CountryCode.equals(country, ignoreCase = true) ||
-        station.Country.contains(country, ignoreCase = true)
+    station.countryCode.equals(country, ignoreCase = true) ||
+        station.country.contains(country, ignoreCase = true)
 
 private fun stationMatchesLanguage(station: DataRadioStation, language: String): Boolean =
-    station.Language.split(',').any { it.trim().equals(language, ignoreCase = true) } ||
-        station.Language.contains(language, ignoreCase = true)
+    station.language.split(',').any { it.trim().equals(language, ignoreCase = true) } ||
+        station.language.contains(language, ignoreCase = true)

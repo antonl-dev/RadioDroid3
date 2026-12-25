@@ -25,7 +25,7 @@ class M3uImporter(
         val serverStationsByUuid = if (radioBrowserUuids.isEmpty()) {
             emptyMap()
         } else {
-            lookupByUuid(radioBrowserUuids)?.associateBy { it.StationUuid }.orEmpty()
+            lookupByUuid(radioBrowserUuids)?.associateBy { it.stationUuid }.orEmpty()
         }
 
         val imported = entries.mapNotNull { resolve(it, serverStationsByUuid) }

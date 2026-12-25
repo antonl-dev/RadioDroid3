@@ -40,8 +40,8 @@ internal fun applyCustomStationIcon(
 ) {
     favouriteManager.updateStationIcon(stationUuid, newIconUrl)
     val playingStation = PlayerServiceUtil.getCurrentStation()
-    if (playingStation?.StationUuid == stationUuid) {
-        playingStation.IconUrl = newIconUrl
+    if (playingStation?.stationUuid == stationUuid) {
+        playingStation.iconUrl = newIconUrl
         PlayerEvents.notifyMetaUpdate()
     }
 }

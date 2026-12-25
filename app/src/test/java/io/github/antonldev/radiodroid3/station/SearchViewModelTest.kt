@@ -20,8 +20,8 @@ class SearchViewModelTest {
     fun updateResults_preservesQueryStyleAndStations() {
         val vm = SearchViewModel()
         val station = DataRadioStation().apply {
-            StationUuid = "uuid-1"
-            Name = "1.FM Deep House"
+            this.stationUuid = "uuid-1"
+            this.name = "1.FM Deep House"
         }
 
         vm.updateResults(
@@ -36,7 +36,7 @@ class SearchViewModelTest {
         assertEquals(StationsFilter.SearchStyle.ByTagExact, vm.searchStyle)
         assertTrue(vm.hasSearched)
         assertEquals(1, vm.stations.size)
-        assertEquals("uuid-1", vm.stations.first().StationUuid)
+        assertEquals("uuid-1", vm.stations.first().stationUuid)
         assertFalse(vm.hasError)
     }
 
@@ -44,8 +44,8 @@ class SearchViewModelTest {
     fun updateQuery_withBlankString_clearsPreviousSearchResults() {
         val vm = SearchViewModel()
         val station = DataRadioStation().apply {
-            StationUuid = "uuid-1"
-            Name = "1.FM Deep House"
+            this.stationUuid = "uuid-1"
+            this.name = "1.FM Deep House"
         }
         vm.updateResults(
             query = "house",

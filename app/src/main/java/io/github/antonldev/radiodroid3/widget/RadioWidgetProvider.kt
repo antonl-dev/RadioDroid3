@@ -82,7 +82,7 @@ class RadioWidgetProvider : AppWidgetProvider() {
             val isPlaying = PlayerServiceUtil.isPlaying()
             val meta = PlayerServiceUtil.getMetadataLive()
 
-            val stationName = currentStation?.Name ?: context.getString(R.string.app_name)
+            val stationName = currentStation?.name ?: context.getString(R.string.app_name)
             val trackSubtitle = when {
                 isPlaying && meta.title.isNotBlank() -> meta.title
                 currentStation != null -> if (isPlaying) "Playing" else "Tap play to listen"

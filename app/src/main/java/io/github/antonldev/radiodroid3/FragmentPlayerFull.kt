@@ -259,7 +259,7 @@ class FragmentPlayerFull : Fragment() {
 
     private fun handleToggleFavouriteClick() {
         val station = Utils.getCurrentOrLastStation(requireContext()) ?: return
-        if (favouriteManager.has(station.StationUuid)) {
+        if (favouriteManager.has(station.stationUuid)) {
             StationActions.removeFromFavourites(requireContext(), null, station)
         } else {
             StationActions.markAsFavourite(requireContext(), station)
@@ -376,15 +376,15 @@ class FragmentPlayerFull : Fragment() {
         if (station != null) {
             val liveInfo = PlayerServiceUtil.getMetadataLive()
             val streamTitle = liveInfo.title
-            val title = if (!streamTitle.isNullOrEmpty()) streamTitle else station.Name
-            val tags = station.TagsAll.split(",").map { it.trim() }.filter { it.isNotEmpty() }
+            val title = if (!streamTitle.isNullOrEmpty()) streamTitle else station.name
+            val tags = station.tagsAll.split(",").map { it.trim() }.filter { it.isNotEmpty() }
 
             uiState.update {
                 it.copy(
-                    currentStationUuid = station.StationUuid,
+                    currentStationUuid = station.stationUuid,
                     title = title,
                     stationDescription = station.getLongDetails(ctx),
-                    countryCode = station.CountryCode,
+                    countryCode = station.countryCode,
                     tags = tags
                 )
             }
@@ -461,7 +461,7 @@ class FragmentPlayerFull : Fragment() {
         val lastFMApiKey = sharedPref.getString("last_fm_api_key", "") ?: ""
 
         if (liveInfo.artist.isNullOrEmpty() || liveInfo.track.isNullOrEmpty() || lastFMApiKey.isEmpty()) {
-            val artUrl = if (station.hasIcon()) station.IconUrl else null
+            val artUrl = if (station.hasIcon()) station.iconUrl else null
             val fresh = forceAlbumArtRefresh
             forceAlbumArtRefresh = false
             uiState.update {
@@ -499,7 +499,7 @@ class FragmentPlayerFull : Fragment() {
     private fun updateFavouriteButton() {
         val ctx = context ?: return
         val station = Utils.getCurrentOrLastStation(ctx)
-        val fav = station != null && favouriteManager.has(station.StationUuid)
+        val fav = station != null && favouriteManager.has(station.stationUuid)
         uiState.update { it.copy(isFavourite = fav) }
     }
 
@@ -520,7 +520,7 @@ class FragmentPlayerFull : Fragment() {
 
                 fragment.trackMetadataLastFailureType = failureType
                 val station = Utils.getCurrentOrLastStation(fragment.requireContext())
-                val artUrl = if (station != null && station.hasIcon()) station.IconUrl else null
+                val artUrl = if (station != null && station.hasIcon()) station.iconUrl else null
                 val fresh = fragment.forceAlbumArtRefresh
                 fragment.forceAlbumArtRefresh = false
                 fragment.uiState.update {

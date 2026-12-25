@@ -162,7 +162,7 @@ class FragmentStarred : Fragment(), IAdapterRefreshable {
         val httpClient = radioDroidApp.httpClient
         val listUuids = favouriteManager.getList()
             .filter { !it.isCustomStation() }
-            .map { it.StationUuid }
+            .map { it.stationUuid }
 
         if (listUuids.isEmpty()) {
             downloadFinished()
@@ -197,11 +197,11 @@ class FragmentStarred : Fragment(), IAdapterRefreshable {
         val toRemove = ArrayList<String>()
         for (stationCurrent in favouriteManager.getList()) {
             if (stationCurrent.isCustomStation()) continue
-            val found = listNew.any { it.StationUuid == stationCurrent.StationUuid }
+            val found = listNew.any { it.stationUuid == stationCurrent.stationUuid }
             if (!found) {
-                Log.d(TAG, "Remove station: ${stationCurrent.StationUuid} - ${stationCurrent.Name}")
-                toRemove.add(stationCurrent.StationUuid)
-                stationCurrent.DeletedOnServer = true
+                Log.d(TAG, "Remove station: ${stationCurrent.stationUuid} - ${stationCurrent.name}")
+                toRemove.add(stationCurrent.stationUuid)
+                stationCurrent.deletedOnServer = true
             }
         }
         favouriteManager.replaceList(listNew)
@@ -411,7 +411,7 @@ private fun StarredIconsGrid(
     ) {
         itemsIndexed(
             items = filteredStations,
-            key = { index, item -> item.StationUuid.ifBlank { "custom_$index" } }
+            key = { index, item -> item.stationUuid.ifBlank { "custom_$index" } }
         ) { _, station ->
             StarredIconTile(
                 station = station,
@@ -437,7 +437,7 @@ private fun StarredStationList(
     ) {
         itemsIndexed(
             items = filteredStations,
-            key = { index, item -> item.StationUuid.ifBlank { "custom_$index" } }
+            key = { index, item -> item.stationUuid.ifBlank { "custom_$index" } }
         ) { _, station ->
             SwipeableStationRowCard(
                 station = station,
@@ -463,7 +463,7 @@ private fun StarredIconTile(
         (context.applicationContext as? RadioDroidApp)?.favouriteManager
     }
     var showMenu by remember { mutableStateOf(false) }
-    var showCustomIconDialog by remember(station.StationUuid) { mutableStateOf(false) }
+    var showCustomIconDialog by remember(station.stationUuid) { mutableStateOf(false) }
 
     Box(modifier = modifier) {
         StarredIconTileCard(
@@ -489,11 +489,11 @@ private fun StarredIconTile(
 
     if (showCustomIconDialog && favouriteManager != null) {
         CustomIconDialog(
-            stationUuid = station.StationUuid,
-            initialIconUrl = station.IconUrl,
+            stationUuid = station.stationUuid,
+            initialIconUrl = station.iconUrl,
             onDismiss = { showCustomIconDialog = false },
             onSave = { newIconUrl ->
-                applyCustomStationIcon(favouriteManager, station.StationUuid, newIconUrl)
+                applyCustomStationIcon(favouriteManager, station.stationUuid, newIconUrl)
                 showCustomIconDialog = false
             }
         )
@@ -526,7 +526,7 @@ private fun StarredIconTileCard(
                     .aspectRatio(1f)
             ) {
                 StationArtworkBox(
-                    url = if (station.hasIcon()) station.IconUrl else null,
+                    url = if (station.hasIcon()) station.iconUrl else null,
                     modifier = Modifier
                         .fillMaxSize()
                         .clip(RoundedCornerShape(12.dp)),
@@ -553,7 +553,7 @@ private fun StarredIconTileCard(
             }
             Spacer(modifier = Modifier.height(6.dp))
             Text(
-                text = station.Name,
+                text = station.name,
                 style = MaterialTheme.typography.labelMedium,
                 color = MaterialTheme.colorScheme.onSurface,
                 maxLines = 1,

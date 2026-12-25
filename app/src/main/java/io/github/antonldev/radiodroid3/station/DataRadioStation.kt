@@ -26,140 +26,140 @@ import java.util.UUID
 
 class DataRadioStation : Parcelable {
 
-    @JvmField var Name: String = ""
-    @JvmField var StationUuid: String = ""
-    @JvmField var ChangeUuid: String = ""
-    @JvmField var StreamUrl: String = ""
-    @JvmField var HomePageUrl: String = ""
-    @JvmField var IconUrl: String = ""
-    @JvmField var Country: String = ""
-    @JvmField var CountryCode: String = ""
-    @JvmField var State: String = ""
-    @JvmField var TagsAll: String = ""
-    @JvmField var Language: String = ""
-    @JvmField var ClickCount: Int = 0
-    @JvmField var ClickTrend: Int = 0
-    @JvmField var Votes: Int = 0
-    @JvmField var RefreshRetryCount: Int = 0
-    @JvmField var Bitrate: Int = 0
-    @JvmField var Codec: String = ""
-    @JvmField var Working: Boolean = true
-    @JvmField var SslError: Boolean = false
-    @JvmField var Hls: Boolean = false
-    @JvmField var DeletedOnServer: Boolean = false
-    @JvmField var StreamUrlResolved: String = ""
+    @JvmField var name: String = ""
+    @JvmField var stationUuid: String = ""
+    @JvmField var changeUuid: String = ""
+    @JvmField var streamUrl: String = ""
+    @JvmField var homePageUrl: String = ""
+    @JvmField var iconUrl: String = ""
+    @JvmField var country: String = ""
+    @JvmField var countryCode: String = ""
+    @JvmField var state: String = ""
+    @JvmField var tagsAll: String = ""
+    @JvmField var language: String = ""
+    @JvmField var clickCount: Int = 0
+    @JvmField var clickTrend: Int = 0
+    @JvmField var votes: Int = 0
+    @JvmField var refreshRetryCount: Int = 0
+    @JvmField var bitrate: Int = 0
+    @JvmField var codec: String = ""
+    @JvmField var working: Boolean = true
+    @JvmField var sslError: Boolean = false
+    @JvmField var hls: Boolean = false
+    @JvmField var deletedOnServer: Boolean = false
+    @JvmField var streamUrlResolved: String = ""
     @JvmField var playableUrl: String? = null
     @JvmField var queue: StationSaveManager? = null
 
     @Deprecated("Use StationUuid instead")
-    @JvmField var StationId: String = ""
+    @JvmField var stationId: String = ""
 
     constructor()
 
     private constructor(`in`: Parcel) {
-        Name = `in`.readString() ?: ""
-        StationUuid = `in`.readString() ?: ""
-        ChangeUuid = `in`.readString() ?: ""
-        StreamUrl = `in`.readString() ?: ""
-        HomePageUrl = `in`.readString() ?: ""
-        IconUrl = `in`.readString() ?: ""
-        Country = `in`.readString() ?: ""
-        CountryCode = `in`.readString() ?: ""
-        State = `in`.readString() ?: ""
-        TagsAll = `in`.readString() ?: ""
-        Language = `in`.readString() ?: ""
-        ClickCount = `in`.readInt()
-        ClickTrend = `in`.readInt()
-        Votes = `in`.readInt()
-        Bitrate = `in`.readInt()
-        Codec = `in`.readString() ?: ""
-        Working = `in`.readByte().toInt() != 0
-        Hls = `in`.readByte().toInt() != 0
+        name = `in`.readString() ?: ""
+        stationUuid = `in`.readString() ?: ""
+        changeUuid = `in`.readString() ?: ""
+        streamUrl = `in`.readString() ?: ""
+        homePageUrl = `in`.readString() ?: ""
+        iconUrl = `in`.readString() ?: ""
+        country = `in`.readString() ?: ""
+        countryCode = `in`.readString() ?: ""
+        state = `in`.readString() ?: ""
+        tagsAll = `in`.readString() ?: ""
+        language = `in`.readString() ?: ""
+        clickCount = `in`.readInt()
+        clickTrend = `in`.readInt()
+        votes = `in`.readInt()
+        bitrate = `in`.readInt()
+        codec = `in`.readString() ?: ""
+        working = `in`.readByte().toInt() != 0
+        hls = `in`.readByte().toInt() != 0
         playableUrl = `in`.readString()
-        StationId = `in`.readString() ?: ""
+        stationId = `in`.readString() ?: ""
     }
 
     fun getShortDetails(ctx: Context): String {
         val list = ArrayList<String>()
-        if (DeletedOnServer) {
+        if (deletedOnServer) {
             list.add(ctx.resources.getString(R.string.station_detail_deleted_on_server))
         }
-        if (!Working) {
+        if (!working) {
             list.add(ctx.resources.getString(R.string.station_detail_broken))
         }
-        if (Bitrate > 0) {
-            list.add(ctx.resources.getString(R.string.station_detail_bitrate, Bitrate))
+        if (bitrate > 0) {
+            list.add(ctx.resources.getString(R.string.station_detail_bitrate, bitrate))
         }
-        if (State.trim().isNotEmpty()) {
-            list.add(State)
+        if (state.trim().isNotEmpty()) {
+            list.add(state)
         }
-        if (Language.trim().isNotEmpty()) {
-            list.add(Language)
+        if (language.trim().isNotEmpty()) {
+            list.add(language)
         }
         return TextUtils.join(", ", list)
     }
 
     fun getLongDetails(ctx: Context): String {
         val list = ArrayList<String>()
-        if (DeletedOnServer) {
+        if (deletedOnServer) {
             list.add(ctx.resources.getString(R.string.station_detail_deleted_on_server))
         }
-        if (!Working) {
+        if (!working) {
             list.add(ctx.resources.getString(R.string.station_detail_broken))
         }
-        if (Bitrate > 0) {
-            list.add(ctx.resources.getString(R.string.station_detail_bitrate, Bitrate))
+        if (bitrate > 0) {
+            list.add(ctx.resources.getString(R.string.station_detail_bitrate, bitrate))
         }
-        if (!TextUtils.isEmpty(Codec)) {
-            list.add(Codec)
+        if (!TextUtils.isEmpty(codec)) {
+            list.add(codec)
         }
-        if (State.trim().isNotEmpty()) {
-            list.add(State)
+        if (state.trim().isNotEmpty()) {
+            list.add(state)
         }
-        if (Language.trim().isNotEmpty()) {
-            list.add(Language)
+        if (language.trim().isNotEmpty()) {
+            list.add(language)
         }
         return TextUtils.join(", ", list)
     }
 
     fun hasIcon(): Boolean {
-        return !TextUtils.isEmpty(IconUrl)
+        return !TextUtils.isEmpty(iconUrl)
     }
 
     private fun fixStationFields() {
-        if (TextUtils.isEmpty(IconUrl.trim())) {
-            IconUrl = ""
+        if (TextUtils.isEmpty(iconUrl.trim())) {
+            iconUrl = ""
         }
     }
 
     fun toJson(): JSONObject? {
         val obj = JSONObject()
         return try {
-            if (TextUtils.isEmpty(StationUuid)) {
-                obj.put("id", StationId)
+            if (TextUtils.isEmpty(stationUuid)) {
+                obj.put("id", stationId)
             } else {
-                obj.put("stationuuid", StationUuid)
+                obj.put("stationuuid", stationUuid)
             }
-            obj.put("changeuuid", ChangeUuid)
-            obj.put("name", Name)
-            obj.put("homepage", HomePageUrl)
-            obj.put("url", StreamUrl)
-            obj.put("favicon", IconUrl)
-            obj.put("country", Country)
-            obj.put("countrycode", CountryCode)
-            obj.put("state", State)
-            obj.put("tags", TagsAll)
-            obj.put("language", Language)
-            obj.put("clickcount", ClickCount)
-            obj.put("clicktrend", ClickTrend)
-            if (RefreshRetryCount > 0) {
-                obj.put("refreshretrycount", RefreshRetryCount)
+            obj.put("changeuuid", changeUuid)
+            obj.put("name", name)
+            obj.put("homepage", homePageUrl)
+            obj.put("url", streamUrl)
+            obj.put("favicon", iconUrl)
+            obj.put("country", country)
+            obj.put("countrycode", countryCode)
+            obj.put("state", state)
+            obj.put("tags", tagsAll)
+            obj.put("language", language)
+            obj.put("clickcount", clickCount)
+            obj.put("clicktrend", clickTrend)
+            if (refreshRetryCount > 0) {
+                obj.put("refreshretrycount", refreshRetryCount)
             }
-            obj.put("votes", Votes)
-            obj.put("bitrate", "" + Bitrate)
-            obj.put("codec", Codec)
-            obj.put("lastcheckok", if (Working) "1" else "0")
-            obj.put("DeletedOnServer", if (DeletedOnServer) "1" else "0")
+            obj.put("votes", votes)
+            obj.put("bitrate", "" + bitrate)
+            obj.put("codec", codec)
+            obj.put("lastcheckok", if (working) "1" else "0")
+            obj.put("DeletedOnServer", if (deletedOnServer) "1" else "0")
             obj
         } catch (e: JSONException) {
             Log.e(TAG, "toJson() $e")
@@ -169,75 +169,75 @@ class DataRadioStation : Parcelable {
 
     fun refresh(httpClient: OkHttpClient, context: Context): Boolean {
         var success = false
-        val refreshedStation = if (!TextUtils.isEmpty(StationUuid)) {
-            Utils.getStationByUuid(httpClient, context, StationUuid)
+        val refreshedStation = if (!TextUtils.isEmpty(stationUuid)) {
+            Utils.getStationByUuid(httpClient, context, stationUuid)
         } else {
-            Utils.getStationById(httpClient, context, StationId)
+            Utils.getStationById(httpClient, context, stationId)
         }
 
         if (refreshedStation != null && refreshedStation.hasValidUuid()) {
             copyPropertiesFrom(refreshedStation)
-            RefreshRetryCount = 0
+            refreshRetryCount = 0
             success = true
         } else if (Utils.hasAnyConnection(context)) {
-            RefreshRetryCount++
+            refreshRetryCount++
         }
         return success
     }
 
     fun hasValidUuid(): Boolean {
-        return !TextUtils.isEmpty(StationUuid)
+        return !TextUtils.isEmpty(stationUuid)
     }
 
     fun isCustomStation(): Boolean {
-        return StationUuid.startsWith(CUSTOM_UUID_PREFIX)
+        return stationUuid.startsWith(CUSTOM_UUID_PREFIX)
     }
 
     fun copyPropertiesFrom(station: DataRadioStation) {
-        StationUuid = station.StationUuid
-        StationId = station.StationId
-        ChangeUuid = station.ChangeUuid
-        Name = station.Name
-        HomePageUrl = station.HomePageUrl
-        StreamUrl = station.StreamUrl
-        IconUrl = station.IconUrl
-        Country = station.Country
-        CountryCode = station.CountryCode
-        State = station.State
-        TagsAll = station.TagsAll
-        Language = station.Language
-        ClickCount = station.ClickCount
-        ClickTrend = station.ClickTrend
-        Votes = station.Votes
-        RefreshRetryCount = station.RefreshRetryCount
-        Bitrate = station.Bitrate
-        Codec = station.Codec
-        Working = station.Working
+        stationUuid = station.stationUuid
+        stationId = station.stationId
+        changeUuid = station.changeUuid
+        name = station.name
+        homePageUrl = station.homePageUrl
+        streamUrl = station.streamUrl
+        iconUrl = station.iconUrl
+        country = station.country
+        countryCode = station.countryCode
+        state = station.state
+        tagsAll = station.tagsAll
+        language = station.language
+        clickCount = station.clickCount
+        clickTrend = station.clickTrend
+        votes = station.votes
+        refreshRetryCount = station.refreshRetryCount
+        bitrate = station.bitrate
+        codec = station.codec
+        working = station.working
     }
 
     override fun describeContents(): Int = 0
 
     override fun writeToParcel(dest: Parcel, flags: Int) {
-        dest.writeString(Name)
-        dest.writeString(StationUuid)
-        dest.writeString(ChangeUuid)
-        dest.writeString(StreamUrl)
-        dest.writeString(HomePageUrl)
-        dest.writeString(IconUrl)
-        dest.writeString(Country)
-        dest.writeString(CountryCode)
-        dest.writeString(State)
-        dest.writeString(TagsAll)
-        dest.writeString(Language)
-        dest.writeInt(ClickCount)
-        dest.writeInt(ClickTrend)
-        dest.writeInt(Votes)
-        dest.writeInt(Bitrate)
-        dest.writeString(Codec)
-        dest.writeByte(if (Working) 1 else 0)
-        dest.writeByte(if (Hls) 1 else 0)
+        dest.writeString(name)
+        dest.writeString(stationUuid)
+        dest.writeString(changeUuid)
+        dest.writeString(streamUrl)
+        dest.writeString(homePageUrl)
+        dest.writeString(iconUrl)
+        dest.writeString(country)
+        dest.writeString(countryCode)
+        dest.writeString(state)
+        dest.writeString(tagsAll)
+        dest.writeString(language)
+        dest.writeInt(clickCount)
+        dest.writeInt(clickTrend)
+        dest.writeInt(votes)
+        dest.writeInt(bitrate)
+        dest.writeString(codec)
+        dest.writeByte(if (working) 1 else 0)
+        dest.writeByte(if (hls) 1 else 0)
         dest.writeString(playableUrl)
-        dest.writeString(StationId)
+        dest.writeString(stationId)
     }
 
     fun interface ShortcutReadyListener {
@@ -245,7 +245,7 @@ class DataRadioStation : Parcelable {
     }
 
     fun prepareShortcut(ctx: Context, cb: ShortcutReadyListener) {
-        val iconUrl = if (hasIcon()) IconUrl else Utils.resourceToUri(ctx.resources, R.drawable.ic_launcher).toString()
+        val iconUrl = if (hasIcon()) iconUrl else Utils.resourceToUri(ctx.resources, R.drawable.ic_launcher).toString()
         ImageLoader.loadStationIconForBrowser(
             ctx,
             iconUrl,
@@ -269,9 +269,9 @@ class DataRadioStation : Parcelable {
                     ctx,
                     ActivityMain::class.java
                 )
-                    .putExtra(MediaSessionCallback.EXTRA_STATION_UUID, station.StationUuid)
-                val shortcut = ShortcutInfo.Builder(ctx.applicationContext, ctx.packageName + "/" + station.StationUuid)
-                    .setShortLabel(formatShortcutLabel(station.Name))
+                    .putExtra(MediaSessionCallback.EXTRA_STATION_UUID, station.stationUuid)
+                val shortcut = ShortcutInfo.Builder(ctx.applicationContext, ctx.packageName + "/" + station.stationUuid)
+                    .setShortLabel(formatShortcutLabel(station.name))
                     .setIcon(Icon.createWithBitmap(bitmap))
                     .setIntent(playByUUIDintent)
                     .build()
@@ -339,33 +339,33 @@ class DataRadioStation : Parcelable {
 
         private fun fromJsonObject(anObject: JSONObject, parseHls: Boolean): DataRadioStation {
             val aStation = DataRadioStation()
-            aStation.Name = anObject.getString("name")
-            aStation.StreamUrl = if (anObject.has("url")) anObject.getString("url") else ""
+            aStation.name = anObject.getString("name")
+            aStation.streamUrl = if (anObject.has("url")) anObject.getString("url") else ""
             if (anObject.has("stationuuid")) {
-                aStation.StationUuid = anObject.getString("stationuuid")
+                aStation.stationUuid = anObject.getString("stationuuid")
             }
             if (!aStation.hasValidUuid()) {
-                aStation.StationId = anObject.getString("id")
+                aStation.stationId = anObject.getString("id")
             }
             if (anObject.has("changeuuid")) {
-                aStation.ChangeUuid = anObject.getString("changeuuid")
+                aStation.changeUuid = anObject.getString("changeuuid")
             }
-            aStation.Votes = anObject.getInt("votes")
-            aStation.RefreshRetryCount = if (anObject.has("refreshretrycount")) {
+            aStation.votes = anObject.getInt("votes")
+            aStation.refreshRetryCount = if (anObject.has("refreshretrycount")) {
                 anObject.getInt("refreshretrycount")
             } else {
                 0
             }
-            aStation.HomePageUrl = anObject.getString("homepage")
-            aStation.TagsAll = anObject.getString("tags")
-            aStation.Country = anObject.getString("country")
+            aStation.homePageUrl = anObject.getString("homepage")
+            aStation.tagsAll = anObject.getString("tags")
+            aStation.country = anObject.getString("country")
             if (anObject.has("countrycode")) {
-                aStation.CountryCode = anObject.getString("countrycode")
+                aStation.countryCode = anObject.getString("countrycode")
             }
-            aStation.State = anObject.getString("state")
-            aStation.IconUrl = anObject.getString("favicon")
-            aStation.Language = anObject.getString("language")
-            aStation.ClickCount = anObject.getInt("clickcount")
+            aStation.state = anObject.getString("state")
+            aStation.iconUrl = anObject.getString("favicon")
+            aStation.language = anObject.getString("language")
+            aStation.clickCount = anObject.getInt("clickcount")
             populateOptionalPlaybackFields(aStation, anObject, parseHls)
             aStation.fixStationFields()
             return aStation
@@ -377,31 +377,31 @@ class DataRadioStation : Parcelable {
             parseHls: Boolean
         ) {
             if (anObject.has("clicktrend")) {
-                aStation.ClickTrend = anObject.getInt("clicktrend")
+                aStation.clickTrend = anObject.getInt("clicktrend")
             }
             if (anObject.has("bitrate")) {
-                aStation.Bitrate = anObject.getInt("bitrate")
+                aStation.bitrate = anObject.getInt("bitrate")
             }
             if (anObject.has("codec")) {
-                aStation.Codec = anObject.getString("codec")
+                aStation.codec = anObject.getString("codec")
             }
             if (anObject.has("lastcheckok")) {
-                aStation.Working = anObject.getInt("lastcheckok") != 0
+                aStation.working = anObject.getInt("lastcheckok") != 0
             }
             if (anObject.has("ssl_error")) {
-                aStation.SslError = anObject.optInt("ssl_error", 0) != 0
+                aStation.sslError = anObject.optInt("ssl_error", 0) != 0
             }
             if (anObject.has("url_resolved")) {
-                aStation.StreamUrlResolved = anObject.optString("url_resolved", "")
-                if (aStation.StreamUrl.isBlank() && aStation.StreamUrlResolved.isNotBlank()) {
-                    aStation.StreamUrl = aStation.StreamUrlResolved
+                aStation.streamUrlResolved = anObject.optString("url_resolved", "")
+                if (aStation.streamUrl.isBlank() && aStation.streamUrlResolved.isNotBlank()) {
+                    aStation.streamUrl = aStation.streamUrlResolved
                 }
             }
             if (parseHls && anObject.has("hls")) {
-                aStation.Hls = anObject.getInt("hls") != 0
+                aStation.hls = anObject.getInt("hls") != 0
             }
             if (anObject.has("DeletedOnServer")) {
-                aStation.DeletedOnServer = anObject.getInt("DeletedOnServer") != 0
+                aStation.deletedOnServer = anObject.getInt("DeletedOnServer") != 0
             }
         }
 
@@ -425,13 +425,13 @@ class DataRadioStation : Parcelable {
             val cleanName = name.trim().ifEmpty { cleanUrl }
             val deterministicId = UUID.nameUUIDFromBytes(cleanUrl.toByteArray(Charsets.UTF_8)).toString()
             return DataRadioStation().apply {
-                StationUuid = "$CUSTOM_UUID_PREFIX$deterministicId"
-                Name = cleanName
-                StreamUrl = cleanUrl
-                playableUrl = cleanUrl
-                TagsAll = tags.trim()
-                IconUrl = iconUrl.trim()
-                Working = true
+                this.stationUuid = "$CUSTOM_UUID_PREFIX$deterministicId"
+                this.name = cleanName
+                this.streamUrl = cleanUrl
+                this.playableUrl = cleanUrl
+                this.tagsAll = tags.trim()
+                this.iconUrl = iconUrl.trim()
+                this.working = true
             }
         }
     }

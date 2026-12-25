@@ -25,19 +25,19 @@ object StationAggregator {
 
         val grouped = LinkedHashMap<String, MutableList<DataRadioStation>>()
         for (station in stations) {
-            val key = "${normalizeName(station.Name)}|${station.CountryCode.trim().lowercase()}"
+            val key = "${normalizeName(station.name)}|${station.countryCode.trim().lowercase()}"
             grouped.getOrPut(key) { mutableListOf() }.add(station)
         }
 
         return grouped.values.map { rawVariants ->
             val sorted = rawVariants.sortedWith(
-                compareByDescending<DataRadioStation> { it.Working }
-                    .thenByDescending { it.Bitrate }
-                    .thenByDescending { it.ClickCount }
+                compareByDescending<DataRadioStation> { it.working }
+                    .thenByDescending { it.bitrate }
+                    .thenByDescending { it.clickCount }
             )
             val seenUrls = HashSet<String>()
             val uniqueVariants = sorted.filter { station ->
-                val url = station.StreamUrl.trim()
+                val url = station.streamUrl.trim()
                 url.isEmpty() || seenUrls.add(url)
             }
             StationGroup(primary = uniqueVariants.first(), variants = uniqueVariants)
@@ -52,11 +52,11 @@ object StationAggregator {
         maxBitrateKbps: Int
     ): DataRadioStation? {
         return variants
-            .filter { it.Working && it.Bitrate in 1..maxBitrateKbps }
+            .filter { it.working && it.bitrate in 1..maxBitrateKbps }
             .maxWithOrNull(
-                compareBy<DataRadioStation> { it.Bitrate }
-                    .thenBy { it.Codec.contains("aac", ignoreCase = true) }
-                    .thenBy { it.ClickCount }
+                compareBy<DataRadioStation> { it.bitrate }
+                    .thenBy { it.codec.contains("aac", ignoreCase = true) }
+                    .thenBy { it.clickCount }
             )
     }
 }

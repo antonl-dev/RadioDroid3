@@ -12,11 +12,11 @@ import org.junit.jupiter.api.Test
 class AutoSearchTest {
 
     private fun station(uuid: String, name: String) = DataRadioStation().apply {
-        StationUuid = uuid
-        Name = name
+        this.stationUuid = uuid
+        this.name = name
     }
 
-    private fun names(stations: List<DataRadioStation>) = stations.map { it.Name }
+    private fun names(stations: List<DataRadioStation>) = stations.map { it.name }
 
     @Test
     fun combine_putsMatchingFavouritesAndHistoryBeforeRemoteResults() {

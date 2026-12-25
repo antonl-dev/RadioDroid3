@@ -101,8 +101,8 @@ internal object PlayerMediaSessionHelper {
     ): MediaMetadataCompat {
         val builder = MediaMetadataCompat.Builder()
             .putLong(MediaMetadataCompat.METADATA_KEY_DURATION, -1)
-            .putString(MediaMetadataCompat.METADATA_KEY_ALBUM, station.Name)
-            .putString(MediaMetadataCompat.METADATA_KEY_DISPLAY_DESCRIPTION, station.Name)
+            .putString(MediaMetadataCompat.METADATA_KEY_ALBUM, station.name)
+            .putString(MediaMetadataCompat.METADATA_KEY_DISPLAY_DESCRIPTION, station.name)
             .putBitmap(MediaMetadataCompat.METADATA_KEY_DISPLAY_ICON, iconBitmap)
             .putBitmap(MediaMetadataCompat.METADATA_KEY_ALBUM_ART, iconBitmap)
 

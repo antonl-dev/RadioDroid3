@@ -44,7 +44,7 @@ internal object AutoSearch {
             remote,
             RESULT_LIMIT
         )
-        latestResults = results.associateBy { it.StationUuid }
+        latestResults = results.associateBy { it.stationUuid }
         return results
     }
 
@@ -63,9 +63,9 @@ internal object AutoSearch {
         val local = if (needle.isEmpty()) {
             emptyList()
         } else {
-            (favourites + history).filter { it.Name.contains(needle, ignoreCase = true) }
+            (favourites + history).filter { it.name.contains(needle, ignoreCase = true) }
         }
-        return (local + remote).distinctBy { it.StationUuid }.take(limit)
+        return (local + remote).distinctBy { it.stationUuid }.take(limit)
     }
 
     /** radio-browser.info path of a name search, with [query] encoded as one path segment. */

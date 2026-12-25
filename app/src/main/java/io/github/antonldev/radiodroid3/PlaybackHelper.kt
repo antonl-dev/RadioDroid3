@@ -58,7 +58,7 @@ object PlaybackHelper {
             PlayStationTask(
                 station,
                 radioDroidApp.applicationContext,
-                { url -> castHandler.playRemote(station.Name, url, station.IconUrl) },
+                { url -> castHandler.playRemote(station.name, url, station.iconUrl) },
                 null
             ).execute()
         } else if (externalAvailable || mpdAvailable) {

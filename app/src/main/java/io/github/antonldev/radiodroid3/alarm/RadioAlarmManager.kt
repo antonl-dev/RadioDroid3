@@ -32,7 +32,7 @@ class RadioAlarmManager(private val context: Context) {
 
     fun add(station: DataRadioStation, hour: Int, minute: Int) {
         if (BuildConfig.DEBUG) {
-            Log.d("ALARM", "added station:${station.Name}")
+            Log.d("ALARM", "added station:${station.name}")
         }
         val alarm = DataRadioStationAlarm().apply {
             this.station = station
@@ -80,7 +80,7 @@ class RadioAlarmManager(private val context: Context) {
         for (alarm in list) {
             val station = alarm.station ?: continue
             if (BuildConfig.DEBUG) {
-                Log.d("ALARM", "save item:${alarm.id}/${station.Name}")
+                Log.d("ALARM", "save item:${alarm.id}/${station.name}")
             }
             editor.putString("alarm.${alarm.id}.station", station.toJson().toString())
             editor.putInt("alarm.${alarm.id}.timeHour", alarm.hour)

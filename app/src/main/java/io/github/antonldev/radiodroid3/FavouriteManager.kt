@@ -15,7 +15,7 @@ class FavouriteManager(
 ) : StationSaveManager(ctx, store) {
 
     override fun add(station: DataRadioStation) {
-        if (!has(station.StationUuid)) {
+        if (!has(station.stationUuid)) {
             super.add(station)
         }
     }
@@ -23,7 +23,7 @@ class FavouriteManager(
     override fun addMultiple(stations: List<DataRadioStation>) {
         val seen = HashSet<String>()
         val unique = stations.filter { station ->
-            val uuid = station.StationUuid
+            val uuid = station.stationUuid
             uuid.isBlank() || (!has(uuid) && seen.add(uuid))
         }
         if (unique.isNotEmpty()) {
@@ -32,7 +32,7 @@ class FavouriteManager(
     }
 
     override fun restore(station: DataRadioStation, pos: Int) {
-        if (!has(station.StationUuid)) {
+        if (!has(station.stationUuid)) {
             super.restore(station, pos)
         }
     }
@@ -42,7 +42,7 @@ class FavouriteManager(
         val seen = HashSet<String>()
         val before = listStations.size
         listStations.removeAll { station ->
-            val uuid = station.StationUuid
+            val uuid = station.stationUuid
             uuid.isNotBlank() && !seen.add(uuid)
         }
         if (listStations.size != before) {

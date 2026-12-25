@@ -268,7 +268,7 @@ class FragmentPlayerSmall : Fragment() {
         uiState.update {
             it.copy(
                 station = station,
-                stationName = station?.Name ?: "",
+                stationName = station?.name ?: "",
                 streamTitle = liveInfo.title,
                 isPlaying = isPlaying,
                 isBuffering = isBuffering,
@@ -416,7 +416,7 @@ private fun MiniPlayerBar(
 private fun MiniPlayerArtwork(station: DataRadioStation?, useCircularIcons: Boolean) {
     val shape = if (useCircularIcons) CircleShape else RoundedCornerShape(10.dp)
     StationArtworkBox(
-        url = if (station != null && station.hasIcon()) station.IconUrl else null,
+        url = if (station != null && station.hasIcon()) station.iconUrl else null,
         modifier = Modifier
             .size(40.dp)
             .clip(shape),

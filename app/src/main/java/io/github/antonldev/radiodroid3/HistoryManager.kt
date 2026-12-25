@@ -6,7 +6,7 @@ import io.github.antonldev.radiodroid3.station.DataRadioStation
 class HistoryManager(ctx: Context) : StationSaveManager(ctx, PreferencesStationStore(ctx, "history")) {
 
     override fun add(station: DataRadioStation) {
-        val stationFromHistory = getById(station.StationUuid)
+        val stationFromHistory = getById(station.stationUuid)
         if (stationFromHistory != null) {
             listStations.remove(stationFromHistory)
             listStations.add(0, stationFromHistory)

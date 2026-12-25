@@ -25,28 +25,5 @@
     <ID>TooManyFunctions:StationSaveManager.kt$StationSaveManager</ID>
     <ID>TooManyFunctions:StreamProxy.kt$StreamProxy : Recordable</ID>
     <ID>TooManyFunctions:Utils.kt$Utils</ID>
-    <ID>VariableNaming:DataRadioStation.kt$DataRadioStation$@Deprecated("Use StationUuid instead") @JvmField var StationId: String = ""</ID>
-    <ID>VariableNaming:DataRadioStation.kt$DataRadioStation$@JvmField var Bitrate: Int = 0</ID>
-    <ID>VariableNaming:DataRadioStation.kt$DataRadioStation$@JvmField var ChangeUuid: String = ""</ID>
-    <ID>VariableNaming:DataRadioStation.kt$DataRadioStation$@JvmField var ClickCount: Int = 0</ID>
-    <ID>VariableNaming:DataRadioStation.kt$DataRadioStation$@JvmField var ClickTrend: Int = 0</ID>
-    <ID>VariableNaming:DataRadioStation.kt$DataRadioStation$@JvmField var Codec: String = ""</ID>
-    <ID>VariableNaming:DataRadioStation.kt$DataRadioStation$@JvmField var Country: String = ""</ID>
-    <ID>VariableNaming:DataRadioStation.kt$DataRadioStation$@JvmField var CountryCode: String = ""</ID>
-    <ID>VariableNaming:DataRadioStation.kt$DataRadioStation$@JvmField var DeletedOnServer: Boolean = false</ID>
-    <ID>VariableNaming:DataRadioStation.kt$DataRadioStation$@JvmField var Hls: Boolean = false</ID>
-    <ID>VariableNaming:DataRadioStation.kt$DataRadioStation$@JvmField var HomePageUrl: String = ""</ID>
-    <ID>VariableNaming:DataRadioStation.kt$DataRadioStation$@JvmField var IconUrl: String = ""</ID>
-    <ID>VariableNaming:DataRadioStation.kt$DataRadioStation$@JvmField var Language: String = ""</ID>
-    <ID>VariableNaming:DataRadioStation.kt$DataRadioStation$@JvmField var Name: String = ""</ID>
-    <ID>VariableNaming:DataRadioStation.kt$DataRadioStation$@JvmField var RefreshRetryCount: Int = 0</ID>
-    <ID>VariableNaming:DataRadioStation.kt$DataRadioStation$@JvmField var SslError: Boolean = false</ID>
-    <ID>VariableNaming:DataRadioStation.kt$DataRadioStation$@JvmField var State: String = ""</ID>
-    <ID>VariableNaming:DataRadioStation.kt$DataRadioStation$@JvmField var StationUuid: String = ""</ID>
-    <ID>VariableNaming:DataRadioStation.kt$DataRadioStation$@JvmField var StreamUrl: String = ""</ID>
-    <ID>VariableNaming:DataRadioStation.kt$DataRadioStation$@JvmField var StreamUrlResolved: String = ""</ID>
-    <ID>VariableNaming:DataRadioStation.kt$DataRadioStation$@JvmField var TagsAll: String = ""</ID>
-    <ID>VariableNaming:DataRadioStation.kt$DataRadioStation$@JvmField var Votes: Int = 0</ID>
-    <ID>VariableNaming:DataRadioStation.kt$DataRadioStation$@JvmField var Working: Boolean = true</ID>
   </CurrentIssues>
 </SmellBaseline>

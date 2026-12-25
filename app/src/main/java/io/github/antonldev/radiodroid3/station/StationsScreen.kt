@@ -210,7 +210,7 @@ private fun StationsScreenBody(
             availableGenres = availableGenres,
             hasResults = displayGroups.isNotEmpty(),
             onSurpriseMe = {
-                val pool = displayGroups.filter { it.primary.Working && !it.primary.SslError }
+                val pool = displayGroups.filter { it.primary.working && !it.primary.sslError }
                 if (pool.isNotEmpty()) {
                     val idx = pool.indices.random()
                     onGroupClick(pool[idx], idx)
@@ -248,7 +248,7 @@ private fun HighBitrateConfirmDialog(
         text = {
             Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 Text(
-                    "Only ${highBitratePrompt.station.Bitrate} kbps stream is available " +
+                    "Only ${highBitratePrompt.station.bitrate} kbps stream is available " +
                         "(~${highBitratePrompt.mbPerHour} MB/hr). Play anyway?"
                 )
                 Row(
@@ -452,7 +452,7 @@ private fun StationsLazyList(
     ) {
         itemsIndexed(
             items = displayGroups,
-            key = { index, group -> "${group.primary.StationUuid}_$index" }
+            key = { index, group -> "${group.primary.stationUuid}_$index" }
         ) { index, group ->
             StationRowCard(
                 station = group.primary,
@@ -475,21 +475,21 @@ private fun filterAndSortStations(
     val selectedCodec = filters.selectedCodec
     val selectedGenre = filters.selectedGenre
     val filtered = stations.filter { station ->
-        val matchesBitrate = !filters.minBitrate128 || station.Bitrate >= MIN_HIGH_BITRATE_KBPS
+        val matchesBitrate = !filters.minBitrate128 || station.bitrate >= MIN_HIGH_BITRATE_KBPS
         val matchesCodec = selectedCodec == null ||
-            station.Codec.contains(selectedCodec, ignoreCase = true)
-        val matchesMusic = !filters.musicOnly || !StationFilterHelpers.isTalkStation(station.TagsAll)
+            station.codec.contains(selectedCodec, ignoreCase = true)
+        val matchesMusic = !filters.musicOnly || !StationFilterHelpers.isTalkStation(station.tagsAll)
         val matchesExclusively = !filters.hideExclusively ||
-            !StationFilterHelpers.isArtistOnlyStation(station.Name)
+            !StationFilterHelpers.isArtistOnlyStation(station.name)
         val matchesGenre = selectedGenre == null ||
-            station.TagsAll.split(',').any { it.trim().contains(selectedGenre, ignoreCase = true) }
+            station.tagsAll.split(',').any { it.trim().contains(selectedGenre, ignoreCase = true) }
         matchesBitrate && matchesCodec && matchesMusic && matchesExclusively && matchesGenre
     }
     return when (filters.sortOrder) {
         StationSortOrder.DEFAULT -> filtered
-        StationSortOrder.VOTES -> filtered.sortedByDescending { it.Votes }
-        StationSortOrder.CLICKS -> filtered.sortedByDescending { it.ClickCount }
-        StationSortOrder.BITRATE -> filtered.sortedByDescending { it.Bitrate }
+        StationSortOrder.VOTES -> filtered.sortedByDescending { it.votes }
+        StationSortOrder.CLICKS -> filtered.sortedByDescending { it.clickCount }
+        StationSortOrder.BITRATE -> filtered.sortedByDescending { it.bitrate }
     }
 }
 
