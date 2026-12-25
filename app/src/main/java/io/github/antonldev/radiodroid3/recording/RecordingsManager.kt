@@ -235,7 +235,7 @@ class RecordingsManager(private val context: Context) {
         }
 
         savedRecordingsList.sortWith { o1, o2 ->
-            (o2.Time?.time ?: 0L).compareTo(o1.Time?.time ?: 0L)
+            (o2.time?.time ?: 0L).compareTo(o1.time?.time ?: 0L)
         }
         _savedRecordingsFlow.value = savedRecordingsList.toList()
     }
@@ -284,8 +284,8 @@ class RecordingsManager(private val context: Context) {
             val dateModified = cursor.getLong(dateColumn) * MS_PER_SECOND // Convert to milliseconds
 
             val dr = DataRecording().apply {
-                Name = fileName
-                Time = Date(dateModified)
+                name = fileName
+                time = Date(dateModified)
             }
             savedRecordingsList.add(dr)
 
@@ -306,8 +306,8 @@ class RecordingsManager(private val context: Context) {
         if (files != null) {
             for (f in files) {
                 val dr = DataRecording().apply {
-                    Name = f.name
-                    Time = Date(f.lastModified())
+                    name = f.name
+                    time = Date(f.lastModified())
                 }
                 savedRecordingsList.add(dr)
             }

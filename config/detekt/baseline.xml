@@ -49,7 +49,5 @@
     <ID>VariableNaming:DataRadioStation.kt$DataRadioStation$@JvmField var TagsAll: String = ""</ID>
     <ID>VariableNaming:DataRadioStation.kt$DataRadioStation$@JvmField var Votes: Int = 0</ID>
     <ID>VariableNaming:DataRadioStation.kt$DataRadioStation$@JvmField var Working: Boolean = true</ID>
-    <ID>VariableNaming:DataRecording.kt$DataRecording$@JvmField var Name: String = ""</ID>
-    <ID>VariableNaming:DataRecording.kt$DataRecording$@JvmField var Time: Date? = null</ID>
   </CurrentIssues>
 </SmellBaseline>

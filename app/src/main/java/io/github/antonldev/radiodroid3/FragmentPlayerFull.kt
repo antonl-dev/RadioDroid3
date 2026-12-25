@@ -269,7 +269,7 @@ class FragmentPlayerFull : Fragment() {
 
     private fun openRecording(recording: DataRecording) {
         val ctx = context ?: return
-        val path = "${RecordingsManager.getRecordDir()}/${recording.Name}"
+        val path = "${RecordingsManager.getRecordDir()}/${recording.name}"
         val file = File(path)
         val fileUri = FileProvider.getUriForFile(ctx, "${ctx.packageName}.fileprovider", file)
         val intent = Intent(Intent.ACTION_VIEW).apply {

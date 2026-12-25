@@ -247,7 +247,7 @@ internal fun PlayerRecordingsTab(
         ) {
             itemsIndexed(
                 items = recordings,
-                key = { index, item -> "${item.Name}_$index" }
+                key = { index, item -> "${item.name}_$index" }
             ) { _, rec ->
                 ElevatedCard(
                     modifier = Modifier
@@ -255,7 +255,7 @@ internal fun PlayerRecordingsTab(
                         .clickable { onOpenRecording(rec) }
                 ) {
                     Text(
-                        text = rec.Name,
+                        text = rec.name,
                         style = MaterialTheme.typography.bodyMedium,
                         color = MaterialTheme.colorScheme.onSurface,
                         modifier = Modifier.padding(14.dp)
