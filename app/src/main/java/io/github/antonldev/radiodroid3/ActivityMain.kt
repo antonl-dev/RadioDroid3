@@ -100,17 +100,6 @@ class ActivityMain : AppCompatActivity(),
     private lateinit var mBottomNavigationView: NavigationBarView
     private lateinit var mFragmentManager: FragmentManager
 
-    private var menuItemSearch: MenuItem? = null
-    private var menuItemDelete: MenuItem? = null
-    private var menuItemSleepTimer: MenuItem? = null
-    private var menuItemSave: MenuItem? = null
-    private var menuItemLoad: MenuItem? = null
-    private var menuItemIconsView: MenuItem? = null
-    private var menuItemListView: MenuItem? = null
-    private var menuItemAddAlarm: MenuItem? = null
-    private var menuItemAddCustomStation: MenuItem? = null
-    private var menuItemMpd: MenuItem? = null
-
     private var backPressedCallback: OnBackPressedCallback? = null
     private lateinit var appBarLayout: AppBarLayout
     private lateinit var tabsView: TabLayout
@@ -698,12 +687,7 @@ class ActivityMain : AppCompatActivity(),
         // Inflate the menu; this adds items to the action bar if it is present.
         menuInflater.inflate(R.menu.menu_main, menu)
 
-        bindOptionsMenuItems(menu)
-        val radioDroidApp = application as? RadioDroidApp
-        val mpdIsVisible = radioDroidApp?.mpdClient?.mpdServersRepository?.isEmpty == false
-        menuItemMpd?.isVisible = mpdIsVisible
-
-        configureOptionsMenuForTab(findViewById(R.id.my_awesome_toolbar), radioDroidApp)
+        showMenuItems(menu, MainMenu.itemsFor(MainSection.of(selectedMenuItem), menuInputs()))
 
         val castHandler = (application as RadioDroidApp).castHandler
         if (!castHandler.isReal) {
@@ -715,77 +699,42 @@ class ActivityMain : AppCompatActivity(),
         return true
     }
 
-    private fun bindOptionsMenuItems(menu: Menu) {
-        menuItemSleepTimer = menu.findItem(R.id.action_set_sleep_timer)
-        menuItemSearch = menu.findItem(R.id.action_search)
-        menuItemDelete = menu.findItem(R.id.action_delete)
-        menuItemSave = menu.findItem(R.id.action_save)
-        menuItemLoad = menu.findItem(R.id.action_load)
-        menuItemListView = menu.findItem(R.id.action_list_view)
-        menuItemIconsView = menu.findItem(R.id.action_icons_view)
-        menuItemAddAlarm = menu.findItem(R.id.action_add_alarm)
-        menuItemAddCustomStation = menu.findItem(R.id.action_add_custom_station)
-        menuItemMpd = menu.findItem(R.id.action_mpd)
-
-        listOf(
-            menuItemSleepTimer,
-            menuItemSearch,
-            menuItemDelete,
-            menuItemSave,
-            menuItemLoad,
-            menuItemListView,
-            menuItemIconsView,
-            menuItemAddAlarm,
-            menuItemAddCustomStation
-        ).forEach { it?.isVisible = false }
+    private fun menuInputs(): MainMenu.Inputs {
+        val radioDroidApp = application as? RadioDroidApp
+        return MainMenu.Inputs(
+            iconsOnlyFavouritesStyle = sharedPref.getBoolean("icons_only_favorites_style", false),
+            loadIcons = sharedPref.getBoolean("load_icons", false),
+            favouritesEmpty = radioDroidApp?.favouriteManager?.isEmpty() != false,
+            historyEmpty = radioDroidApp?.historyManager?.isEmpty() != false,
+            hasMpdServers = radioDroidApp?.mpdClient?.mpdServersRepository?.isEmpty == false
+        )
     }
 
-    private fun configureOptionsMenuForTab(myToolbar: Toolbar, radioDroidApp: RadioDroidApp?) {
-        when (selectedMenuItem) {
-            R.id.nav_item_stations -> {
-                menuItemSleepTimer?.isVisible = true
-                menuItemSearch?.isVisible = true
-                menuItemAddCustomStation?.isVisible = true
-                menuItemSearch?.actionView?.isActivated = true
-                menuItemSearch?.actionView?.isFocusable = true
-                (menuItemSearch?.actionView as? SearchView)?.setIconifiedByDefault(false)
-                myToolbar.setTitle(R.string.nav_item_stations)
-            }
-            R.id.nav_item_starred -> {
-                menuItemSleepTimer?.isVisible = true
-                menuItemSave?.isVisible = true
-                menuItemLoad?.isVisible = true
-                menuItemSave?.setTitle(R.string.nav_item_save_playlist)
-
-                if (sharedPref.getBoolean("icons_only_favorites_style", false)) {
-                    menuItemListView?.isVisible = true
-                } else if (sharedPref.getBoolean("load_icons", false)) {
-                    menuItemIconsView?.isVisible = true
-                }
-                if (radioDroidApp?.favouriteManager?.isEmpty() != false) {
-                    menuItemDelete?.isVisible = false
-                } else {
-                    menuItemDelete?.isVisible = true
-                    menuItemDelete?.setTitle(R.string.action_delete_favorites)
-                }
-                myToolbar.setTitle(R.string.nav_item_starred)
-            }
-            R.id.nav_item_history -> {
-                menuItemSleepTimer?.isVisible = true
-                menuItemSave?.isVisible = true
-                menuItemSave?.setTitle(R.string.nav_item_save_history_playlist)
-
-                if (radioDroidApp?.historyManager?.isEmpty() == false) {
-                    menuItemDelete?.isVisible = true
-                    menuItemDelete?.setTitle(R.string.action_delete_history)
-                }
-                myToolbar.setTitle(R.string.nav_item_history)
-            }
-            R.id.nav_item_alarm -> {
-                menuItemAddAlarm?.isVisible = true
-                myToolbar.setTitle(R.string.nav_item_alarm)
+    private fun showMenuItems(menu: Menu, items: MainMenuItems) {
+        menu.findItem(R.id.action_set_sleep_timer)?.isVisible = items.sleepTimer
+        menu.findItem(R.id.action_add_custom_station)?.isVisible = items.addCustomStation
+        menu.findItem(R.id.action_load)?.isVisible = items.load
+        menu.findItem(R.id.action_list_view)?.isVisible = items.listView
+        menu.findItem(R.id.action_icons_view)?.isVisible = items.iconsView
+        menu.findItem(R.id.action_add_alarm)?.isVisible = items.addAlarm
+        menu.findItem(R.id.action_mpd)?.isVisible = items.mpd
+        menu.findItem(R.id.action_save)?.let { save ->
+            save.isVisible = items.saveTitle != null
+            items.saveTitle?.let(save::setTitle)
+        }
+        menu.findItem(R.id.action_delete)?.let { delete ->
+            delete.isVisible = items.deleteTitle != null
+            items.deleteTitle?.let(delete::setTitle)
+        }
+        menu.findItem(R.id.action_search)?.let { search ->
+            search.isVisible = items.search
+            if (items.search) {
+                search.actionView?.isActivated = true
+                search.actionView?.isFocusable = true
+                (search.actionView as? SearchView)?.setIconifiedByDefault(false)
             }
         }
+        items.title?.let { findViewById<Toolbar>(R.id.my_awesome_toolbar).setTitle(it) }
     }
 
     fun showSoftKeyboard(view: View) {
