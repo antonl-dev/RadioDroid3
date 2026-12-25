@@ -102,7 +102,10 @@ class MediaPlayerWrapper(private val playerThreadHandler: Handler) :
         } catch (e: IOException) {
             Log.e(TAG, "$e")
             stateListener?.onPlayerError(R.string.error_caching_stream)
-        } catch (e: Exception) {
+        } catch (e: IllegalStateException) {
+            Log.e(TAG, "$e")
+            stateListener?.onPlayerError(R.string.error_play_stream)
+        } catch (e: SecurityException) {
             Log.e(TAG, "$e")
             stateListener?.onPlayerError(R.string.error_play_stream)
         }
@@ -210,7 +213,9 @@ class MediaPlayerWrapper(private val playerThreadHandler: Handler) :
         proxy?.let {
             try {
                 it.stop()
-            } catch (e: Exception) {
+            } catch (e: IOException) {
+                Log.e(TAG, "proxy stop exception: ", e)
+            } catch (e: IllegalStateException) {
                 Log.e(TAG, "proxy stop exception: ", e)
             }
             proxy = null

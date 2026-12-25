@@ -83,6 +83,7 @@ import io.github.antonldev.radiodroid3.ui.components.showAddCustomStationDialog
 import io.github.antonldev.radiodroid3.ui.components.showMaterialSleepTimerDialog
 import io.github.antonldev.radiodroid3.utils.TvNavigationHelper
 import java.io.File
+import java.io.IOException
 import java.io.InputStreamReader
 import java.io.OutputStreamWriter
 
@@ -168,11 +169,11 @@ class ActivityMain : AppCompatActivity(),
                     }
                     try {
                         File(dir, child).delete()
-                    } catch (_: Exception) {
+                    } catch (_: SecurityException) {
                     }
                 }
             }
-        } catch (_: Exception) {
+        } catch (_: SecurityException) {
         }
 
         val myToolbar = findViewById<Toolbar>(R.id.my_awesome_toolbar)
@@ -225,7 +226,7 @@ class ActivityMain : AppCompatActivity(),
                                 null
                             )
                         }
-                    } catch (e: Exception) {
+                    } catch (e: IllegalStateException) {
                         Log.e(TAG, "Error in drawer auto-selection", e)
                     }
                 }
@@ -812,7 +813,9 @@ class ActivityMain : AppCompatActivity(),
                     if (Utils.verifyStoragePermissions(this, PERM_REQ_STORAGE_FAV_SAVE)) {
                         SaveFavourites()
                     }
-                } catch (e: Exception) {
+                } catch (e: SecurityException) {
+                    Log.e("MAIN", e.toString())
+                } catch (e: IOException) {
                     Log.e("MAIN", e.toString())
                 }
                 return true
@@ -822,7 +825,9 @@ class ActivityMain : AppCompatActivity(),
                     if (Utils.verifyStoragePermissions(this, PERM_REQ_STORAGE_FAV_LOAD)) {
                         LoadFavourites()
                     }
-                } catch (e: Exception) {
+                } catch (e: SecurityException) {
+                    Log.e("MAIN", e.toString())
+                } catch (e: IOException) {
                     Log.e("MAIN", e.toString())
                 }
                 return true

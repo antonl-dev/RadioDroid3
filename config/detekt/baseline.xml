@@ -261,11 +261,7 @@
     <ID>ReturnCount:Utils.kt$Utils$@JvmStatic fun setOkHttpProxy(builder: OkHttpClient.Builder, proxySettings: ProxySettings): Boolean</ID>
     <ID>ReturnCount:Utils.kt$Utils$@JvmStatic fun shouldLoadIcons(context: Context): Boolean</ID>
     <ID>ReturnCount:Utils.kt$Utils$private fun downloadFeed( httpClient: OkHttpClient, ctx: Context, theURI: String, forceUpdate: Boolean, dictParams: Map&lt;String, String&gt;? ): String?</ID>
-    <ID>TooGenericExceptionCaught:ActivityMain.kt$ActivityMain$e: Exception</ID>
-    <ID>TooGenericExceptionCaught:ActivityMain.kt$ActivityMain.&lt;no name provided&gt;$e: Exception</ID>
     <ID>TooGenericExceptionCaught:CustomFilter.kt$CustomFilter.RequestHandler$e: Exception</ID>
-    <ID>TooGenericExceptionCaught:MediaPlayerWrapper.kt$MediaPlayerWrapper$e: Exception</ID>
-    <ID>TooGenericExceptionCaught:StationDirectorySyncManager.kt$StationDirectorySyncManager$e: Exception</ID>
     <ID>TooGenericExceptionCaught:StationSaveManager.kt$StationSaveManager$e: Exception</ID>
     <ID>TooGenericExceptionCaught:StationsFilter.kt$StationsFilter$e: Exception</ID>
     <ID>TooGenericExceptionCaught:StreamProxy.kt$StreamProxy$e: Exception</ID>

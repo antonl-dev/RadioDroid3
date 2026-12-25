@@ -1,6 +1,7 @@
 package io.github.antonldev.radiodroid3.database
 
 import android.content.Context
+import android.database.sqlite.SQLiteException
 import android.util.Log
 import androidx.preference.PreferenceManager
 import com.google.gson.stream.JsonReader
@@ -10,6 +11,7 @@ import io.github.antonldev.radiodroid3.RadioDroidApp
 import io.github.antonldev.radiodroid3.service.ConnectivityChecker
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
+import java.io.IOException
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -114,7 +116,11 @@ object StationDirectorySyncManager {
             try {
                 count = performSync(appContext)
                 success = count > 0
-            } catch (e: Exception) {
+            } catch (e: IOException) {
+                Log.w(TAG, "Directory sync failed: ${e.message}", e)
+            } catch (e: SQLiteException) {
+                Log.w(TAG, "Directory sync failed: ${e.message}", e)
+            } catch (e: IllegalStateException) {
                 Log.w(TAG, "Directory sync failed: ${e.message}", e)
             } finally {
                 _isSyncing.value = false
