@@ -12,6 +12,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 ### Changed
 
 - Android Auto: the Favourites and History lists update in the car as soon as they change on the phone (station added, removed or played); before, the car kept showing the list it had loaded when the app was opened
+- Internal: the main screen decides its toolbar actions in a unit-tested `MainMenu`; the screens behave as before
 
 ### Fixed
 
