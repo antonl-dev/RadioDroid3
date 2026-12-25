@@ -363,88 +363,20 @@ private fun MiniPlayerBar(
                 horizontalArrangement = Arrangement.spacedBy(12.dp)
             ) {
                 if (shouldLoadIcons) {
-                    val shape = if (useCircularIcons) CircleShape else RoundedCornerShape(10.dp)
-                    StationArtworkBox(
-                        url = if (station != null && station.hasIcon()) station.IconUrl else null,
-                        modifier = Modifier
-                            .size(40.dp)
-                            .clip(shape),
-                        useThumbnail = true,
-                        fallbackBackground = if (useCircularIcons) {
-                            Color.Black
-                        } else {
-                            MaterialTheme.colorScheme.surfaceContainerHigh
-                        }
-                    )
+                    MiniPlayerArtwork(station = station, useCircularIcons = useCircularIcons)
                 }
 
-                Column(
-                    modifier = Modifier.weight(1f),
-                    verticalArrangement = Arrangement.Center
-                ) {
-                    Text(
-                        text = stationName,
-                        style = MaterialTheme.typography.titleSmall,
-                        fontWeight = FontWeight.SemiBold,
-                        color = MaterialTheme.colorScheme.onSurface,
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis
-                    )
-                    if (role == FragmentPlayerSmall.Role.PLAYER) {
-                        val subtitleTarget = when {
-                            streamTitle.isNotEmpty() -> streamTitle
-                            shimmerBrush != null -> "__shimmer__"
-                            else -> ""
-                        }
-                        Crossfade(
-                            targetState = subtitleTarget,
-                            animationSpec = tween(durationMillis = if (fadeEnabled) 220 else 1),
-                            label = "miniSubtitleFade"
-                        ) { target ->
-                            when {
-                                target == "__shimmer__" && shimmerBrush != null -> {
-                                    Box(
-                                        modifier = Modifier
-                                            .padding(top = 4.dp)
-                                            .width(120.dp)
-                                            .height(10.dp)
-                                            .clip(RoundedCornerShape(4.dp))
-                                            .background(shimmerBrush)
-                                    )
-                                }
-                                target.isNotEmpty() -> {
-                                    Text(
-                                        text = target,
-                                        style = MaterialTheme.typography.bodySmall,
-                                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                                        maxLines = 1,
-                                        overflow = TextOverflow.Ellipsis
-                                    )
-                                }
-                            }
-                        }
-                    }
-                }
+                MiniPlayerTitleColumn(
+                    stationName = stationName,
+                    streamTitle = streamTitle,
+                    role = role,
+                    shimmerBrush = shimmerBrush,
+                    fadeEnabled = fadeEnabled,
+                    modifier = Modifier.weight(1f)
+                )
 
                 if (showRewind) {
-                    FilledTonalIconButton(
-                        onClick = onRewindClick,
-                        colors = if (isBehindLive) {
-                            IconButtonDefaults.filledTonalIconButtonColors(
-                                containerColor = MaterialTheme.colorScheme.primary,
-                                contentColor = MaterialTheme.colorScheme.onPrimary
-                            )
-                        } else {
-                            IconButtonDefaults.filledTonalIconButtonColors()
-                        }
-                    ) {
-                        Icon(
-                            painter = painterResource(R.drawable.ic_replay_15_circle),
-                            contentDescription = stringResource(
-                                if (isBehindLive) R.string.description_btn_go_live else R.string.description_btn_rewind
-                            )
-                        )
-                    }
+                    MiniPlayerRewindButton(isBehindLive = isBehindLive, onRewindClick = onRewindClick)
                 }
 
                 if (role == FragmentPlayerSmall.Role.PLAYER) {
@@ -460,64 +392,185 @@ private fun MiniPlayerBar(
                         )
                     }
                 } else {
-                    IconButton(onClick = onToggleExpand) {
-                        Icon(
-                            painter = painterResource(R.drawable.ic_expand_more_black_24dp),
-                            contentDescription = "Collapse",
-                            tint = MaterialTheme.colorScheme.onSurfaceVariant
+                    MiniPlayerHeaderActions(
+                        station = station,
+                        menuExpanded = menuExpanded,
+                        onMenuExpandedChange = { menuExpanded = it },
+                        onToggleExpand = onToggleExpand,
+                        onShowHomepage = onShowHomepage,
+                        onShare = onShare,
+                        onSetAlarm = onSetAlarm,
+                        onDeleteHistory = onDeleteHistory
+                    )
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun MiniPlayerArtwork(station: DataRadioStation?, useCircularIcons: Boolean) {
+    val shape = if (useCircularIcons) CircleShape else RoundedCornerShape(10.dp)
+    StationArtworkBox(
+        url = if (station != null && station.hasIcon()) station.IconUrl else null,
+        modifier = Modifier
+            .size(40.dp)
+            .clip(shape),
+        useThumbnail = true,
+        fallbackBackground = if (useCircularIcons) {
+            Color.Black
+        } else {
+            MaterialTheme.colorScheme.surfaceContainerHigh
+        }
+    )
+}
+
+@Composable
+private fun MiniPlayerTitleColumn(
+    stationName: String,
+    streamTitle: String,
+    role: FragmentPlayerSmall.Role,
+    shimmerBrush: androidx.compose.ui.graphics.Brush?,
+    fadeEnabled: Boolean,
+    modifier: Modifier = Modifier
+) {
+    Column(
+        modifier = modifier,
+        verticalArrangement = Arrangement.Center
+    ) {
+        Text(
+            text = stationName,
+            style = MaterialTheme.typography.titleSmall,
+            fontWeight = FontWeight.SemiBold,
+            color = MaterialTheme.colorScheme.onSurface,
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis
+        )
+        if (role == FragmentPlayerSmall.Role.PLAYER) {
+            val subtitleTarget = when {
+                streamTitle.isNotEmpty() -> streamTitle
+                shimmerBrush != null -> "__shimmer__"
+                else -> ""
+            }
+            Crossfade(
+                targetState = subtitleTarget,
+                animationSpec = tween(durationMillis = if (fadeEnabled) 220 else 1),
+                label = "miniSubtitleFade"
+            ) { target ->
+                when {
+                    target == "__shimmer__" && shimmerBrush != null -> {
+                        Box(
+                            modifier = Modifier
+                                .padding(top = 4.dp)
+                                .width(120.dp)
+                                .height(10.dp)
+                                .clip(RoundedCornerShape(4.dp))
+                                .background(shimmerBrush)
                         )
                     }
-                    Box {
-                        IconButton(onClick = {
-                            if (Utils.getCurrentOrLastStation(context) != null) {
-                                menuExpanded = true
-                            }
-                        }) {
-                            Icon(
-                                painter = painterResource(R.drawable.ic_more_vert_black_24dp),
-                                contentDescription = stringResource(R.string.image_button_more),
-                                tint = MaterialTheme.colorScheme.onSurfaceVariant
-                            )
-                        }
-
-                        val current = station ?: Utils.getCurrentOrLastStation(context)
-                        if (current != null) {
-                            DropdownMenu(
-                                expanded = menuExpanded,
-                                onDismissRequest = { menuExpanded = false }
-                            ) {
-                                DropdownMenuItem(
-                                    text = { Text(stringResource(R.string.action_station_visit_website)) },
-                                    onClick = {
-                                        menuExpanded = false
-                                        onShowHomepage(current)
-                                    }
-                                )
-                                DropdownMenuItem(
-                                    text = { Text(stringResource(R.string.detail_share)) },
-                                    onClick = {
-                                        menuExpanded = false
-                                        onShare(current)
-                                    }
-                                )
-                                DropdownMenuItem(
-                                    text = { Text(stringResource(R.string.action_alarm)) },
-                                    onClick = {
-                                        menuExpanded = false
-                                        onSetAlarm(current)
-                                    }
-                                )
-                                DropdownMenuItem(
-                                    text = { Text(stringResource(R.string.action_delete_history)) },
-                                    onClick = {
-                                        menuExpanded = false
-                                        onDeleteHistory()
-                                    }
-                                )
-                            }
-                        }
+                    target.isNotEmpty() -> {
+                        Text(
+                            text = target,
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis
+                        )
                     }
                 }
+            }
+        }
+    }
+}
+
+@Composable
+private fun MiniPlayerRewindButton(isBehindLive: Boolean, onRewindClick: () -> Unit) {
+    FilledTonalIconButton(
+        onClick = onRewindClick,
+        colors = if (isBehindLive) {
+            IconButtonDefaults.filledTonalIconButtonColors(
+                containerColor = MaterialTheme.colorScheme.primary,
+                contentColor = MaterialTheme.colorScheme.onPrimary
+            )
+        } else {
+            IconButtonDefaults.filledTonalIconButtonColors()
+        }
+    ) {
+        Icon(
+            painter = painterResource(R.drawable.ic_replay_15_circle),
+            contentDescription = stringResource(
+                if (isBehindLive) R.string.description_btn_go_live else R.string.description_btn_rewind
+            )
+        )
+    }
+}
+
+@Composable
+private fun MiniPlayerHeaderActions(
+    station: DataRadioStation?,
+    menuExpanded: Boolean,
+    onMenuExpandedChange: (Boolean) -> Unit,
+    onToggleExpand: () -> Unit,
+    onShowHomepage: (DataRadioStation) -> Unit,
+    onShare: (DataRadioStation) -> Unit,
+    onSetAlarm: (DataRadioStation) -> Unit,
+    onDeleteHistory: () -> Unit
+) {
+    val context = LocalContext.current
+    IconButton(onClick = onToggleExpand) {
+        Icon(
+            painter = painterResource(R.drawable.ic_expand_more_black_24dp),
+            contentDescription = "Collapse",
+            tint = MaterialTheme.colorScheme.onSurfaceVariant
+        )
+    }
+    Box {
+        IconButton(onClick = {
+            if (Utils.getCurrentOrLastStation(context) != null) {
+                onMenuExpandedChange(true)
+            }
+        }) {
+            Icon(
+                painter = painterResource(R.drawable.ic_more_vert_black_24dp),
+                contentDescription = stringResource(R.string.image_button_more),
+                tint = MaterialTheme.colorScheme.onSurfaceVariant
+            )
+        }
+
+        val current = station ?: Utils.getCurrentOrLastStation(context)
+        if (current != null) {
+            DropdownMenu(
+                expanded = menuExpanded,
+                onDismissRequest = { onMenuExpandedChange(false) }
+            ) {
+                DropdownMenuItem(
+                    text = { Text(stringResource(R.string.action_station_visit_website)) },
+                    onClick = {
+                        onMenuExpandedChange(false)
+                        onShowHomepage(current)
+                    }
+                )
+                DropdownMenuItem(
+                    text = { Text(stringResource(R.string.detail_share)) },
+                    onClick = {
+                        onMenuExpandedChange(false)
+                        onShare(current)
+                    }
+                )
+                DropdownMenuItem(
+                    text = { Text(stringResource(R.string.action_alarm)) },
+                    onClick = {
+                        onMenuExpandedChange(false)
+                        onSetAlarm(current)
+                    }
+                )
+                DropdownMenuItem(
+                    text = { Text(stringResource(R.string.action_delete_history)) },
+                    onClick = {
+                        onMenuExpandedChange(false)
+                        onDeleteHistory()
+                    }
+                )
             }
         }
     }
