@@ -59,7 +59,10 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import io.github.antonldev.radiodroid3.interfaces.IAdapterRefreshable
 import io.github.antonldev.radiodroid3.station.DataRadioStation
+import io.github.antonldev.radiodroid3.ui.components.CollapsibleHeader
 import io.github.antonldev.radiodroid3.ui.components.SwipeableStationRowCard
+import io.github.antonldev.radiodroid3.ui.components.rememberLandscapeSearchBarVisible
+import io.github.antonldev.radiodroid3.ui.components.rememberScrollHeaderVisibility
 import io.github.antonldev.radiodroid3.ui.theme.RadioDroidTheme
 import io.github.antonldev.radiodroid3.utils.DevicePerformance
 
@@ -215,6 +218,8 @@ private fun HistoryScreen(
     val removedMessage = stringResource(R.string.notify_station_removed_from_list)
     val undoLabel = stringResource(R.string.action_station_removed_from_list_undo)
     var filterQuery by remember { mutableStateOf("") }
+    val scrollHeaderVisible = rememberScrollHeaderVisibility(listState)
+    val searchBarVisible = rememberLandscapeSearchBarVisible(scrollVisible = scrollHeaderVisible)
     val filteredStations = remember(stations, filterQuery) {
         io.github.antonldev.radiodroid3.station.StationFilterHelpers.filterLocalStations(stations, filterQuery)
     }
@@ -231,10 +236,12 @@ private fun HistoryScreen(
         ) {
             Column(modifier = Modifier.fillMaxSize()) {
                 if (stations.size > SEARCH_FILTER_MIN_STATIONS || filterQuery.isNotEmpty()) {
-                    HistoryFilterField(
-                        filterQuery = filterQuery,
-                        onFilterQueryChange = { filterQuery = it }
-                    )
+                    CollapsibleHeader(visible = searchBarVisible) {
+                        HistoryFilterField(
+                            filterQuery = filterQuery,
+                            onFilterQueryChange = { filterQuery = it }
+                        )
+                    }
                 }
 
                 val ctx = LocalContext.current

@@ -1,5 +1,6 @@
 package io.github.antonldev.radiodroid3.ui.components
 
+import android.content.res.Configuration
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.AnimatedVisibilityScope
 import androidx.compose.animation.core.tween
@@ -7,7 +8,10 @@ import androidx.compose.animation.expandVertically
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.shrinkVertically
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.ime
 import androidx.compose.foundation.lazy.LazyListState
+import androidx.compose.foundation.lazy.grid.LazyGridState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -15,6 +19,9 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshotFlow
+import androidx.compose.ui.platform.LocalConfiguration
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.LocalFocusManager
 
 /**
  * Tracks whether a collapsible header above a [LazyListState] should be visible:
@@ -24,12 +31,32 @@ import androidx.compose.runtime.snapshotFlow
 fun rememberScrollHeaderVisibility(
     listState: LazyListState,
     thresholdPx: Int = 24
+): Boolean = rememberScrollHeaderVisibility(
+    key = listState,
+    thresholdPx = thresholdPx,
+    positionProvider = { listState.firstVisibleItemIndex to listState.firstVisibleItemScrollOffset }
+)
+
+@Composable
+fun rememberScrollHeaderVisibility(
+    gridState: LazyGridState,
+    thresholdPx: Int = 24
+): Boolean = rememberScrollHeaderVisibility(
+    key = gridState,
+    thresholdPx = thresholdPx,
+    positionProvider = { gridState.firstVisibleItemIndex to gridState.firstVisibleItemScrollOffset }
+)
+
+@Composable
+private fun rememberScrollHeaderVisibility(
+    key: Any,
+    thresholdPx: Int,
+    positionProvider: () -> Pair<Int, Int>
 ): Boolean {
-    var visible by remember(listState) { mutableStateOf(true) }
-    LaunchedEffect(listState) {
-        var prevIndex = listState.firstVisibleItemIndex
-        var prevOffset = listState.firstVisibleItemScrollOffset
-        snapshotFlow { listState.firstVisibleItemIndex to listState.firstVisibleItemScrollOffset }
+    var visible by remember(key) { mutableStateOf(true) }
+    LaunchedEffect(key) {
+        var (prevIndex, prevOffset) = positionProvider()
+        snapshotFlow(positionProvider)
             .collect { (index, offset) ->
                 if (index == 0 && offset == 0) {
                     visible = true
@@ -41,6 +68,29 @@ fun rememberScrollHeaderVisibility(
                 prevIndex = index
                 prevOffset = offset
             }
+    }
+    return visible
+}
+
+/**
+ * Keeps a search bar pinned in portrait, and in landscape keeps it visible only while
+ * scrolling up/at top, while the software keyboard is open, or while [extraPin] is true.
+ * Clears any lingering text-field focus when collapsing.
+ */
+@Composable
+fun rememberLandscapeSearchBarVisible(
+    scrollVisible: Boolean,
+    extraPin: Boolean = false
+): Boolean {
+    val isLandscape = LocalConfiguration.current.orientation == Configuration.ORIENTATION_LANDSCAPE
+    if (!isLandscape) return true
+    val imeVisible = WindowInsets.ime.getBottom(LocalDensity.current) > 0
+    val visible = scrollVisible || imeVisible || extraPin
+    val focusManager = LocalFocusManager.current
+    LaunchedEffect(visible) {
+        if (!visible) {
+            focusManager.clearFocus()
+        }
     }
     return visible
 }

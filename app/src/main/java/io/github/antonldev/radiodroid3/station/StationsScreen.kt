@@ -43,6 +43,8 @@ import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
+import io.github.antonldev.radiodroid3.ui.components.CollapsibleHeader
+import io.github.antonldev.radiodroid3.ui.components.rememberLandscapeSearchBarVisible
 import io.github.antonldev.radiodroid3.ui.components.rememberScrollHeaderVisibility
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -194,14 +196,21 @@ private fun StationsScreenBody(
     onStationClick: (DataRadioStation, Int) -> Unit
 ) {
     Column(modifier = Modifier.fillMaxSize()) {
+        val scrollHeaderVisible = rememberScrollHeaderVisibility(listState)
+        val searchBarVisible = rememberLandscapeSearchBarVisible(
+            scrollVisible = scrollHeaderVisible,
+            extraPin = focusSearchRequest > 0
+        )
         if (searchEnabled) {
-            StationsSearchBar(
-                searchQuery = searchQuery,
-                focusSearchRequest = focusSearchRequest,
-                onFocusSearchHandled = onFocusSearchHandled,
-                onSearchQueryChange = onSearchQueryChange,
-                onSearchSubmit = onSearchSubmit
-            )
+            CollapsibleHeader(visible = searchBarVisible) {
+                StationsSearchBar(
+                    searchQuery = searchQuery,
+                    focusSearchRequest = focusSearchRequest,
+                    onFocusSearchHandled = onFocusSearchHandled,
+                    onSearchQueryChange = onSearchQueryChange,
+                    onSearchSubmit = onSearchSubmit
+                )
+            }
         }
         StationFiltersBar(
             visible = filtersVisible,

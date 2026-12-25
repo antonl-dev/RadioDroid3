@@ -25,10 +25,14 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.foundation.lazy.grid.GridCells
+import androidx.compose.foundation.lazy.grid.LazyGridState
 import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
 import androidx.compose.foundation.lazy.grid.itemsIndexed
+import androidx.compose.foundation.lazy.grid.rememberLazyGridState
 import androidx.compose.foundation.lazy.itemsIndexed
+import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.AlertDialog
@@ -78,6 +82,9 @@ import io.github.antonldev.radiodroid3.interfaces.IAdapterRefreshable
 import io.github.antonldev.radiodroid3.station.DataRadioStation
 import io.github.antonldev.radiodroid3.station.StationActions
 import io.github.antonldev.radiodroid3.ui.components.AddCustomStationDialog
+import io.github.antonldev.radiodroid3.ui.components.CollapsibleHeader
+import io.github.antonldev.radiodroid3.ui.components.rememberLandscapeSearchBarVisible
+import io.github.antonldev.radiodroid3.ui.components.rememberScrollHeaderVisibility
 import io.github.antonldev.radiodroid3.ui.components.CustomIconDialog
 import io.github.antonldev.radiodroid3.ui.components.applyCustomStationIcon
 import io.github.antonldev.radiodroid3.ui.components.EmptyStateView
@@ -250,6 +257,12 @@ private fun StarredScreen(
 ) {
     var showAddDialog by remember { mutableStateOf(false) }
     var filterQuery by remember { mutableStateOf("") }
+    val listState = rememberLazyListState()
+    val gridState = rememberLazyGridState()
+    val listHeaderVisible = rememberScrollHeaderVisibility(listState)
+    val gridHeaderVisible = rememberScrollHeaderVisibility(gridState)
+    val scrollHeaderVisible = if (iconsOnly) gridHeaderVisible else listHeaderVisible
+    val searchBarVisible = rememberLandscapeSearchBarVisible(scrollVisible = scrollHeaderVisible)
     val filteredStations = remember(stations, filterQuery) {
         io.github.antonldev.radiodroid3.station.StationFilterHelpers.filterLocalStations(stations, filterQuery)
     }
@@ -261,10 +274,12 @@ private fun StarredScreen(
         Box(modifier = Modifier.fillMaxSize()) {
             Column(modifier = Modifier.fillMaxSize()) {
                 if (stations.size > SEARCH_FILTER_MIN_STATIONS || filterQuery.isNotEmpty()) {
-                    StarredFilterField(
-                        filterQuery = filterQuery,
-                        onFilterQueryChange = { filterQuery = it }
-                    )
+                    CollapsibleHeader(visible = searchBarVisible) {
+                        StarredFilterField(
+                            filterQuery = filterQuery,
+                            onFilterQueryChange = { filterQuery = it }
+                        )
+                    }
                 }
 
                 val ctx = LocalContext.current
@@ -282,6 +297,8 @@ private fun StarredScreen(
                     fadeEnabled = fadeEnabled,
                     isLowMemory = isLowMemory,
                     filteredStations = filteredStations,
+                    listState = listState,
+                    gridState = gridState,
                     modifier = Modifier.weight(1f).fillMaxWidth(),
                     onRefresh = onRefresh,
                     onStationClick = onStationClick,
@@ -322,6 +339,8 @@ private fun StarredContentArea(
     fadeEnabled: Boolean,
     isLowMemory: Boolean,
     filteredStations: List<DataRadioStation>,
+    listState: LazyListState,
+    gridState: LazyGridState,
     modifier: Modifier = Modifier,
     onRefresh: () -> Unit,
     onStationClick: (DataRadioStation) -> Unit,
@@ -350,12 +369,14 @@ private fun StarredContentArea(
                 )
                 2 -> StarredIconsGrid(
                     filteredStations = filteredStations,
+                    gridState = gridState,
                     isLowMemory = isLowMemory,
                     onStationClick = onStationClick,
                     onRemoveFavourite = onRemoveFavourite
                 )
                 else -> StarredStationList(
                     filteredStations = filteredStations,
+                    listState = listState,
                     isLowMemory = isLowMemory,
                     onStationClick = onStationClick,
                     onRemoveFavourite = onRemoveFavourite
@@ -398,12 +419,14 @@ private fun StarredFilterField(
 @Composable
 private fun StarredIconsGrid(
     filteredStations: List<DataRadioStation>,
+    gridState: LazyGridState,
     isLowMemory: Boolean,
     onStationClick: (DataRadioStation) -> Unit,
     onRemoveFavourite: (DataRadioStation) -> Unit
 ) {
     LazyVerticalGrid(
         columns = GridCells.Adaptive(minSize = 104.dp),
+        state = gridState,
         modifier = Modifier.fillMaxSize(),
         contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 8.dp, bottom = 88.dp),
         horizontalArrangement = Arrangement.spacedBy(12.dp),
@@ -426,11 +449,13 @@ private fun StarredIconsGrid(
 @Composable
 private fun StarredStationList(
     filteredStations: List<DataRadioStation>,
+    listState: LazyListState,
     isLowMemory: Boolean,
     onStationClick: (DataRadioStation) -> Unit,
     onRemoveFavourite: (DataRadioStation) -> Unit
 ) {
     LazyColumn(
+        state = listState,
         modifier = Modifier.fillMaxSize(),
         contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 8.dp, bottom = 88.dp),
         verticalArrangement = Arrangement.spacedBy(10.dp)
