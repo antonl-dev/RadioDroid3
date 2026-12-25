@@ -417,8 +417,9 @@ private fun StarredIconTile(
                         modifier = Modifier
                             .fillMaxSize()
                             .clip(RoundedCornerShape(12.dp)),
-                        useThumbnail = true,
-                        enableReset = true
+                        useThumbnail = false,
+                        enableReset = true,
+                        fillBounds = true
                     )
                     Surface(
                         onClick = { showMenu = true },
