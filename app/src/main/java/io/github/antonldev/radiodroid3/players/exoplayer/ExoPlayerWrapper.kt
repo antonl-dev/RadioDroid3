@@ -216,31 +216,34 @@ class ExoPlayerWrapper :
     }
 
     override fun seekBackward(ms: Long): Long {
-        val currentPlayer = player ?: return 0
+        val currentPlayer = player
         val ringBuffer = radioDataSourceFactory?.ringBuffer
-        if (ringBuffer == null) {
+        var movedMs = 0L
+        if (currentPlayer != null && ringBuffer != null) {
+            movedMs = ringBuffer.rewindBy(ms)
+            if (movedMs > 0) {
+                currentPlayer.seekTo(0)
+                currentPlayer.playWhenReady = true
+            }
+            Log.d(TAG, "seekBackward: requested=$ms movedMs=$movedMs")
+        } else if (currentPlayer != null) {
             Log.w(TAG, "seekBackward: no ring buffer (HLS or disabled), cannot rewind")
-            return 0
         }
-
-        val movedMs = ringBuffer.rewindBy(ms)
-        if (movedMs > 0) {
-            currentPlayer.seekTo(0)
-            currentPlayer.playWhenReady = true
-        }
-        Log.d(TAG, "seekBackward: requested=$ms movedMs=$movedMs")
         return movedMs
     }
 
     fun seekToLive(): Long {
-        val currentPlayer = player ?: return 0
-        val ringBuffer = radioDataSourceFactory?.ringBuffer ?: return 0
-        val movedMs = ringBuffer.seekToLive()
-        if (movedMs > 0) {
-            currentPlayer.seekTo(0)
-            currentPlayer.playWhenReady = true
+        val currentPlayer = player
+        val ringBuffer = radioDataSourceFactory?.ringBuffer
+        var movedMs = 0L
+        if (currentPlayer != null && ringBuffer != null) {
+            movedMs = ringBuffer.seekToLive()
+            if (movedMs > 0) {
+                currentPlayer.seekTo(0)
+                currentPlayer.playWhenReady = true
+            }
+            Log.d(TAG, "seekToLive: movedMs=$movedMs")
         }
-        Log.d(TAG, "seekToLive: movedMs=$movedMs")
         return movedMs
     }
 

@@ -67,8 +67,7 @@ object TvNavigationHelper {
 
     private fun focusLastNavigationItem(navigationView: NavigationView) {
         val rv = findNavigationRecyclerView(navigationView) ?: return
-        val adapter = rv.adapter ?: return
-        val lastPosition = adapter.itemCount - 1
+        val lastPosition = (rv.adapter?.itemCount ?: 0) - 1
         if (lastPosition < 0) return
         rv.scrollToPosition(lastPosition)
         rv.post {
@@ -103,13 +102,13 @@ object TvNavigationHelper {
         val viewHolder = rv.findViewHolderForAdapterPosition(finalTargetPosition)
         if (viewHolder != null) {
             viewHolder.itemView.requestFocus()
-            return
-        }
-        rv.scrollToPosition(finalTargetPosition)
-        rv.post {
-            val vh = rv.findViewHolderForAdapterPosition(finalTargetPosition)
-                ?: rv.findViewHolderForAdapterPosition(targetPosition)
-            vh?.itemView?.requestFocus()
+        } else {
+            rv.scrollToPosition(finalTargetPosition)
+            rv.post {
+                val vh = rv.findViewHolderForAdapterPosition(finalTargetPosition)
+                    ?: rv.findViewHolderForAdapterPosition(targetPosition)
+                vh?.itemView?.requestFocus()
+            }
         }
     }
 }

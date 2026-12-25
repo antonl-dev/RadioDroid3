@@ -114,22 +114,29 @@ class FragmentTabs : Fragment(), IFragmentRefreshable, IFragmentSearchable {
 
     private fun getAutoDetectedCountryCode(ctx: Context): String? {
         val tm = ctx.getSystemService(Context.TELEPHONY_SERVICE) as? TelephonyManager
+        var result: String? = null
         if (tm != null) {
-            var countryCode = tm.networkCountryIso
-            Log.d("MAIN", "Network country code: '$countryCode'")
-            if (!countryCode.isNullOrEmpty() && countryCode.length == 2) {
-                return countryCode
-            }
-            countryCode = tm.simCountryIso
-            Log.d("MAIN", "Sim country code: '$countryCode'")
-            if (!countryCode.isNullOrEmpty() && countryCode.length == 2) {
-                return countryCode
+            val networkCode = tm.networkCountryIso
+            Log.d("MAIN", "Network country code: '$networkCode'")
+            if (!networkCode.isNullOrEmpty() && networkCode.length == 2) {
+                result = networkCode
+            } else {
+                val simCode = tm.simCountryIso
+                Log.d("MAIN", "Sim country code: '$simCode'")
+                if (!simCode.isNullOrEmpty() && simCode.length == 2) {
+                    result = simCode
+                }
             }
         }
-        val localeCountry = androidx.core.os.ConfigurationCompat
-            .getLocales(ctx.resources.configuration)[0]?.country.orEmpty()
-        Log.d("MAIN", "Locale: '$localeCountry'")
-        return if (localeCountry.length == 2) localeCountry else null
+        if (result == null) {
+            val localeCountry = androidx.core.os.ConfigurationCompat
+                .getLocales(ctx.resources.configuration)[0]?.country.orEmpty()
+            Log.d("MAIN", "Locale: '$localeCountry'")
+            if (localeCountry.length == 2) {
+                result = localeCountry
+            }
+        }
+        return result
     }
 
     private fun getCountryCode(): String? {
@@ -282,17 +289,17 @@ class FragmentTabs : Fragment(), IFragmentRefreshable, IFragmentSearchable {
     }
 
     fun navigateBackFromSearch(): Boolean {
-        val pager = viewPager ?: return false
-        if (searchAdapterIndex >= 0 &&
+        val pager = viewPager
+        val canNavigate = pager != null &&
+            searchAdapterIndex >= 0 &&
             pager.currentItem == searchAdapterIndex &&
             previousTabBeforeSearch in activeTabs.indices
-        ) {
+        if (canNavigate) {
             val target = previousTabBeforeSearch
             previousTabBeforeSearch = -1
             pager.setCurrentItem(target, true)
-            return true
         }
-        return false
+        return canNavigate
     }
 
     override fun Refresh() {
