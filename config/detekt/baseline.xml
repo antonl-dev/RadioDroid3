@@ -206,14 +206,6 @@
     <ID>ReturnCount:RadioAlarmManager.kt$RadioAlarmManager$private fun parseAlarm( sharedPref: android.content.SharedPreferences, gson: Gson, id: String ): DataRadioStationAlarm?</ID>
     <ID>ReturnCount:RadioBrowserServerManager.kt$RadioBrowserServerManager$private fun isServerAvailable(serverName: String, httpClient: OkHttpClient, context: Context?): Boolean</ID>
     <ID>ReturnCount:SearchQueryParser.kt$SearchQueryParser$fun parse(raw: String): ParsedQuery</ID>
-    <ID>ReturnCount:StationSaveManager.kt$StationSaveManager$fun LoadM3UInternal(filePath: String?, fileName: String): List&lt;DataRadioStation&gt;?</ID>
-    <ID>ReturnCount:StationSaveManager.kt$StationSaveManager$fun SaveM3UInternal(filePath: String?, fileName: String): Boolean</ID>
-    <ID>ReturnCount:StationSaveManager.kt$StationSaveManager$fun getNextById(id: String): DataRadioStation?</ID>
-    <ID>ReturnCount:StationSaveManager.kt$StationSaveManager$fun getPreviousById(id: String): DataRadioStation?</ID>
-    <ID>ReturnCount:StationSaveManager.kt$StationSaveManager$private fun resolveImportedStation( entry: M3uParser.Entry, serverStationsByUuid: Map&lt;String, DataRadioStation&gt; ): DataRadioStation?</ID>
-    <ID>ReturnCount:StationSaveManager.kt$StationSaveManager$private fun saveM3UUsingMediaStore(fileName: String): Boolean</ID>
-    <ID>ReturnCount:StationSaveManager.kt$StationSaveManager$private fun tryLoadDebugM3U(filePath: String?, fileName: String): List&lt;DataRadioStation&gt;?</ID>
-    <ID>ReturnCount:StationSaveManager.kt$StationSaveManager$private fun tryLoadFromMediaStore(fileName: String): List&lt;DataRadioStation&gt;?</ID>
     <ID>ReturnCount:StationsFilter.kt$StationsFilter$private fun resolveBaseStations( rawQuery: String, parsed: SearchQueryParser.ParsedQuery, effectiveStyle: SearchStyle, query: String, localFilter: String ): StationResolution</ID>
     <ID>TooManyFunctions:ActivityMain.kt$ActivityMain : AppCompatActivityOnNavigationItemSelectedListenerOnItemSelectedListenerOnFileSelectedListenerOnTimeSetListenerSearchPreferenceResultListenerCastAwareActivity</ID>
     <ID>TooManyFunctions:DataRadioStation.kt$DataRadioStation : Parcelable</ID>
