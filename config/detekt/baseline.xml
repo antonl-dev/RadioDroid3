@@ -2,10 +2,6 @@
 <SmellBaseline>
   <ManuallySuppressedIssues/>
   <CurrentIssues>
-    <ID>FunctionNaming:ActivityMain.kt$ActivityMain$fun LoadFavourites()</ID>
-    <ID>FunctionNaming:ActivityMain.kt$ActivityMain$fun LoadFavouritesSimple()</ID>
-    <ID>FunctionNaming:ActivityMain.kt$ActivityMain$fun SaveFavourites()</ID>
-    <ID>FunctionNaming:ActivityMain.kt$ActivityMain$fun SaveFavouritesSimple()</ID>
     <ID>FunctionNaming:ActivityMain.kt$ActivityMain$fun Search(searchStyle: StationsFilter.SearchStyle, query: String?)</ID>
     <ID>FunctionNaming:ActivityMain.kt$ActivityMain$fun SearchStations(query: String)</ID>
     <ID>FunctionNaming:DataCategory.kt$DataCategory.Companion$@JvmStatic fun DecodeJson(result: String?): Array&lt;DataCategory&gt;</ID>
