@@ -14,6 +14,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 - Internal: the player service delegates the sleep timer, audio focus, wake and Wi-Fi locks, the metered-connection warning bypass and volume fades to dedicated, unit-tested classes; playback behaves as before
 - Android Auto: the Favourites and History lists update in the car as soon as they change on the phone (station added, removed or played); before, the car kept showing the list it had loaded when the app was opened
 - Internal: the main screen decides its toolbar actions in a unit-tested `MainMenu`; the screens behave as before
+- Internal: station lists no longer handle their own storage or M3U import/export; persistence goes through a `StationStore` and playlists through `M3uImporter`, `M3uWriter`, `PlaylistFiles` and `PlaylistTransfer`. Saved favourites and history are read as before
 
 ### Fixed
 
@@ -25,6 +26,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 - Android Auto: station lists show the country and first tags under each name
 - Now playing (Android Auto, lock screen) no longer repeats the station name as title and subtitle when the stream sends no track title
 - French translation of the "Rewind 15 seconds" and "Go to live" actions
+- Next and previous now work on stations restored from a backup, and on the bundled fallback stations, without restarting the app
 
 ## Development snapshot [0.86.905-morckx] - 2026-09-06
 
