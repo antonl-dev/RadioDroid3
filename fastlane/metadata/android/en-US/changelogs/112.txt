@@ -1,0 +1,5 @@
+- Fixed crash when scrolling station lists after Glide artwork cache cleanup
+- Fixed crash from duplicate station entries when importing M3U playlists into favourites
+- Applied "Show station icons" setting immediately without requiring an app restart
+- Added toast confirmations when setting an alarm or stopping playback via the sleep timer
+- Refactored player, station storage, and main UI components and reduced detekt baseline from 345 to 4
