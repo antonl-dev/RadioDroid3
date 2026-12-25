@@ -802,101 +802,80 @@ class ActivityMain : AppCompatActivity(),
         loadPlaylistLauncher.launch(arrayOf("audio/x-mpegurl", "audio/mpegurl", "*/*"))
     }
 
-    override fun onOptionsItemSelected(menuItem: MenuItem): Boolean {
-        when (menuItem.itemId) {
-            android.R.id.home -> {
-                mDrawerLayout.openDrawer(GravityCompat.START)
-                return true
-            }
-            R.id.action_save -> {
-                try {
-                    if (Utils.verifyStoragePermissions(this, PERM_REQ_STORAGE_FAV_SAVE)) {
-                        SaveFavourites()
-                    }
-                } catch (e: SecurityException) {
-                    Log.e("MAIN", e.toString())
-                } catch (e: IOException) {
-                    Log.e("MAIN", e.toString())
-                }
-                return true
-            }
-            R.id.action_load -> {
-                try {
-                    if (Utils.verifyStoragePermissions(this, PERM_REQ_STORAGE_FAV_LOAD)) {
-                        LoadFavourites()
-                    }
-                } catch (e: SecurityException) {
-                    Log.e("MAIN", e.toString())
-                } catch (e: IOException) {
-                    Log.e("MAIN", e.toString())
-                }
-                return true
-            }
-            R.id.action_set_sleep_timer -> {
-                changeTimer()
-                return true
-            }
-            R.id.action_driving_mode -> {
-                DrivingModeActivity.launch(this)
-                return true
-            }
-            R.id.action_open_alarm -> {
-                selectedMenuItem = R.id.nav_item_alarm
-                val f = FragmentAlarm()
-                val backStackTag = if (useBottomNavigation()) {
-                    FRAGMENT_FROM_BACKSTACK.toString()
-                } else {
-                    R.id.nav_item_alarm.toString()
-                }
-                mFragmentManager.beginTransaction()
-                    .replace(R.id.containerView, f)
-                    .addToBackStack(backStackTag)
-                    .commit()
-                invalidateOptionsMenu()
-                appBarLayout.setExpanded(true)
-                return true
-            }
-            R.id.action_search -> {
-                Search(StationsFilter.SearchStyle.ByName, null)
-                return true
-            }
-            R.id.action_mpd -> {
-                selectMPDServer()
-                return true
-            }
-            R.id.action_delete -> {
-                if (selectedMenuItem == R.id.nav_item_history) {
-                    MainActivityDialogs.confirmDeleteHistory(this)
-                }
-                if (selectedMenuItem == R.id.nav_item_starred) {
-                    MainActivityDialogs.confirmDeleteFavorites(this)
-                }
-                return true
-            }
-            R.id.action_list_view -> {
-                sharedPref.edit().putBoolean("icons_only_favorites_style", false).apply()
-                recreate()
-                return true
-            }
-            R.id.action_icons_view -> {
-                sharedPref.edit().putBoolean("icons_only_favorites_style", true).apply()
-                recreate()
-                return true
-            }
-            R.id.action_add_alarm -> {
-                val newFragment = TimePickerFragment()
-                newFragment.setCallback(this)
-                newFragment.show(supportFragmentManager, "timePicker")
-                return true
-            }
-            R.id.action_add_custom_station -> {
+    private val optionsMenuHandlers: Map<Int, () -> Unit> by lazy {
+        mapOf(
+            android.R.id.home to { mDrawerLayout.openDrawer(GravityCompat.START) },
+            R.id.action_save to { runWithStoragePermission(PERM_REQ_STORAGE_FAV_SAVE) { SaveFavourites() } },
+            R.id.action_load to { runWithStoragePermission(PERM_REQ_STORAGE_FAV_LOAD) { LoadFavourites() } },
+            R.id.action_set_sleep_timer to { changeTimer() },
+            R.id.action_driving_mode to { DrivingModeActivity.launch(this) },
+            R.id.action_open_alarm to { openAlarmFragment() },
+            R.id.action_search to { Search(StationsFilter.SearchStyle.ByName, null) },
+            R.id.action_mpd to { selectMPDServer() },
+            R.id.action_delete to { confirmDeleteForSelectedTab() },
+            R.id.action_list_view to { setFavoritesIconsOnlyStyle(false) },
+            R.id.action_icons_view to { setFavoritesIconsOnlyStyle(true) },
+            R.id.action_add_alarm to {
+                TimePickerFragment().apply { setCallback(this@ActivityMain) }
+                    .show(supportFragmentManager, "timePicker")
+            },
+            R.id.action_add_custom_station to {
                 showAddCustomStationDialog(this) { customStation ->
                     StationActions.markAsFavourite(this, customStation)
                 }
-                return true
             }
+        )
+    }
+
+    override fun onOptionsItemSelected(menuItem: MenuItem): Boolean {
+        val handler = optionsMenuHandlers[menuItem.itemId]
+        return if (handler != null) {
+            handler()
+            true
+        } else {
+            super.onOptionsItemSelected(menuItem)
         }
-        return super.onOptionsItemSelected(menuItem)
+    }
+
+    private fun runWithStoragePermission(requestCode: Int, action: () -> Unit) {
+        try {
+            if (Utils.verifyStoragePermissions(this, requestCode)) {
+                action()
+            }
+        } catch (e: SecurityException) {
+            Log.e("MAIN", e.toString())
+        } catch (e: IOException) {
+            Log.e("MAIN", e.toString())
+        }
+    }
+
+    private fun openAlarmFragment() {
+        selectedMenuItem = R.id.nav_item_alarm
+        val backStackTag = if (useBottomNavigation()) {
+            FRAGMENT_FROM_BACKSTACK.toString()
+        } else {
+            R.id.nav_item_alarm.toString()
+        }
+        mFragmentManager.beginTransaction()
+            .replace(R.id.containerView, FragmentAlarm())
+            .addToBackStack(backStackTag)
+            .commit()
+        invalidateOptionsMenu()
+        appBarLayout.setExpanded(true)
+    }
+
+    private fun confirmDeleteForSelectedTab() {
+        if (selectedMenuItem == R.id.nav_item_history) {
+            MainActivityDialogs.confirmDeleteHistory(this)
+        }
+        if (selectedMenuItem == R.id.nav_item_starred) {
+            MainActivityDialogs.confirmDeleteFavorites(this)
+        }
+    }
+
+    private fun setFavoritesIconsOnlyStyle(iconsOnly: Boolean) {
+        sharedPref.edit().putBoolean("icons_only_favorites_style", iconsOnly).apply()
+        recreate()
     }
 
     fun toggleBottomSheetState() {
