@@ -102,26 +102,7 @@ class PlayerService : JobIntentService(), RadioPlayer.PlayerListener {
     private var toneGenerator: ToneGenerator? = null
     private var toneGeneratorStopRunnable: Runnable? = null
 
-    @Volatile
-    private var timerEndElapsedRealtimeMs: Long = 0L
-    @Volatile
-    private var seconds: Long = 0L
-
-    private val sleepTimerTickRunnable = object : Runnable {
-        override fun run() {
-            val endMs = timerEndElapsedRealtimeMs
-            if (endMs <= 0L) return
-            val remaining = SleepTimerMath.computeRemainingSeconds(endMs, SystemClock.elapsedRealtime())
-            seconds = remaining
-            if (BuildConfig.DEBUG) Log.d(TAG, "$seconds")
-            sendBroadCast(PLAYER_SERVICE_TIMER_UPDATE)
-            if (remaining <= 0L) {
-                stop()
-            } else {
-                handler.postDelayed(this, SLEEP_TIMER_TICK_MS)
-            }
-        }
-    }
+    private lateinit var sleepTimer: SleepTimer
 
     private var liveInfo = StreamLiveInfo(null)
     private var streamInfo: ShoutcastInfo? = null
@@ -343,14 +324,33 @@ class PlayerService : JobIntentService(), RadioPlayer.PlayerListener {
             }
         }
 
-    private fun getTimerSeconds(): Long {
-        val endMs = timerEndElapsedRealtimeMs
-        return if (endMs > 0L) {
-            SleepTimerMath.computeRemainingSeconds(endMs, SystemClock.elapsedRealtime())
-        } else {
-            0L
-        }
+    private fun getTimerSeconds(): Long = sleepTimer.remainingSeconds()
+
+    private fun addTimer(secondsAdd: Int) = onMainThread { sleepTimer.add(secondsAdd) }
+
+    private fun clearTimer() = onMainThread { sleepTimer.clear() }
+
+    /** Binder calls arrive on binder threads; the sleep timer runs on the main thread. */
+    private fun onMainThread(action: () -> Unit) {
+        if (Looper.myLooper() == mainLooper) action() else handler.post(action)
     }
+
+    private fun createSleepTimer() = SleepTimer(
+        clock = SystemClock::elapsedRealtime,
+        ticker = object : SleepTimer.Ticker {
+            override fun schedule(delayMs: Long, tick: Runnable) {
+                handler.postDelayed(tick, delayMs)
+            }
+
+            override fun cancel(tick: Runnable) = handler.removeCallbacks(tick)
+        },
+        alarm = object : SleepTimer.WakeUpAlarm {
+            override fun set(atElapsedMs: Long) = scheduleSleepTimerAlarm(atElapsedMs)
+            override fun cancel() = cancelSleepTimerAlarm()
+        },
+        onChange = { sendBroadCast(PLAYER_SERVICE_TIMER_UPDATE) },
+        onExpired = ::stop
+    )
 
     private fun sleepTimerPendingIntent(): PendingIntent {
         val intent = Intent(this, PlayerService::class.java).apply {
@@ -377,34 +377,6 @@ class PlayerService : JobIntentService(), RadioPlayer.PlayerListener {
         }
     }
 
-    private fun clearTimer() {
-        if (Looper.myLooper() != mainLooper) {
-            handler.post { clearTimer() }
-            return
-        }
-        handler.removeCallbacks(sleepTimerTickRunnable)
-        cancelSleepTimerAlarm()
-        timerEndElapsedRealtimeMs = 0L
-        seconds = 0L
-        sendBroadCast(PLAYER_SERVICE_TIMER_UPDATE)
-    }
-
-    private fun addTimer(secondsAdd: Int) {
-        if (secondsAdd <= 0) return
-        if (Looper.myLooper() != mainLooper) {
-            handler.post { addTimer(secondsAdd) }
-            return
-        }
-        handler.removeCallbacks(sleepTimerTickRunnable)
-        val nowMs = SystemClock.elapsedRealtime()
-        val newEndMs = SleepTimerMath.computeNewEndElapsedMs(timerEndElapsedRealtimeMs, nowMs, secondsAdd)
-        timerEndElapsedRealtimeMs = newEndMs
-        seconds = SleepTimerMath.computeRemainingSeconds(newEndMs, nowMs)
-        scheduleSleepTimerAlarm(newEndMs)
-        sendBroadCast(PLAYER_SERVICE_TIMER_UPDATE)
-        handler.postDelayed(sleepTimerTickRunnable, SLEEP_TIMER_TICK_MS)
-    }
-
     override fun onBind(arg0: Intent): IBinder = itsBinder
 
     override fun onCreate() {
@@ -413,7 +385,7 @@ class PlayerService : JobIntentService(), RadioPlayer.PlayerListener {
         sharedPref = PreferenceManager.getDefaultSharedPreferences(this)
         handler = Handler(mainLooper)
         itsContext = this
-        timerEndElapsedRealtimeMs = 0L
+        sleepTimer = createSleepTimer()
         powerManager = itsContext.getSystemService(Context.POWER_SERVICE) as PowerManager
         audioManager = itsContext.getSystemService(Context.AUDIO_SERVICE) as AudioManager
         radioIcon = ResourcesCompat.getDrawable(resources, R.drawable.ic_launcher, null) as? BitmapDrawable
@@ -514,11 +486,7 @@ class PlayerService : JobIntentService(), RadioPlayer.PlayerListener {
                 handled = true
             }
             ACTION_SLEEP_TIMER_EXPIRED -> {
-                if (timerEndElapsedRealtimeMs > 0L &&
-                    SystemClock.elapsedRealtime() >= timerEndElapsedRealtimeMs - SLEEP_TIMER_TICK_MS
-                ) {
-                    stop()
-                }
+                sleepTimer.onAlarm()
                 handled = true
             }
             ACTION_PAUSE -> pause(PauseReason.USER)
@@ -1292,7 +1260,6 @@ class PlayerService : JobIntentService(), RadioPlayer.PlayerListener {
         private const val NORMAL_FADE_IN_DURATION_MS = 350L
         private const val ALARM_FADE_IN_DURATION_MS = 15_000L
         private const val VOLUME_FADE_OUT_DURATION_MS = 220L
-        private const val SLEEP_TIMER_TICK_MS = 1000L
         private const val REPLAY_RESUME_DELAY_MS = 300L
         private const val ICON_NOTIFICATION_DP = 70f
         private const val TONE_VOLUME_PERCENT = 100
