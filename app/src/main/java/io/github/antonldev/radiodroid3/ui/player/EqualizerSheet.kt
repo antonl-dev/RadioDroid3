@@ -111,81 +111,109 @@ internal fun EqualizerBottomSheet(
                 verticalAlignment = Alignment.CenterVertically
             ) {
                 eqState.bands.forEach { band ->
-                    val freqLabel = if (band.centerFreqHz >= HZ_PER_KHZ) {
-                        val khz = band.centerFreqHz / HZ_PER_KHZ_F
-                        if (khz == khz.toInt().toFloat()) {
-                            "${khz.toInt()}k"
-                        } else {
-                            String.format(Locale.getDefault(), "%.1fk", khz)
-                        }
-                    } else {
-                        "${band.centerFreqHz}"
-                    }
-                    val dbValue = band.levelMb / MB_PER_DB
-                    Column(
+                    EqualizerBandSlider(
+                        band = band,
+                        enabled = eqState.enabled,
                         modifier = Modifier.weight(1f),
-                        horizontalAlignment = Alignment.CenterHorizontally,
-                        verticalArrangement = Arrangement.spacedBy(4.dp)
-                    ) {
-                        Text(
-                            text = String.format(Locale.getDefault(), "%+.0fdB", dbValue),
-                            style = MaterialTheme.typography.labelSmall,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant,
-                            textAlign = TextAlign.Center,
-                            maxLines = 1
-                        )
-                        Box(
-                            modifier = Modifier
-                                .width(44.dp)
-                                .height(180.dp),
-                            contentAlignment = Alignment.Center
-                        ) {
-                            Slider(
-                                value = band.levelMb.toFloat(),
-                                onValueChange = {
-                                    EqualizerManager.setBandLevel(context, band.index, it.roundToInt().toShort())
-                                },
-                                valueRange = band.minLevelMb.toFloat()..band.maxLevelMb.toFloat(),
-                                enabled = eqState.enabled,
-                                modifier = Modifier
-                                    .requiredWidth(180.dp)
-                                    .height(44.dp)
-                                    .graphicsLayer { rotationZ = VERTICAL_SLIDER_ROTATION }
-                            )
+                        onLevelChange = { level ->
+                            EqualizerManager.setBandLevel(context, band.index, level)
                         }
-                        Text(
-                            text = freqLabel,
-                            style = MaterialTheme.typography.labelSmall,
-                            fontWeight = FontWeight.Medium,
-                            textAlign = TextAlign.Center,
-                            maxLines = 1
-                        )
-                    }
+                    )
                 }
             }
 
-            Column(modifier = Modifier.fillMaxWidth()) {
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.SpaceBetween
-                ) {
-                    Text(
-                        text = "Bass Boost",
-                        style = MaterialTheme.typography.labelLarge
-                    )
-                    Text(
-                        text = "${eqState.bassBoostStrength / 10}%",
-                        style = MaterialTheme.typography.labelMedium,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant
-                    )
-                }
-                Slider(
-                    value = eqState.bassBoostStrength.toFloat(),
-                    onValueChange = { EqualizerManager.setBassBoost(context, it.roundToInt()) },
-                    valueRange = 0f..1000f,
-                    enabled = eqState.enabled
-                )
-            }
+            EqualizerBassBoostSection(
+                strength = eqState.bassBoostStrength,
+                enabled = eqState.enabled,
+                onStrengthChange = { EqualizerManager.setBassBoost(context, it) }
+            )
         }
+    }
+}
+
+@Composable
+private fun EqualizerBandSlider(
+    band: io.github.antonldev.radiodroid3.players.EqualizerBandUi,
+    enabled: Boolean,
+    modifier: Modifier = Modifier,
+    onLevelChange: (Short) -> Unit
+) {
+    val freqLabel = if (band.centerFreqHz >= HZ_PER_KHZ) {
+        val khz = band.centerFreqHz / HZ_PER_KHZ_F
+        if (khz == khz.toInt().toFloat()) {
+            "${khz.toInt()}k"
+        } else {
+            String.format(Locale.getDefault(), "%.1fk", khz)
+        }
+    } else {
+        "${band.centerFreqHz}"
+    }
+    val dbValue = band.levelMb / MB_PER_DB
+    Column(
+        modifier = modifier,
+        horizontalAlignment = Alignment.CenterHorizontally,
+        verticalArrangement = Arrangement.spacedBy(4.dp)
+    ) {
+        Text(
+            text = String.format(Locale.getDefault(), "%+.0fdB", dbValue),
+            style = MaterialTheme.typography.labelSmall,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+            textAlign = TextAlign.Center,
+            maxLines = 1
+        )
+        Box(
+            modifier = Modifier
+                .width(44.dp)
+                .height(180.dp),
+            contentAlignment = Alignment.Center
+        ) {
+            Slider(
+                value = band.levelMb.toFloat(),
+                onValueChange = { onLevelChange(it.roundToInt().toShort()) },
+                valueRange = band.minLevelMb.toFloat()..band.maxLevelMb.toFloat(),
+                enabled = enabled,
+                modifier = Modifier
+                    .requiredWidth(180.dp)
+                    .height(44.dp)
+                    .graphicsLayer { rotationZ = VERTICAL_SLIDER_ROTATION }
+            )
+        }
+        Text(
+            text = freqLabel,
+            style = MaterialTheme.typography.labelSmall,
+            fontWeight = FontWeight.Medium,
+            textAlign = TextAlign.Center,
+            maxLines = 1
+        )
+    }
+}
+
+@Composable
+private fun EqualizerBassBoostSection(
+    strength: Int,
+    enabled: Boolean,
+    onStrengthChange: (Int) -> Unit
+) {
+    Column(modifier = Modifier.fillMaxWidth()) {
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.SpaceBetween
+        ) {
+            Text(
+                text = "Bass Boost",
+                style = MaterialTheme.typography.labelLarge
+            )
+            Text(
+                text = "${strength / 10}%",
+                style = MaterialTheme.typography.labelMedium,
+                color = MaterialTheme.colorScheme.onSurfaceVariant
+            )
+        }
+        Slider(
+            value = strength.toFloat(),
+            onValueChange = { onStrengthChange(it.roundToInt()) },
+            valueRange = 0f..1000f,
+            enabled = enabled
+        )
     }
 }

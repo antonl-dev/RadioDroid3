@@ -254,44 +254,62 @@ private fun ProxySettingsContent(
                 modifier = Modifier.fillMaxWidth()
             )
 
-            if (isTesting) {
-                Row(
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(10.dp)
-                ) {
-                    CircularProgressIndicator(modifier = Modifier.size(18.dp), strokeWidth = 2.dp)
-                    Text(
-                        text = stringResource(R.string.settings_proxy_action_test),
-                        style = MaterialTheme.typography.bodySmall,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant
-                    )
-                }
-            } else if (testResult.isNotEmpty()) {
-                Text(
-                    text = testResult,
-                    style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant
-                )
-            }
+            ProxyTestStatusSection(isTesting = isTesting, testResult = testResult)
 
             Spacer(modifier = Modifier.height(4.dp))
 
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.SpaceBetween,
-                verticalAlignment = Alignment.CenterVertically
-            ) {
-                TextButton(onClick = { onTest(buildSettings()) }) {
-                    Text(stringResource(R.string.settings_proxy_action_test))
-                }
-                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    TextButton(onClick = onDismiss) {
-                        Text(stringResource(R.string.action_cancel))
-                    }
-                    Button(onClick = { onSave(buildSettings()) }) {
-                        Text(stringResource(R.string.action_ok))
-                    }
-                }
+            ProxyDialogActions(
+                onTest = { onTest(buildSettings()) },
+                onDismiss = onDismiss,
+                onSave = { onSave(buildSettings()) }
+            )
+        }
+    }
+}
+
+@Composable
+private fun ProxyTestStatusSection(isTesting: Boolean, testResult: String) {
+    if (isTesting) {
+        Row(
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(10.dp)
+        ) {
+            CircularProgressIndicator(modifier = Modifier.size(18.dp), strokeWidth = 2.dp)
+            Text(
+                text = stringResource(R.string.settings_proxy_action_test),
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant
+            )
+        }
+    } else if (testResult.isNotEmpty()) {
+        Text(
+            text = testResult,
+            style = MaterialTheme.typography.bodySmall,
+            color = MaterialTheme.colorScheme.onSurfaceVariant
+        )
+    }
+}
+
+@Composable
+private fun ProxyDialogActions(
+    onTest: () -> Unit,
+    onDismiss: () -> Unit,
+    onSave: () -> Unit
+) {
+    Row(
+        modifier = Modifier.fillMaxWidth(),
+        horizontalArrangement = Arrangement.SpaceBetween,
+        verticalAlignment = Alignment.CenterVertically
+    ) {
+        TextButton(onClick = onTest) {
+            Text(stringResource(R.string.settings_proxy_action_test))
+        }
+        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            TextButton(onClick = onDismiss) {
+                Text(stringResource(R.string.action_cancel))
+            }
+            Button(onClick = onSave) {
+                Text(stringResource(R.string.action_ok))
             }
         }
     }

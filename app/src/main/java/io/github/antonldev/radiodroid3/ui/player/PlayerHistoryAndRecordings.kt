@@ -127,99 +127,87 @@ internal fun PlayerHistoryTab(
                     items = displayedHistory,
                     key = { index, item -> "${item.uid}_$index" }
                 ) { _, entry ->
-                    val primaryTrack = entry.track.ifBlank { entry.title }
-                    val trackText = listOf(
-                        entry.artist,
-                        primaryTrack
-                    ).filter { it.isNotBlank() }.joinToString(" - ")
-                    var menuExpanded by remember { mutableStateOf(false) }
-
-                    Box {
-                        ElevatedCard(
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .combinedClickable(
-                                    onClick = {},
-                                    onLongClick = {
-                                        if (trackText.isNotBlank()) {
-                                            menuExpanded = true
-                                        }
-                                    }
-                                )
-                        ) {
-                            Column(modifier = Modifier.padding(12.dp)) {
-                                Text(
-                                    text = primaryTrack,
-                                    style = MaterialTheme.typography.titleSmall,
-                                    color = MaterialTheme.colorScheme.onSurface,
-                                    maxLines = 1,
-                                    overflow = TextOverflow.Ellipsis
-                                )
-                                if (!entry.artist.isNullOrEmpty()) {
-                                    Text(
-                                        text = entry.artist,
-                                        style = MaterialTheme.typography.bodySmall,
-                                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                                        maxLines = 1,
-                                        overflow = TextOverflow.Ellipsis
-                                    )
-                                }
-                            }
-                        }
-
-                        DropdownMenu(
-                            expanded = menuExpanded,
-                            onDismissRequest = { menuExpanded = false }
-                        ) {
-                            DropdownMenuItem(
-                                text = { Text("Copy track") },
-                                onClick = {
-                                    menuExpanded = false
-                                    copyToClipboard(context, trackText)
-                                }
-                            )
-                            DropdownMenuItem(
-                                text = { Text("Open in YouTube Music") },
-                                onClick = {
-                                    menuExpanded = false
-                                    openMusicSearch(context, trackText, "ytmusic")
-                                }
-                            )
-                            DropdownMenuItem(
-                                text = { Text("Open in Spotify") },
-                                onClick = {
-                                    menuExpanded = false
-                                    openMusicSearch(context, trackText, "spotify")
-                                }
-                            )
-                            DropdownMenuItem(
-                                text = { Text("Open in Apple Music") },
-                                onClick = {
-                                    menuExpanded = false
-                                    openMusicSearch(context, trackText, "applemusic")
-                                }
-                            )
-                            DropdownMenuItem(
-                                text = { Text("Open in SoundCloud") },
-                                onClick = {
-                                    menuExpanded = false
-                                    openMusicSearch(context, trackText, "soundcloud")
-                                }
-                            )
-                            DropdownMenuItem(
-                                text = { Text("Web Search") },
-                                onClick = {
-                                    menuExpanded = false
-                                    openMusicSearch(context, trackText, "web")
-                                }
-                            )
-                        }
-                    }
+                    PlayerHistoryEntryCard(entry = entry)
                 }
             }
         }
     }
 }
+
+@OptIn(ExperimentalFoundationApi::class)
+@Composable
+private fun PlayerHistoryEntryCard(entry: TrackHistoryEntry) {
+    val context = LocalContext.current
+    val primaryTrack = entry.track.ifBlank { entry.title }
+    val trackText = listOf(entry.artist, primaryTrack)
+        .filter { it.isNotBlank() }
+        .joinToString(" - ")
+    var menuExpanded by remember { mutableStateOf(false) }
+
+    Box {
+        ElevatedCard(
+            modifier = Modifier
+                .fillMaxWidth()
+                .combinedClickable(
+                    onClick = {},
+                    onLongClick = {
+                        if (trackText.isNotBlank()) {
+                            menuExpanded = true
+                        }
+                    }
+                )
+        ) {
+            Column(modifier = Modifier.padding(12.dp)) {
+                Text(
+                    text = primaryTrack,
+                    style = MaterialTheme.typography.titleSmall,
+                    color = MaterialTheme.colorScheme.onSurface,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis
+                )
+                if (!entry.artist.isNullOrEmpty()) {
+                    Text(
+                        text = entry.artist,
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis
+                    )
+                }
+            }
+        }
+
+        DropdownMenu(
+            expanded = menuExpanded,
+            onDismissRequest = { menuExpanded = false }
+        ) {
+            DropdownMenuItem(
+                text = { Text("Copy track") },
+                onClick = {
+                    menuExpanded = false
+                    copyToClipboard(context, trackText)
+                }
+            )
+            HISTORY_SEARCH_TARGETS.forEach { (id, label) ->
+                DropdownMenuItem(
+                    text = { Text(label) },
+                    onClick = {
+                        menuExpanded = false
+                        openMusicSearch(context, trackText, id)
+                    }
+                )
+            }
+        }
+    }
+}
+
+private val HISTORY_SEARCH_TARGETS = listOf(
+    "ytmusic" to "Open in YouTube Music",
+    "spotify" to "Open in Spotify",
+    "applemusic" to "Open in Apple Music",
+    "soundcloud" to "Open in SoundCloud",
+    "web" to "Web Search"
+)
 
 @Composable
 internal fun PlayerRecordingsTab(
