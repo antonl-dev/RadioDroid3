@@ -90,7 +90,7 @@ class PlayerService : JobIntentService(), RadioPlayer.PlayerListener {
 
     private var pauseReason = PauseReason.NONE
     private var lastErrorFromPlayer = -1
-    private var lastMeteredConnectionWarningTime: Long = 0
+    private val meteredWarningBypass = MeteredWarningBypass()
 
     private var toneGenerator: ToneGenerator? = null
     private var toneGeneratorStopRunnable: Runnable? = null
@@ -618,7 +618,7 @@ class PlayerService : JobIntentService(), RadioPlayer.PlayerListener {
         forceStopAudioWarning()
 
         if (pauseReason == PauseReason.METERED_CONNECTION) {
-            lastMeteredConnectionWarningTime = System.currentTimeMillis()
+            meteredWarningBypass.onWarned()
         }
 
         playbackLocks.release()
@@ -655,14 +655,9 @@ class PlayerService : JobIntentService(), RadioPlayer.PlayerListener {
         if (BuildConfig.DEBUG) Log.d(TAG, "resuming playback.")
         forceStopAudioWarning()
 
-        var bypassMeteredConnectionWarning = false
-        if (pauseReason == PauseReason.METERED_CONNECTION) {
-            val delta = System.currentTimeMillis() - lastMeteredConnectionWarningTime
-            bypassMeteredConnectionWarning = delta in 1 until METERED_CONNECTION_WARNING_COOLDOWN
-        }
-
+        val bypassMeteredConnectionWarning =
+            meteredWarningBypass.consume() && pauseReason == PauseReason.METERED_CONNECTION
         this.pauseReason = PauseReason.NONE
-        this.lastMeteredConnectionWarningTime = 0
 
         if (radioPlayer?.isPlaying() != true) {
             val radioDroidApp = application as RadioDroidApp
@@ -684,7 +679,7 @@ class PlayerService : JobIntentService(), RadioPlayer.PlayerListener {
         if (BuildConfig.DEBUG) Log.d(TAG, "stopping playback.")
 
         this.pauseReason = PauseReason.NONE
-        this.lastMeteredConnectionWarningTime = 0
+        meteredWarningBypass.reset()
         this.notificationIsActive = false
         cancelVolumeFade()
         shouldFadeInNextPlay = false
@@ -1155,7 +1150,6 @@ class PlayerService : JobIntentService(), RadioPlayer.PlayerListener {
         private const val REQUEST_CODE_SLEEP_TIMER = 1002
 
         private const val FULL_VOLUME = AudioFocusPolicy.FULL_VOLUME
-        private const val METERED_CONNECTION_WARNING_COOLDOWN = 20 * 1000
         private const val AUDIO_WARNING_DURATION = 2000
         private const val NORMAL_FADE_IN_DURATION_MS = 350L
         private const val ALARM_FADE_IN_DURATION_MS = 15_000L
