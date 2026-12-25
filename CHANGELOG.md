@@ -11,6 +11,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 
 ### Changed
 
+- Internal: the player service delegates the sleep timer, audio focus, wake and Wi-Fi locks, the metered-connection warning bypass and volume fades to dedicated, unit-tested classes; playback behaves as before
 - Android Auto: the Favourites and History lists update in the car as soon as they change on the phone (station added, removed or played); before, the car kept showing the list it had loaded when the app was opened
 
 ### Fixed
