@@ -4,6 +4,8 @@ import android.content.Context
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.OutlinedTextField
@@ -27,8 +29,8 @@ fun showAddCustomStationDialog(
     showComposeDialog(context) { dismiss ->
         AddCustomStationDialog(
             onDismiss = dismiss,
-            onAdd = { name, url, tags ->
-                val customStation = DataRadioStation.createCustom(name, url, tags)
+            onAdd = { name, url, tags, iconUrl ->
+                val customStation = DataRadioStation.createCustom(name, url, tags, iconUrl)
                 dismiss()
                 onAdded(customStation)
             }
@@ -39,18 +41,23 @@ fun showAddCustomStationDialog(
 @Composable
 internal fun AddCustomStationDialog(
     onDismiss: () -> Unit,
-    onAdd: (name: String, streamUrl: String, tags: String) -> Unit
+    onAdd: (name: String, streamUrl: String, tags: String, iconUrl: String) -> Unit
 ) {
     var name by remember { mutableStateOf("") }
     var streamUrl by remember { mutableStateOf("") }
     var tags by remember { mutableStateOf("") }
+    var iconUrl by remember { mutableStateOf("") }
+    val draftIconKey = remember { "custom_${System.currentTimeMillis()}" }
     var urlError by remember { mutableStateOf<String?>(null) }
 
     AlertDialog(
         onDismissRequest = onDismiss,
         title = { Text(stringResource(R.string.action_add_custom_station)) },
         text = {
-            Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+            Column(
+                modifier = Modifier.verticalScroll(rememberScrollState()),
+                verticalArrangement = Arrangement.spacedBy(10.dp)
+            ) {
                 OutlinedTextField(
                     value = name,
                     onValueChange = { name = it },
@@ -77,6 +84,11 @@ internal fun AddCustomStationDialog(
                     singleLine = true,
                     modifier = Modifier.fillMaxWidth()
                 )
+                StationIconPickerSection(
+                    stationUuidKey = draftIconKey,
+                    iconUrl = iconUrl,
+                    onIconUrlChange = { iconUrl = it }
+                )
             }
         },
         confirmButton = {
@@ -87,7 +99,7 @@ internal fun AddCustomStationDialog(
                 if (!validScheme || trimmedUrl.length < 10) {
                     urlError = "Enter a valid http:// or https:// stream URL"
                 } else {
-                    onAdd(name.trim().ifEmpty { trimmedUrl }, trimmedUrl, tags.trim())
+                    onAdd(name.trim().ifEmpty { trimmedUrl }, trimmedUrl, tags.trim(), iconUrl.trim())
                 }
             }) {
                 Text("Add")

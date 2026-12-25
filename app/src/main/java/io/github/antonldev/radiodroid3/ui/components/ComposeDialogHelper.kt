@@ -4,11 +4,14 @@ import android.content.Context
 import android.graphics.Color
 import android.graphics.drawable.ColorDrawable
 import androidx.activity.ComponentDialog
+import androidx.activity.compose.LocalActivityResultRegistryOwner
+import androidx.activity.result.ActivityResultRegistryOwner
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.platform.ComposeView
 import androidx.compose.ui.platform.ViewCompositionStrategy
 import io.github.antonldev.radiodroid3.ui.theme.RadioDroidTheme
@@ -29,8 +32,15 @@ fun showComposeDialog(
     val composeView = ComposeView(context).apply {
         setViewCompositionStrategy(ViewCompositionStrategy.DisposeOnViewTreeLifecycleDestroyed)
         setContent {
+            val registryOwner = context as? ActivityResultRegistryOwner
             RadioDroidTheme {
-                content { dialog.dismiss() }
+                if (registryOwner != null) {
+                    CompositionLocalProvider(LocalActivityResultRegistryOwner provides registryOwner) {
+                        content { dialog.dismiss() }
+                    }
+                } else {
+                    content { dialog.dismiss() }
+                }
             }
         }
     }

@@ -142,8 +142,8 @@ class FragmentStarred : Fragment(), IAdapterRefreshable {
                         onRemoveFavourite = { station ->
                             StationActions.removeFromFavourites(requireContext(), view, station)
                         },
-                        onAddCustomStation = { name, url, tags ->
-                            val customStation = DataRadioStation.createCustom(name, url, tags)
+                        onAddCustomStation = { name, url, tags, iconUrl ->
+                            val customStation = DataRadioStation.createCustom(name, url, tags, iconUrl)
                             StationActions.markAsFavourite(requireContext(), customStation)
                         }
                     )
@@ -245,7 +245,7 @@ private fun StarredScreen(
     onRefresh: () -> Unit,
     onStationClick: (DataRadioStation) -> Unit,
     onRemoveFavourite: (DataRadioStation) -> Unit,
-    onAddCustomStation: (name: String, streamUrl: String, tags: String) -> Unit
+    onAddCustomStation: (name: String, streamUrl: String, tags: String, iconUrl: String) -> Unit
 ) {
     var showAddDialog by remember { mutableStateOf(false) }
     var filterQuery by remember { mutableStateOf("") }
@@ -374,8 +374,8 @@ private fun StarredScreen(
     if (showAddDialog) {
         AddCustomStationDialog(
             onDismiss = { showAddDialog = false },
-            onAdd = { name, url, tags ->
-                onAddCustomStation(name, url, tags)
+            onAdd = { name, url, tags, iconUrl ->
+                onAddCustomStation(name, url, tags, iconUrl)
                 showAddDialog = false
             }
         )
