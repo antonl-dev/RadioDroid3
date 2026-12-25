@@ -244,7 +244,7 @@ class FragmentStations : FragmentBase(), IFragmentSearchable, StationsFilter.Dat
                             confirmHighBitrate(prompt, dontAskAgain)
                         },
                         onRefresh = { handleRefresh() },
-                        onRetry = { Search(lastSearchStyle, lastQuery) },
+                        onRetry = { search(lastSearchStyle, lastQuery) },
                         onGroupClick = { group, index -> onGroupClick(group, index) },
                         onStationClick = { station, index -> onStationClick(station, index) }
                     )
@@ -274,7 +274,7 @@ class FragmentStations : FragmentBase(), IFragmentSearchable, StationsFilter.Dat
         if (!lastQuery.isNullOrBlank()) {
             Log.d("STATIONS", "do queued search for: $lastQuery style=$lastSearchStyle")
             stationsFilter?.clearList()
-            Search(lastSearchStyle, lastQuery)
+            search(lastSearchStyle, lastQuery)
         } else if (vm.hasSearched) {
             lastQuery = vm.query
             lastSearchStyle = vm.searchStyle
@@ -327,7 +327,7 @@ class FragmentStations : FragmentBase(), IFragmentSearchable, StationsFilter.Dat
         } else if (searchEnabled) {
             uiState.update { it.copy(isRefreshing = true) }
             stationsFilter?.clearList()
-            Search(lastSearchStyle, lastQuery)
+            search(lastSearchStyle, lastQuery)
         }
     }
 
@@ -367,7 +367,7 @@ class FragmentStations : FragmentBase(), IFragmentSearchable, StationsFilter.Dat
         }
     }
 
-    override fun Search(searchStyle: StationsFilter.SearchStyle, query: String?) {
+    override fun search(searchStyle: StationsFilter.SearchStyle, query: String?) {
         if (searchStyle == StationsFilter.SearchStyle.ByName && query == null) {
             uiState.update { it.copy(focusSearchRequest = it.focusSearchRequest + 1) }
             return

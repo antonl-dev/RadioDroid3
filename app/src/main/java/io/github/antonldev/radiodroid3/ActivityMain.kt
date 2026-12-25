@@ -648,7 +648,7 @@ class ActivityMain : AppCompatActivity(),
             Log.d("MAIN", "received search request for tag 1: $searchTag")
             if (searchTag != null) {
                 Log.d("MAIN", "received search request for tag 2: $searchTag")
-                Search(StationsFilter.SearchStyle.ByTagExact, searchTag)
+                search(StationsFilter.SearchStyle.ByTagExact, searchTag)
             }
         }
     }
@@ -769,7 +769,7 @@ class ActivityMain : AppCompatActivity(),
             R.id.action_set_sleep_timer to { changeTimer() },
             R.id.action_driving_mode to { DrivingModeActivity.launch(this) },
             R.id.action_open_alarm to { openAlarmFragment() },
-            R.id.action_search to { Search(StationsFilter.SearchStyle.ByName, null) },
+            R.id.action_search to { search(StationsFilter.SearchStyle.ByName, null) },
             R.id.action_mpd to { selectMPDServer() },
             R.id.action_delete to { confirmDeleteForSelectedTab() },
             R.id.action_list_view to { setFavoritesIconsOnlyStyle(false) },
@@ -849,7 +849,7 @@ class ActivityMain : AppCompatActivity(),
         if (playerBottomSheet.state == BottomSheetBehavior.STATE_EXPANDED) {
             playerBottomSheet.state = BottomSheetBehavior.STATE_COLLAPSED
         }
-        Search(StationsFilter.SearchStyle.ByTagExact, tag)
+        search(StationsFilter.SearchStyle.ByTagExact, tag)
     }
 
     override fun onTimeSet(view: TimePicker, hourOfDay: Int, minute: Int) {
@@ -916,11 +916,11 @@ class ActivityMain : AppCompatActivity(),
         mNavigationView.menu.findItem(selectedMenuItem)?.isChecked = true
     }
 
-    fun Search(searchStyle: StationsFilter.SearchStyle, query: String?) {
-        Log.d("MAIN", "Search() searchstyle=$searchStyle query=$query")
+    fun search(searchStyle: StationsFilter.SearchStyle, query: String?) {
+        Log.d("MAIN", "search() searchstyle=$searchStyle query=$query")
         val currentFragment = mFragmentManager.fragments.lastOrNull()
         if (currentFragment is FragmentTabs) {
-            currentFragment.Search(searchStyle, query)
+            currentFragment.search(searchStyle, query)
         } else {
             val backStackTag = R.id.nav_item_stations.toString()
             val f = FragmentTabs()
@@ -933,7 +933,7 @@ class ActivityMain : AppCompatActivity(),
                 mNavigationView.menu.findItem(R.id.nav_item_stations)?.isChecked = true
             }
 
-            f.Search(searchStyle, query)
+            f.search(searchStyle, query)
             selectedMenuItem = R.id.nav_item_stations
             invalidateOptionsMenu()
         }
@@ -943,7 +943,7 @@ class ActivityMain : AppCompatActivity(),
         Log.d("MAIN", "searchStations() $query")
         val currentFragment = mFragmentManager.fragments.lastOrNull()
         if (currentFragment is IFragmentSearchable) {
-            currentFragment.Search(StationsFilter.SearchStyle.ByName, query)
+            currentFragment.search(StationsFilter.SearchStyle.ByName, query)
         }
     }
 
@@ -1007,7 +1007,7 @@ class ActivityMain : AppCompatActivity(),
     @JvmOverloads
     fun focusSearchView(tvOnly: Boolean = true) {
         if (!tvOnly || isRunningOnTV) {
-            Search(StationsFilter.SearchStyle.ByName, null)
+            search(StationsFilter.SearchStyle.ByName, null)
         }
     }
 

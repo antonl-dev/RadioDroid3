@@ -115,7 +115,7 @@ class FragmentServerInfo : Fragment(), IFragmentRefreshable {
         }
     }
 
-    override fun Refresh() {
+    override fun refresh() {
         download(true)
     }
 

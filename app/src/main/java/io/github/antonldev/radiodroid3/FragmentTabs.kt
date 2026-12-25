@@ -63,7 +63,7 @@ class FragmentTabs : Fragment(), IFragmentRefreshable, IFragmentSearchable {
         val searchViewModel = ViewModelProvider(requireActivity())[SearchViewModel::class.java]
         if (hasQueuedSearch) {
             Log.d("TABS", "do queued search by name:$queuedSearchQuery")
-            Search(queuedSearchStyle, queuedSearchQuery)
+            search(queuedSearchStyle, queuedSearchQuery)
         } else {
             val savedTab = searchViewModel.selectedTabIndex
             if (savedTab in activeTabs.indices) {
@@ -179,7 +179,7 @@ class FragmentTabs : Fragment(), IFragmentRefreshable, IFragmentSearchable {
                         hasQueuedSearch = false
                         queuedSearchQuery = null
                         queuedSearchStyle = StationsFilter.SearchStyle.ByName
-                        searchFrag.Search(style, query)
+                        searchFrag.search(style, query)
                     }
                 }
                 (activity as? ActivityMain)?.updateBackPressedCallbackState()
@@ -237,7 +237,7 @@ class FragmentTabs : Fragment(), IFragmentRefreshable, IFragmentSearchable {
         hasQueuedSearch = false
         queuedSearchQuery = null
         queuedSearchStyle = StationsFilter.SearchStyle.ByName
-        Search(style, query)
+        search(style, query)
     }
 
     private fun createStationsTabFragment(url: String, enableSearch: Boolean): FragmentStations =
@@ -253,7 +253,7 @@ class FragmentTabs : Fragment(), IFragmentRefreshable, IFragmentSearchable {
         return childFragmentManager.findFragmentByTag("f$position")
     }
 
-    override fun Search(searchStyle: StationsFilter.SearchStyle, query: String?) {
+    override fun search(searchStyle: StationsFilter.SearchStyle, query: String?) {
         Log.d("TABS", "Search = $query searchStyle=$searchStyle")
         val pager = viewPager
         if (pager != null && searchAdapterIndex >= 0) {
@@ -266,7 +266,7 @@ class FragmentTabs : Fragment(), IFragmentRefreshable, IFragmentSearchable {
             if (searchFrag != null) {
                 hasQueuedSearch = false
                 queuedSearchQuery = null
-                searchFrag.Search(searchStyle, query)
+                searchFrag.search(searchStyle, query)
             } else {
                 queuedSearchQuery = query
                 queuedSearchStyle = searchStyle
@@ -302,7 +302,7 @@ class FragmentTabs : Fragment(), IFragmentRefreshable, IFragmentSearchable {
         return canNavigate
     }
 
-    override fun Refresh() {
+    override fun refresh() {
         val fragment = getCurrentFragment()
         if (fragment is FragmentBase) {
             fragment.DownloadUrl(true)

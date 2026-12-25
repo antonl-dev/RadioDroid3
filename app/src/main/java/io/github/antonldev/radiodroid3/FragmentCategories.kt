@@ -88,7 +88,7 @@ class FragmentCategories : FragmentBase() {
 
     private fun clickOnItem(theData: DataCategory) {
         val m = activity as? ActivityMain ?: return
-        m.Search(searchStyle, theData.name)
+        m.search(searchStyle, theData.name)
     }
 
     private fun applyFilterAndSort(
