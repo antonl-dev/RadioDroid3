@@ -118,6 +118,28 @@ private val accentPalettes: Map<AccentColor, AccentPalette> = mapOf(
     )
 )
 
+private val LightSecondary = Color(0xFF535F70)
+private val LightOnSecondary = Color(0xFFFFFFFF)
+private val LightTertiary = Color(0xFFE0347F)
+private val LightOnTertiary = Color(0xFFFFFFFF)
+private val LightTertiaryContainer = Color(0xFFFFD8E4)
+private val LightOnTertiaryContainer = Color(0xFF3E001D)
+private val LightBackground = Color(0xFFFDFBFF)
+private val LightOnBackground = Color(0xFF1A1C1E)
+private val LightSurfaceVariant = Color(0xFFDFE2EB)
+private val LightOnSurfaceVariant = Color(0xFF43474E)
+
+private val DarkSecondary = Color(0xFFBBC7DB)
+private val DarkOnSecondary = Color(0xFF253140)
+private val DarkTertiary = Color(0xFFFFB0C8)
+private val DarkOnTertiary = Color(0xFF650033)
+private val DarkTertiaryContainer = Color(0xFF8E004A)
+private val DarkOnTertiaryContainer = Color(0xFFFFD8E4)
+private val DarkBackground = Color(0xFF1A1C1E)
+private val DarkOnBackground = Color(0xFFE2E2E6)
+private val DarkSurfaceVariant = Color(0xFF43474E)
+private val DarkOnSurfaceVariant = Color(0xFFC3C7CF)
+
 private fun buildLightColorScheme(accent: AccentColor): ColorScheme {
     val p = accentPalettes[accent] ?: accentPalettes.getValue(AccentColor.BLUE)
     return lightColorScheme(
@@ -125,20 +147,20 @@ private fun buildLightColorScheme(accent: AccentColor): ColorScheme {
         onPrimary = p.lightOnPrimary,
         primaryContainer = p.lightPrimaryContainer,
         onPrimaryContainer = p.lightOnPrimaryContainer,
-        secondary = Color(0xFF535F70),
-        onSecondary = Color(0xFFFFFFFF),
+        secondary = LightSecondary,
+        onSecondary = LightOnSecondary,
         secondaryContainer = p.lightSecondaryContainer,
         onSecondaryContainer = p.lightOnSecondaryContainer,
-        tertiary = Color(0xFFE0347F),
-        onTertiary = Color(0xFFFFFFFF),
-        tertiaryContainer = Color(0xFFFFD8E4),
-        onTertiaryContainer = Color(0xFF3E001D),
-        background = Color(0xFFFDFBFF),
-        onBackground = Color(0xFF1A1C1E),
-        surface = Color(0xFFFDFBFF),
-        onSurface = Color(0xFF1A1C1E),
-        surfaceVariant = Color(0xFFDFE2EB),
-        onSurfaceVariant = Color(0xFF43474E)
+        tertiary = LightTertiary,
+        onTertiary = LightOnTertiary,
+        tertiaryContainer = LightTertiaryContainer,
+        onTertiaryContainer = LightOnTertiaryContainer,
+        background = LightBackground,
+        onBackground = LightOnBackground,
+        surface = LightBackground,
+        onSurface = LightOnBackground,
+        surfaceVariant = LightSurfaceVariant,
+        onSurfaceVariant = LightOnSurfaceVariant
     )
 }
 
@@ -149,20 +171,20 @@ private fun buildDarkColorScheme(accent: AccentColor): ColorScheme {
         onPrimary = p.darkOnPrimary,
         primaryContainer = p.darkPrimaryContainer,
         onPrimaryContainer = p.darkOnPrimaryContainer,
-        secondary = Color(0xFFBBC7DB),
-        onSecondary = Color(0xFF253140),
+        secondary = DarkSecondary,
+        onSecondary = DarkOnSecondary,
         secondaryContainer = p.darkSecondaryContainer,
         onSecondaryContainer = p.darkOnSecondaryContainer,
-        tertiary = Color(0xFFFFB0C8),
-        onTertiary = Color(0xFF650033),
-        tertiaryContainer = Color(0xFF8E004A),
-        onTertiaryContainer = Color(0xFFFFD8E4),
-        background = Color(0xFF1A1C1E),
-        onBackground = Color(0xFFE2E2E6),
-        surface = Color(0xFF1A1C1E),
-        onSurface = Color(0xFFE2E2E6),
-        surfaceVariant = Color(0xFF43474E),
-        onSurfaceVariant = Color(0xFFC3C7CF)
+        tertiary = DarkTertiary,
+        onTertiary = DarkOnTertiary,
+        tertiaryContainer = DarkTertiaryContainer,
+        onTertiaryContainer = DarkOnTertiaryContainer,
+        background = DarkBackground,
+        onBackground = DarkOnBackground,
+        surface = DarkBackground,
+        onSurface = DarkOnBackground,
+        surfaceVariant = DarkSurfaceVariant,
+        onSurfaceVariant = DarkOnSurfaceVariant
     )
 }
 

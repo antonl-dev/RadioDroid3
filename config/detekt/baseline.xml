@@ -35,22 +35,6 @@
     <ID>FunctionNaming:Utils.kt$Utils$@JvmStatic fun IconicsIcon(context: Context, icon: IIcon): IconicsDrawable</ID>
     <ID>LargeClass:ActivityMain.kt$ActivityMain : AppCompatActivityOnNavigationItemSelectedListenerOnItemSelectedListenerOnFileSelectedListenerOnTimeSetListenerSearchPreferenceResultListenerCastAwareActivity</ID>
     <ID>LargeClass:PlayerService.kt$PlayerService : JobIntentServicePlayerListener</ID>
-    <ID>MagicNumber:Theme.kt$0xFF1A1C1E</ID>
-    <ID>MagicNumber:Theme.kt$0xFF253140</ID>
-    <ID>MagicNumber:Theme.kt$0xFF3E001D</ID>
-    <ID>MagicNumber:Theme.kt$0xFF43474E</ID>
-    <ID>MagicNumber:Theme.kt$0xFF535F70</ID>
-    <ID>MagicNumber:Theme.kt$0xFF650033</ID>
-    <ID>MagicNumber:Theme.kt$0xFF8E004A</ID>
-    <ID>MagicNumber:Theme.kt$0xFFBBC7DB</ID>
-    <ID>MagicNumber:Theme.kt$0xFFC3C7CF</ID>
-    <ID>MagicNumber:Theme.kt$0xFFDFE2EB</ID>
-    <ID>MagicNumber:Theme.kt$0xFFE0347F</ID>
-    <ID>MagicNumber:Theme.kt$0xFFE2E2E6</ID>
-    <ID>MagicNumber:Theme.kt$0xFFFDFBFF</ID>
-    <ID>MagicNumber:Theme.kt$0xFFFFB0C8</ID>
-    <ID>MagicNumber:Theme.kt$0xFFFFD8E4</ID>
-    <ID>MagicNumber:Theme.kt$0xFFFFFFFF</ID>
     <ID>TooManyFunctions:ActivityMain.kt$ActivityMain : AppCompatActivityOnNavigationItemSelectedListenerOnItemSelectedListenerOnFileSelectedListenerOnTimeSetListenerSearchPreferenceResultListenerCastAwareActivity</ID>
     <ID>TooManyFunctions:DataRadioStation.kt$DataRadioStation : Parcelable</ID>
     <ID>TooManyFunctions:ExoPlayerWrapper.kt$ExoPlayerWrapper : PlayerWrapperIcyDataSourceListenerListener</ID>
