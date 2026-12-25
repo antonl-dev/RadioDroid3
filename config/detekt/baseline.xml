@@ -3,8 +3,6 @@
   <ManuallySuppressedIssues/>
   <CurrentIssues>
     <ID>CyclomaticComplexMethod:ActivityMain.kt$ActivityMain$override fun onOptionsItemSelected(menuItem: MenuItem): Boolean</ID>
-    <ID>CyclomaticComplexMethod:DataRadioStation.kt$DataRadioStation.Companion$@JvmStatic fun DecodeJson(result: String?): List&lt;DataRadioStation&gt;</ID>
-    <ID>CyclomaticComplexMethod:DataRadioStation.kt$DataRadioStation.Companion$@JvmStatic fun DecodeJsonSingle(result: String?): DataRadioStation?</ID>
     <ID>CyclomaticComplexMethod:FragmentBase.kt$FragmentBase$@JvmOverloads fun DownloadUrl(forceUpdate: Boolean, displayProgress: Boolean = true)</ID>
     <ID>CyclomaticComplexMethod:FragmentPlayerSmall.kt$@Composable private fun MiniPlayerBar( station: DataRadioStation?, stationName: String, streamTitle: String, isPlaying: Boolean, isBuffering: Boolean, showRewind: Boolean, isBehindLive: Boolean, role: FragmentPlayerSmall.Role, shouldLoadIcons: Boolean, useCircularIcons: Boolean, onToggleExpand: () -&gt; Unit, onPlayPause: () -&gt; Unit, onRewindClick: () -&gt; Unit, onShowHomepage: (DataRadioStation) -&gt; Unit, onShare: (DataRadioStation) -&gt; Unit, onSetAlarm: (DataRadioStation) -&gt; Unit, onDeleteHistory: () -&gt; Unit )</ID>
     <ID>CyclomaticComplexMethod:FragmentSettings.kt$FragmentSettings$override fun onCreatePreferences(bundle: Bundle?, s: String?)</ID>
@@ -203,8 +201,6 @@
     <ID>MagicNumber:Utils.kt$Utils$60</ID>
     <ID>MagicNumber:Utils.kt$Utils$65535</ID>
     <ID>NestedBlockDepth:ActivityMain.kt$ActivityMain$override fun onCreate(savedInstanceState: Bundle?)</ID>
-    <ID>NestedBlockDepth:DataRadioStation.kt$DataRadioStation.Companion$@JvmStatic fun DecodeJson(result: String?): List&lt;DataRadioStation&gt;</ID>
-    <ID>NestedBlockDepth:DataRadioStation.kt$DataRadioStation.Companion$@JvmStatic fun DecodeJsonSingle(result: String?): DataRadioStation?</ID>
     <ID>NestedBlockDepth:StreamProxy.kt$StreamProxy$@Throws(Exception::class) private fun proxyDefaultStream( info: ShoutcastInfo?, responseBody: ResponseBody, outStream: OutputStream )</ID>
     <ID>NestedBlockDepth:StreamProxy.kt$StreamProxy$private fun connectToStream()</ID>
     <ID>ReturnCount:ActivityMain.kt$ActivityMain$@Suppress("GestureBackNavigation") override fun onKeyDown(keyCode: Int, event: KeyEvent): Boolean</ID>

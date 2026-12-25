@@ -310,152 +310,99 @@ class DataRadioStation : Parcelable {
         @JvmStatic
         fun DecodeJson(result: String?): List<DataRadioStation> {
             val list = ArrayList<DataRadioStation>()
-            if (result != null && TextUtils.isGraphic(result)) {
-                try {
-                    val jsonArray = JSONArray(result)
-                    for (i in 0 until jsonArray.length()) {
-                        try {
-                            val anObject = jsonArray.getJSONObject(i)
-                            val aStation = DataRadioStation()
-                            aStation.Name = anObject.getString("name")
-                            aStation.StreamUrl = ""
-                            if (anObject.has("url")) {
-                                aStation.StreamUrl = anObject.getString("url")
-                            }
-                            if (anObject.has("stationuuid")) {
-                                aStation.StationUuid = anObject.getString("stationuuid")
-                            }
-                            if (!aStation.hasValidUuid()) {
-                                aStation.StationId = anObject.getString("id")
-                            }
-                            if (anObject.has("changeuuid")) {
-                                aStation.ChangeUuid = anObject.getString("changeuuid")
-                            }
-                            aStation.Votes = anObject.getInt("votes")
-                            if (anObject.has("refreshretrycount")) {
-                                aStation.RefreshRetryCount = anObject.getInt("refreshretrycount")
-                            } else {
-                                aStation.RefreshRetryCount = 0
-                            }
-                            aStation.HomePageUrl = anObject.getString("homepage")
-                            aStation.TagsAll = anObject.getString("tags")
-                            aStation.Country = anObject.getString("country")
-                            if (anObject.has("countrycode")) {
-                                aStation.CountryCode = anObject.getString("countrycode")
-                            }
-                            aStation.State = anObject.getString("state")
-                            aStation.IconUrl = anObject.getString("favicon")
-                            aStation.Language = anObject.getString("language")
-                            aStation.ClickCount = anObject.getInt("clickcount")
-                            if (anObject.has("clicktrend")) {
-                                aStation.ClickTrend = anObject.getInt("clicktrend")
-                            }
-                            if (anObject.has("bitrate")) {
-                                aStation.Bitrate = anObject.getInt("bitrate")
-                            }
-                            if (anObject.has("codec")) {
-                                aStation.Codec = anObject.getString("codec")
-                            }
-                            if (anObject.has("lastcheckok")) {
-                                aStation.Working = anObject.getInt("lastcheckok") != 0
-                            }
-                            if (anObject.has("ssl_error")) {
-                                aStation.SslError = anObject.optInt("ssl_error", 0) != 0
-                            }
-                            if (anObject.has("url_resolved")) {
-                                aStation.StreamUrlResolved = anObject.optString("url_resolved", "")
-                                if (aStation.StreamUrl.isBlank() && aStation.StreamUrlResolved.isNotBlank()) {
-                                    aStation.StreamUrl = aStation.StreamUrlResolved
-                                }
-                            }
-                            if (anObject.has("hls")) {
-                                aStation.Hls = anObject.getInt("hls") != 0
-                            }
-                            if (anObject.has("DeletedOnServer")) {
-                                aStation.DeletedOnServer = anObject.getInt("DeletedOnServer") != 0
-                            }
-
-                            aStation.fixStationFields()
-                            list.add(aStation)
-                        } catch (e: JSONException) {
-                            Log.e(TAG, "DecodeJson() #2 $e")
-                        }
+            if (result == null || !TextUtils.isGraphic(result)) return list
+            try {
+                val jsonArray = JSONArray(result)
+                for (i in 0 until jsonArray.length()) {
+                    try {
+                        list.add(fromJsonObject(jsonArray.getJSONObject(i), parseHls = true))
+                    } catch (e: JSONException) {
+                        Log.e(TAG, "DecodeJson() #2 $e")
                     }
-                } catch (e: JSONException) {
-                    Log.e(TAG, "DecodeJson() #1 $e")
                 }
+            } catch (e: JSONException) {
+                Log.e(TAG, "DecodeJson() #1 $e")
             }
             return list
         }
 
         @JvmStatic
         fun DecodeJsonSingle(result: String?): DataRadioStation? {
-            if (result != null && TextUtils.isGraphic(result)) {
-                try {
-                    val anObject = JSONObject(result)
-                    val aStation = DataRadioStation()
-                    aStation.Name = anObject.getString("name")
-                    aStation.StreamUrl = ""
-                    if (anObject.has("url")) {
-                        aStation.StreamUrl = anObject.getString("url")
-                    }
-                    if (anObject.has("stationuuid")) {
-                        aStation.StationUuid = anObject.getString("stationuuid")
-                    }
-                    if (!aStation.hasValidUuid()) {
-                        aStation.StationId = anObject.getString("id")
-                    }
-                    if (anObject.has("changeuuid")) {
-                        aStation.ChangeUuid = anObject.getString("changeuuid")
-                    }
-                    aStation.Votes = anObject.getInt("votes")
-                    if (anObject.has("refreshretrycount")) {
-                        aStation.RefreshRetryCount = anObject.getInt("refreshretrycount")
-                    } else {
-                        aStation.RefreshRetryCount = 0
-                    }
-                    aStation.HomePageUrl = anObject.getString("homepage")
-                    aStation.TagsAll = anObject.getString("tags")
-                    aStation.Country = anObject.getString("country")
-                    if (anObject.has("countrycode")) {
-                        aStation.CountryCode = anObject.getString("countrycode")
-                    }
-                    aStation.State = anObject.getString("state")
-                    aStation.IconUrl = anObject.getString("favicon")
-                    aStation.Language = anObject.getString("language")
-                    aStation.ClickCount = anObject.getInt("clickcount")
-                    if (anObject.has("clicktrend")) {
-                        aStation.ClickTrend = anObject.getInt("clicktrend")
-                    }
-                    if (anObject.has("bitrate")) {
-                        aStation.Bitrate = anObject.getInt("bitrate")
-                    }
-                    if (anObject.has("codec")) {
-                        aStation.Codec = anObject.getString("codec")
-                    }
-                    if (anObject.has("lastcheckok")) {
-                        aStation.Working = anObject.getInt("lastcheckok") != 0
-                    }
-                    if (anObject.has("ssl_error")) {
-                        aStation.SslError = anObject.optInt("ssl_error", 0) != 0
-                    }
-                    if (anObject.has("url_resolved")) {
-                        aStation.StreamUrlResolved = anObject.optString("url_resolved", "")
-                        if (aStation.StreamUrl.isBlank() && aStation.StreamUrlResolved.isNotBlank()) {
-                            aStation.StreamUrl = aStation.StreamUrlResolved
-                        }
-                    }
-                    if (anObject.has("DeletedOnServer")) {
-                        aStation.DeletedOnServer = anObject.getInt("DeletedOnServer") != 0
-                    }
+            if (result == null || !TextUtils.isGraphic(result)) return null
+            return try {
+                fromJsonObject(JSONObject(result), parseHls = false)
+            } catch (e: JSONException) {
+                Log.e(TAG, "DecodeJsonSingle() $e")
+                null
+            }
+        }
 
-                    aStation.fixStationFields()
-                    return aStation
-                } catch (e: JSONException) {
-                    Log.e(TAG, "DecodeJsonSingle() $e")
+        private fun fromJsonObject(anObject: JSONObject, parseHls: Boolean): DataRadioStation {
+            val aStation = DataRadioStation()
+            aStation.Name = anObject.getString("name")
+            aStation.StreamUrl = if (anObject.has("url")) anObject.getString("url") else ""
+            if (anObject.has("stationuuid")) {
+                aStation.StationUuid = anObject.getString("stationuuid")
+            }
+            if (!aStation.hasValidUuid()) {
+                aStation.StationId = anObject.getString("id")
+            }
+            if (anObject.has("changeuuid")) {
+                aStation.ChangeUuid = anObject.getString("changeuuid")
+            }
+            aStation.Votes = anObject.getInt("votes")
+            aStation.RefreshRetryCount = if (anObject.has("refreshretrycount")) {
+                anObject.getInt("refreshretrycount")
+            } else {
+                0
+            }
+            aStation.HomePageUrl = anObject.getString("homepage")
+            aStation.TagsAll = anObject.getString("tags")
+            aStation.Country = anObject.getString("country")
+            if (anObject.has("countrycode")) {
+                aStation.CountryCode = anObject.getString("countrycode")
+            }
+            aStation.State = anObject.getString("state")
+            aStation.IconUrl = anObject.getString("favicon")
+            aStation.Language = anObject.getString("language")
+            aStation.ClickCount = anObject.getInt("clickcount")
+            populateOptionalPlaybackFields(aStation, anObject, parseHls)
+            aStation.fixStationFields()
+            return aStation
+        }
+
+        private fun populateOptionalPlaybackFields(
+            aStation: DataRadioStation,
+            anObject: JSONObject,
+            parseHls: Boolean
+        ) {
+            if (anObject.has("clicktrend")) {
+                aStation.ClickTrend = anObject.getInt("clicktrend")
+            }
+            if (anObject.has("bitrate")) {
+                aStation.Bitrate = anObject.getInt("bitrate")
+            }
+            if (anObject.has("codec")) {
+                aStation.Codec = anObject.getString("codec")
+            }
+            if (anObject.has("lastcheckok")) {
+                aStation.Working = anObject.getInt("lastcheckok") != 0
+            }
+            if (anObject.has("ssl_error")) {
+                aStation.SslError = anObject.optInt("ssl_error", 0) != 0
+            }
+            if (anObject.has("url_resolved")) {
+                aStation.StreamUrlResolved = anObject.optString("url_resolved", "")
+                if (aStation.StreamUrl.isBlank() && aStation.StreamUrlResolved.isNotBlank()) {
+                    aStation.StreamUrl = aStation.StreamUrlResolved
                 }
             }
-            return null
+            if (parseHls && anObject.has("hls")) {
+                aStation.Hls = anObject.getInt("hls") != 0
+            }
+            if (anObject.has("DeletedOnServer")) {
+                aStation.DeletedOnServer = anObject.getInt("DeletedOnServer") != 0
+            }
         }
 
         const val CUSTOM_UUID_PREFIX = "custom-"
