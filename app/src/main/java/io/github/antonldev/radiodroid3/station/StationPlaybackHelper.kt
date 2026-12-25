@@ -27,33 +27,33 @@ internal object StationPlaybackHelper {
         val isRestricted = ConnectivityChecker.isDataSaverActive(context) ||
             ConnectivityChecker.getCurrentConnectionType(context) == ConnectivityChecker.ConnectionType.METERED
 
-        if (!saveData || !isRestricted) {
-            return StationGroupClickAction.Play(group.primary, pos)
-        }
-
         val maxBitrate = prefs.getString("data_saver_max_bitrate", DEFAULT_MAX_BITRATE_KBPS.toString())
             ?.toIntOrNull() ?: DEFAULT_MAX_BITRATE_KBPS
-        if (group.primary.Bitrate in 1..maxBitrate) {
-            return StationGroupClickAction.Play(group.primary, pos)
+        val lowerVariant = if (saveData && isRestricted && group.primary.Bitrate !in 1..maxBitrate) {
+            StationAggregator.selectVariantForLimit(group.variants, maxBitrate)
+        } else {
+            null
         }
 
-        val lowerVariant = StationAggregator.selectVariantForLimit(group.variants, maxBitrate)
-        return if (lowerVariant != null) {
-            Toast.makeText(
-                context,
-                "Data Saver: switched to ${lowerVariant.Bitrate} kbps",
-                Toast.LENGTH_SHORT
-            ).show()
-            StationGroupClickAction.Play(lowerVariant, pos)
-        } else if (group.primary.Bitrate > maxBitrate &&
-            prefs.getBoolean(PREF_DATA_SAVER_WARN_HIGH_BITRATE, true)
-        ) {
-            val mbPerHour = (group.primary.Bitrate * SECONDS_PER_HOUR) / BITS_PER_BYTE / KILOBITS_PER_MEGABIT
-            StationGroupClickAction.PromptHighBitrate(
-                FragmentStations.HighBitratePrompt(group.primary, pos, mbPerHour)
-            )
-        } else {
-            StationGroupClickAction.Play(group.primary, pos)
+        return when {
+            !saveData || !isRestricted || group.primary.Bitrate in 1..maxBitrate ->
+                StationGroupClickAction.Play(group.primary, pos)
+            lowerVariant != null -> {
+                Toast.makeText(
+                    context,
+                    "Data Saver: switched to ${lowerVariant.Bitrate} kbps",
+                    Toast.LENGTH_SHORT
+                ).show()
+                StationGroupClickAction.Play(lowerVariant, pos)
+            }
+            group.primary.Bitrate > maxBitrate &&
+                prefs.getBoolean(PREF_DATA_SAVER_WARN_HIGH_BITRATE, true) -> {
+                val mbPerHour = (group.primary.Bitrate * SECONDS_PER_HOUR) / BITS_PER_BYTE / KILOBITS_PER_MEGABIT
+                StationGroupClickAction.PromptHighBitrate(
+                    FragmentStations.HighBitratePrompt(group.primary, pos, mbPerHour)
+                )
+            }
+            else -> StationGroupClickAction.Play(group.primary, pos)
         }
     }
 }

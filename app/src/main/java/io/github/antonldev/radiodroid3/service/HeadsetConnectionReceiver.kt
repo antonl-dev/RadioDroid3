@@ -17,22 +17,14 @@ class HeadsetConnectionReceiver : BroadcastReceiver() {
     private var headsetConnected: Boolean? = null
 
     override fun onReceive(context: Context, intent: Intent) {
-        if (PlayerServiceUtil.getPauseReason() != PauseReason.BECAME_NOISY) {
-            return
-        }
-
         val sharedPref = PreferenceManager.getDefaultSharedPreferences(context)
-
         val resumeOnWiredHeadset = sharedPref.getBoolean("auto_resume_on_wired_headset_connection", false)
         val resumeOnBluetoothHeadset = sharedPref.getBoolean("auto_resume_on_bluetooth_a2dp_connection", false)
 
-        if (!resumeOnWiredHeadset && !resumeOnBluetoothHeadset) {
-            return
-        }
-
-        if (PlayerServiceUtil.isPlaying()) {
-            return
-        }
+        val shouldCheck = PlayerServiceUtil.getPauseReason() == PauseReason.BECAME_NOISY &&
+            (resumeOnWiredHeadset || resumeOnBluetoothHeadset) &&
+            !PlayerServiceUtil.isPlaying()
+        if (!shouldCheck) return
 
         var play = false
 

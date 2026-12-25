@@ -63,18 +63,17 @@ class MPDServerData {
         connected = true
     }
 
-    fun contentEquals(o: MPDServerData?): Boolean {
-        if (o == null) return false
-        if (id != o.id) return false
-        if (port != o.port) return false
-        if (isReachable != o.isReachable) return false
-        if (volume != o.volume) return false
-        if (connected != o.connected) return false
-        if (password != o.password) return false
-        if (name != o.name) return false
-        if (hostname != o.hostname) return false
-        return status == o.status
-    }
+    fun contentEquals(o: MPDServerData?): Boolean =
+        o != null &&
+            id == o.id &&
+            port == o.port &&
+            isReachable == o.isReachable &&
+            volume == o.volume &&
+            connected == o.connected &&
+            password == o.password &&
+            name == o.name &&
+            hostname == o.hostname &&
+            status == o.status
 
     override fun equals(other: Any?): Boolean {
         if (this === other) return true

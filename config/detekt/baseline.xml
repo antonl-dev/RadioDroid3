@@ -208,16 +208,12 @@
     <ID>ReturnCount:FragmentStations.kt$FragmentStations$override fun RefreshListGui()</ID>
     <ID>ReturnCount:FragmentTabs.kt$FragmentTabs$fun navigateBackFromSearch(): Boolean</ID>
     <ID>ReturnCount:FragmentTabs.kt$FragmentTabs$private fun getAutoDetectedCountryCode(ctx: Context): String?</ID>
-    <ID>ReturnCount:HeadsetConnectionReceiver.kt$HeadsetConnectionReceiver$override fun onReceive(context: Context, intent: Intent)</ID>
-    <ID>ReturnCount:MPDServerData.kt$MPDServerData$fun contentEquals(o: MPDServerData?): Boolean</ID>
-    <ID>ReturnCount:MusicSearchDialog.kt$internal fun resolveDefaultMusicProvider( context: Context, providerId: String? ): Pair&lt;MusicSearchProvider, android.graphics.drawable.Drawable?&gt;</ID>
     <ID>ReturnCount:PlayerService.kt$PlayerService$private fun handleStartAction(intent: Intent): Boolean</ID>
     <ID>ReturnCount:RadioAlarmManager.kt$RadioAlarmManager$private fun parseAlarm( sharedPref: android.content.SharedPreferences, gson: Gson, id: String ): DataRadioStationAlarm?</ID>
     <ID>ReturnCount:RadioBrowserServerManager.kt$RadioBrowserServerManager$private fun isServerAvailable(serverName: String, httpClient: OkHttpClient, context: Context?): Boolean</ID>
     <ID>ReturnCount:RingBufferDataSource.kt$RingBufferDataSource$@Throws(IOException::class) override fun read(buffer: ByteArray, offset: Int, readLength: Int): Int</ID>
     <ID>ReturnCount:RingBufferDataSource.kt$RingBufferDataSource$private fun measuredBytesPerSecond(): Long</ID>
     <ID>ReturnCount:SearchQueryParser.kt$SearchQueryParser$fun parse(raw: String): ParsedQuery</ID>
-    <ID>ReturnCount:StationPlaybackHelper.kt$StationPlaybackHelper$fun resolveGroupClick( context: Context, group: StationGroup, pos: Int ): StationGroupClickAction</ID>
     <ID>ReturnCount:StationSaveManager.kt$StationSaveManager$fun LoadM3UInternal(filePath: String?, fileName: String): List&lt;DataRadioStation&gt;?</ID>
     <ID>ReturnCount:StationSaveManager.kt$StationSaveManager$fun SaveM3UInternal(filePath: String?, fileName: String): Boolean</ID>
     <ID>ReturnCount:StationSaveManager.kt$StationSaveManager$fun getNextById(id: String): DataRadioStation?</ID>
@@ -229,8 +225,6 @@
     <ID>ReturnCount:StationsFilter.kt$StationsFilter$private fun resolveBaseStations( rawQuery: String, parsed: SearchQueryParser.ParsedQuery, effectiveStyle: SearchStyle, query: String, localFilter: String ): StationResolution</ID>
     <ID>ReturnCount:TvNavigationHelper.kt$TvNavigationHelper$private fun focusLastNavigationItem(navigationView: NavigationView)</ID>
     <ID>ReturnCount:TvNavigationHelper.kt$TvNavigationHelper$private fun focusNavigationMenuItemByFragment(navigationView: NavigationView, menuItemId: Int)</ID>
-    <ID>ReturnCount:UpdateChecker.kt$UpdateChecker$fun isNewerVersion(latestTag: String, currentVersion: String): Boolean</ID>
-    <ID>ReturnCount:UpdateChecker.kt$UpdateChecker$fun parseLatestRelease(json: String): ReleaseInfo?</ID>
     <ID>ReturnCount:Utils.kt$Utils$@JvmStatic fun downloadFeedRelative( httpClient: OkHttpClient, ctx: Context, theRelativeUri: String, forceUpdate: Boolean, dictParams: Map&lt;String, String&gt;? ): String?</ID>
     <ID>ReturnCount:Utils.kt$Utils$@JvmStatic fun getCacheFile(ctx: Context, theURI: String): String?</ID>
     <ID>ReturnCount:Utils.kt$Utils$@JvmStatic fun resolvePlayableStreamUrl(httpClient: OkHttpClient, ctx: Context, station: DataRadioStation): String?</ID>

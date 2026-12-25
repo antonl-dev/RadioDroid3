@@ -34,14 +34,12 @@ object UpdateChecker {
             val obj = JsonParser.parseString(json).asJsonObject
             val isDraft = obj.get("draft")?.takeIf { it.isJsonPrimitive }?.asBoolean == true
             val isPrerelease = obj.get("prerelease")?.takeIf { it.isJsonPrimitive }?.asBoolean == true
-            if (isDraft || isPrerelease) return null
-
             val tagName = obj.get("tag_name")?.takeIf { it.isJsonPrimitive }?.asString?.trim().orEmpty()
             val htmlUrl = obj.get("html_url")?.takeIf { it.isJsonPrimitive }?.asString?.trim().orEmpty()
-            if (tagName.isEmpty() || htmlUrl.isEmpty()) return null
-
             val notes = obj.get("body")?.takeIf { it.isJsonPrimitive }?.asString?.trim().orEmpty()
-            ReleaseInfo(tagName = tagName, htmlUrl = htmlUrl, notes = notes)
+            ReleaseInfo(tagName = tagName, htmlUrl = htmlUrl, notes = notes).takeIf {
+                !isDraft && !isPrerelease && tagName.isNotEmpty() && htmlUrl.isNotEmpty()
+            }
         } catch (_: Exception) {
             null
         }
@@ -53,12 +51,11 @@ object UpdateChecker {
         if (latestParts.isEmpty() || currentParts.isEmpty()) return false
 
         val count = maxOf(latestParts.size, currentParts.size)
-        for (i in 0 until count) {
-            val l = latestParts.getOrElse(i) { 0 }
-            val c = currentParts.getOrElse(i) { 0 }
-            if (l != c) return l > c
+        val diffIndex = (0 until count).firstOrNull {
+            latestParts.getOrElse(it) { 0 } != currentParts.getOrElse(it) { 0 }
         }
-        return false
+        return diffIndex != null &&
+            latestParts.getOrElse(diffIndex) { 0 } > currentParts.getOrElse(diffIndex) { 0 }
     }
 
     private fun parseVersionParts(version: String): List<Int> {

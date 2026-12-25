@@ -189,24 +189,22 @@ internal fun resolveDefaultMusicProvider(
             }
         }
 
-    if (!providerId.isNullOrEmpty() && providerId != "ask") {
+    val chosenMatch = if (!providerId.isNullOrEmpty() && providerId != "ask") {
         val chosen = MUSIC_SEARCH_PROVIDERS.firstOrNull { it.id == providerId }
-        if (chosen != null) {
-            if (chosen.packageName == null) return chosen to null
-            val icon = iconFor(chosen)
-            if (icon != null) return chosen to icon
+        when {
+            chosen == null -> null
+            chosen.packageName == null -> chosen to null
+            else -> iconFor(chosen)?.let { chosen to it }
         }
+    } else {
+        null
     }
 
-    for (provider in MUSIC_SEARCH_PROVIDERS) {
-        if (provider.packageName != null) {
-            val icon = iconFor(provider)
-            if (icon != null) return provider to icon
-        }
-    }
-
-    val web = MUSIC_SEARCH_PROVIDERS.last()
-    return web to null
+    return chosenMatch
+        ?: MUSIC_SEARCH_PROVIDERS
+            .filter { it.packageName != null }
+            .firstNotNullOfOrNull { provider -> iconFor(provider)?.let { provider to it } }
+        ?: (MUSIC_SEARCH_PROVIDERS.last() to null)
 }
 
 internal fun openMusicSearch(
