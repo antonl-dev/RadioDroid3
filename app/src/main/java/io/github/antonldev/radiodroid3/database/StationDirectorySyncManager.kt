@@ -36,6 +36,11 @@ object StationDirectorySyncManager {
     private const val BATCH_SIZE = 500
     private const val PAGE_LIMIT = 5_000
     private const val MAX_OFFSET = 200_000
+    private const val STALE_INTERVAL_MULTIPLIER = 3
+    private const val THREE_DAYS = 3L
+    private const val SEVEN_DAYS = 7L
+    private const val CONNECT_TIMEOUT_SECONDS = 15L
+    private const val READ_TIMEOUT_SECONDS = 30L
     private val syncInProgress = AtomicBoolean(false)
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
 
@@ -65,14 +70,17 @@ object StationDirectorySyncManager {
         frequency: String?
     ): Boolean {
         if (lastSyncMs <= 0L || frequency == "off") return false
-        val maxAgeMs = maxOf(syncIntervalMs(frequency) * 3, TimeUnit.DAYS.toMillis(7))
+        val maxAgeMs = maxOf(
+            syncIntervalMs(frequency) * STALE_INTERVAL_MULTIPLIER,
+            TimeUnit.DAYS.toMillis(SEVEN_DAYS)
+        )
         return (nowMs - lastSyncMs) <= maxAgeMs
     }
 
     fun syncIntervalMs(frequency: String?): Long {
         return when (frequency) {
-            "3days" -> TimeUnit.DAYS.toMillis(3)
-            "weekly" -> TimeUnit.DAYS.toMillis(7)
+            "3days" -> TimeUnit.DAYS.toMillis(THREE_DAYS)
+            "weekly" -> TimeUnit.DAYS.toMillis(SEVEN_DAYS)
             "off" -> Long.MAX_VALUE
             else -> TimeUnit.DAYS.toMillis(1)
         }
@@ -133,8 +141,8 @@ object StationDirectorySyncManager {
     private fun performSync(context: Context): Int {
         val app = context.applicationContext as RadioDroidApp
         val syncClient = app.httpClient.newBuilder()
-            .connectTimeout(15, TimeUnit.SECONDS)
-            .readTimeout(30, TimeUnit.SECONDS)
+            .connectTimeout(CONNECT_TIMEOUT_SECONDS, TimeUnit.SECONDS)
+            .readTimeout(READ_TIMEOUT_SECONDS, TimeUnit.SECONDS)
             .build()
         val currentServer = RadioBrowserServerManager.getCurrentServer(syncClient, context) ?: return 0
 

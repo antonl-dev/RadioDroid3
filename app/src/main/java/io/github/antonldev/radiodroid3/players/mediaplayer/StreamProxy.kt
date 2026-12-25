@@ -28,7 +28,7 @@ internal class StreamProxy(
 ) : Recordable {
 
     private var recordableListener: RecordableListener? = null
-    private val readBuffer = ByteArray(256 * 16)
+    private val readBuffer = ByteArray(BUFFER_BLOCK_COUNT * ICY_META_BLOCK_BYTES)
 
     @Volatile
     var localAddress: String? = null
@@ -127,7 +127,7 @@ internal class StreamProxy(
 
     @Throws(IOException::class)
     private fun readMetaData(inputStream: InputStream): Int {
-        val metadataBytes = inputStream.read() * 16
+        val metadataBytes = inputStream.read() * ICY_META_BLOCK_BYTES
         var metadataBytesToRead = metadataBytes
         var readBytesBufferMetadata = 0
 
@@ -201,7 +201,7 @@ internal class StreamProxy(
 
     private fun sleepBetweenRetries(): Boolean {
         return try {
-            Thread.sleep(1000)
+            Thread.sleep(RETRY_SLEEP_MS)
             false
         } catch (e: InterruptedException) {
             Log.e(TAG, "Interrupted ex Proxy() ", e)
@@ -232,7 +232,7 @@ internal class StreamProxy(
             }
 
             callback.onStreamCreated(localAddress!!)
-            proxyServer.soTimeout = 2000
+            proxyServer.soTimeout = ACCEPT_TIMEOUT_MS
             socketProxy = proxyServer.accept()
 
             // send ok message to local mediaplayer
@@ -334,5 +334,9 @@ internal class StreamProxy(
     companion object {
         private const val TAG = "PROXY"
         private const val MAX_RETRIES = 100
+        private const val ICY_META_BLOCK_BYTES = 16
+        private const val BUFFER_BLOCK_COUNT = 256
+        private const val RETRY_SLEEP_MS = 1000L
+        private const val ACCEPT_TIMEOUT_MS = 2000
     }
 }

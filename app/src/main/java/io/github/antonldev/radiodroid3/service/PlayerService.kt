@@ -118,7 +118,7 @@ class PlayerService : JobIntentService(), RadioPlayer.PlayerListener {
             if (remaining <= 0L) {
                 stop()
             } else {
-                handler.postDelayed(this, 1000L)
+                handler.postDelayed(this, SLEEP_TIMER_TICK_MS)
             }
         }
     }
@@ -402,7 +402,7 @@ class PlayerService : JobIntentService(), RadioPlayer.PlayerListener {
         seconds = SleepTimerMath.computeRemainingSeconds(newEndMs, nowMs)
         scheduleSleepTimerAlarm(newEndMs)
         sendBroadCast(PLAYER_SERVICE_TIMER_UPDATE)
-        handler.postDelayed(sleepTimerTickRunnable, 1000L)
+        handler.postDelayed(sleepTimerTickRunnable, SLEEP_TIMER_TICK_MS)
     }
 
     override fun onBind(arg0: Intent): IBinder = itsBinder
@@ -515,7 +515,7 @@ class PlayerService : JobIntentService(), RadioPlayer.PlayerListener {
             }
             ACTION_SLEEP_TIMER_EXPIRED -> {
                 if (timerEndElapsedRealtimeMs > 0L &&
-                    SystemClock.elapsedRealtime() >= timerEndElapsedRealtimeMs - 1000L
+                    SystemClock.elapsedRealtime() >= timerEndElapsedRealtimeMs - SLEEP_TIMER_TICK_MS
                 ) {
                     stop()
                 }
@@ -640,7 +640,7 @@ class PlayerService : JobIntentService(), RadioPlayer.PlayerListener {
             shouldFadeInNextPlay = true
             nextPlayFadeDurationMs = if (useAlarmFade) ALARM_FADE_IN_DURATION_MS else NORMAL_FADE_IN_DURATION_MS
             if (radioPlayer?.isPlaying() == true) {
-                animatePlayerVolume(FULL_VOLUME, 0f, 220L) {
+                animatePlayerVolume(FULL_VOLUME, 0f, VOLUME_FADE_OUT_DURATION_MS) {
                     startStationPlayback(station, isAlarm)
                 }
                 return
@@ -958,7 +958,7 @@ class PlayerService : JobIntentService(), RadioPlayer.PlayerListener {
                     updateNotification()
                 }
             }
-        }, 300)
+        }, REPLAY_RESUME_DELAY_MS)
     }
 
     private fun updateNotification(playState: PlayState) {
@@ -1026,7 +1026,7 @@ class PlayerService : JobIntentService(), RadioPlayer.PlayerListener {
         val station = currentStation ?: return
         val px = TypedValue.applyDimension(
             TypedValue.COMPLEX_UNIT_DIP,
-            70f,
+            ICON_NOTIFICATION_DP,
             resources.displayMetrics
         )
 
@@ -1071,7 +1071,7 @@ class PlayerService : JobIntentService(), RadioPlayer.PlayerListener {
 
         handler.post {
             setMediaPlaybackState(PlaybackStateCompat.STATE_PLAYING)
-            val tg = ToneGenerator(AudioManager.STREAM_MUSIC, 100)
+            val tg = ToneGenerator(AudioManager.STREAM_MUSIC, TONE_VOLUME_PERCENT)
             toneGenerator = tg
             tg.startTone(ToneGenerator.TONE_SUP_RADIO_NOTAVAIL, AUDIO_WARNING_DURATION)
         }
@@ -1291,5 +1291,10 @@ class PlayerService : JobIntentService(), RadioPlayer.PlayerListener {
         private const val AUDIO_WARNING_DURATION = 2000
         private const val NORMAL_FADE_IN_DURATION_MS = 350L
         private const val ALARM_FADE_IN_DURATION_MS = 15_000L
+        private const val VOLUME_FADE_OUT_DURATION_MS = 220L
+        private const val SLEEP_TIMER_TICK_MS = 1000L
+        private const val REPLAY_RESUME_DELAY_MS = 300L
+        private const val ICON_NOTIFICATION_DP = 70f
+        private const val TONE_VOLUME_PERCENT = 100
     }
 }

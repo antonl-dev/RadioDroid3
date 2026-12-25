@@ -42,7 +42,7 @@ class AlarmReceiver : BroadcastReceiver() {
     internal var wakeLock: PowerManager.WakeLock? = null
     private var wifiLock: WifiManager.WifiLock? = null
     internal var itsPlayerService: IPlayerService? = null
-    internal var timeout: Int = 10
+    internal var timeout: Int = DEFAULT_TIMEOUT_MINUTES
 
     private val svcConn = object : ServiceConnection {
         override fun onServiceConnected(className: ComponentName, binder: IBinder) {
@@ -55,7 +55,7 @@ class AlarmReceiver : BroadcastReceiver() {
                     st.playableUrl = url
                     itsPlayerService?.SetStation(st)
                     itsPlayerService?.Play(true)
-                    itsPlayerService?.addTimer(timeout * 60)
+                    itsPlayerService?.addTimer(timeout * SECONDS_PER_MINUTE)
                 }
             } catch (e: RemoteException) {
                 Log.e(TAG, "play error:$e")
@@ -127,7 +127,7 @@ class AlarmReceiver : BroadcastReceiver() {
             if (BuildConfig.DEBUG) {
                 Log.d(TAG, "acquire wakelock")
             }
-            wakeLock?.acquire(10 * 60 * 1000L)
+            wakeLock?.acquire(WAKE_LOCK_TIMEOUT_MS)
         }
         val wm = context.applicationContext.getSystemService(Context.WIFI_SERVICE) as? WifiManager
         if (wm != null) {
@@ -187,12 +187,12 @@ class AlarmReceiver : BroadcastReceiver() {
                         null
                     }
                     if (link == null && !isCustom) {
-                        repeat(20) {
+                        repeat(CONNECTION_WAIT_ATTEMPTS) {
                             link = Utils.getRealStationLink(httpClient, context, stationId)
                             if (link != null) {
                                 return@repeat
                             }
-                            delay(500)
+                            delay(CONNECTION_POLL_DELAY_MS)
                         }
                     }
                     link
@@ -205,7 +205,8 @@ class AlarmReceiver : BroadcastReceiver() {
                     val playExternal = sharedPref.getBoolean("alarm_external", false)
                     val packageName = sharedPref.getString("shareapp_package", null)
                     val activityName = sharedPref.getString("shareapp_activity", null)
-                    timeout = sharedPref.getString("alarm_timeout", "10")?.toIntOrNull() ?: 10
+                    timeout = sharedPref.getString("alarm_timeout", DEFAULT_TIMEOUT_MINUTES.toString())
+                        ?.toIntOrNull() ?: DEFAULT_TIMEOUT_MINUTES
 
                     try {
                         if (playExternal && packageName != null && activityName != null) {
@@ -285,6 +286,12 @@ class AlarmReceiver : BroadcastReceiver() {
 
     companion object {
         private const val TAG = "RECV"
+        private const val DEFAULT_TIMEOUT_MINUTES = 10
+        private const val SECONDS_PER_MINUTE = 60
+        private const val MS_PER_SECOND = 1000L
+        private const val WAKE_LOCK_TIMEOUT_MS = DEFAULT_TIMEOUT_MINUTES * SECONDS_PER_MINUTE * MS_PER_SECOND
+        private const val CONNECTION_WAIT_ATTEMPTS = 20
+        private const val CONNECTION_POLL_DELAY_MS = 500L
         @JvmField var BACKUP_NOTIFICATION_ID = 2
         @JvmField var BACKUP_NOTIFICATION_NAME = "backup-alarm"
     }
