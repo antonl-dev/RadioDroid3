@@ -86,6 +86,14 @@ open class StationSaveManager(@JvmField protected val context: Context) {
         notifyStationsChanged()
     }
 
+    fun updateStationIcon(stationUuid: String, iconUrl: String): Boolean {
+        val target = listStations.firstOrNull { it.StationUuid == stationUuid } ?: return false
+        target.IconUrl = iconUrl.trim()
+        Save()
+        notifyStationsChanged()
+        return true
+    }
+
     fun replaceList(stationsNew: List<DataRadioStation>) {
         for (stationNew in stationsNew) {
             for (i in listStations.indices) {

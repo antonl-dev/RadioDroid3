@@ -467,7 +467,12 @@ class DataRadioStation : Parcelable {
             return trimmed.take((maxLength - 1).coerceAtLeast(1)).trimEnd() + "…"
         }
 
-        fun createCustom(name: String, streamUrl: String, tags: String = ""): DataRadioStation {
+        fun createCustom(
+            name: String,
+            streamUrl: String,
+            tags: String = "",
+            iconUrl: String = ""
+        ): DataRadioStation {
             val cleanUrl = streamUrl.trim()
             val cleanName = name.trim().ifEmpty { cleanUrl }
             val deterministicId = UUID.nameUUIDFromBytes(cleanUrl.toByteArray(Charsets.UTF_8)).toString()
@@ -477,6 +482,7 @@ class DataRadioStation : Parcelable {
                 StreamUrl = cleanUrl
                 playableUrl = cleanUrl
                 TagsAll = tags.trim()
+                IconUrl = iconUrl.trim()
                 Working = true
             }
         }
