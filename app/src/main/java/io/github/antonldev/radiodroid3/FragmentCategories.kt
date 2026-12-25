@@ -76,7 +76,7 @@ class FragmentCategories : FragmentBase() {
     private var singleUseFilter = false
     private var sharedPref: SharedPreferences? = null
 
-    fun SetBaseSearchLink(searchStyle: StationsFilter.SearchStyle) {
+    fun setBaseSearchLink(searchStyle: StationsFilter.SearchStyle) {
         this.searchStyle = searchStyle
         val defaultSort = if (searchStyle == StationsFilter.SearchStyle.ByTagExact) {
             CategorySortOrder.COUNT_DESC
@@ -222,7 +222,7 @@ class FragmentCategories : FragmentBase() {
         }
     }
 
-    fun EnableSingleUseFilter(b: Boolean) {
+    fun enableSingleUseFilter(b: Boolean) {
         this.singleUseFilter = b
     }
 

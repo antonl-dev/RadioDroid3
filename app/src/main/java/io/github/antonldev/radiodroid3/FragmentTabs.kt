@@ -205,16 +205,16 @@ class FragmentTabs : Fragment(), IFragmentRefreshable, IFragmentSearchable {
         return when (tab) {
             StationsTab.TAGS -> FragmentCategories().apply {
                 arguments = Bundle().apply { putString("url", itsAdressWWWTags) }
-                EnableSingleUseFilter(true)
-                SetBaseSearchLink(StationsFilter.SearchStyle.ByTagExact)
+                enableSingleUseFilter(true)
+                setBaseSearchLink(StationsFilter.SearchStyle.ByTagExact)
             }
             StationsTab.COUNTRIES -> FragmentCategories().apply {
                 arguments = Bundle().apply { putString("url", itsAdressWWWCountries) }
-                SetBaseSearchLink(StationsFilter.SearchStyle.ByCountryCodeExact)
+                setBaseSearchLink(StationsFilter.SearchStyle.ByCountryCodeExact)
             }
             StationsTab.LANGUAGES -> FragmentCategories().apply {
                 arguments = Bundle().apply { putString("url", itsAdressWWWLanguages) }
-                SetBaseSearchLink(StationsFilter.SearchStyle.ByLanguageExact)
+                setBaseSearchLink(StationsFilter.SearchStyle.ByLanguageExact)
             }
             StationsTab.SEARCH -> createSearchTabFragment()
             else -> createStationsTabFragment(tabUrl(tab), isTv)

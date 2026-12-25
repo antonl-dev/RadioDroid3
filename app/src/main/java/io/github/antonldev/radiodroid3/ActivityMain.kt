@@ -939,8 +939,8 @@ class ActivityMain : AppCompatActivity(),
         }
     }
 
-    fun SearchStations(query: String) {
-        Log.d("MAIN", "SearchStations() $query")
+    fun searchStations(query: String) {
+        Log.d("MAIN", "searchStations() $query")
         val currentFragment = mFragmentManager.fragments.lastOrNull()
         if (currentFragment is IFragmentSearchable) {
             currentFragment.Search(StationsFilter.SearchStyle.ByName, query)
