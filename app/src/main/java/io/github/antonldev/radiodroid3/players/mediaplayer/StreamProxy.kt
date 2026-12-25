@@ -88,17 +88,7 @@ internal class StreamProxy(
                     if (streamHasMetaData) {
                         bytesUntilMetaData -= readBytes
                     }
-
-                    outStream.write(readBuffer, 0, readBytes)
-
-                    recordableListener?.let { listener ->
-                        // Create a copy of the buffer to avoid race conditions with buffer reuse
-                        val recordingBuffer = ByteArray(readBytes)
-                        System.arraycopy(readBuffer, 0, recordingBuffer, 0, readBytes)
-                        listener.onBytesAvailable(recordingBuffer, 0, readBytes)
-                    }
-
-                    callback.onBytesRead(readBuffer, 0, readBytes)
+                    dispatchStreamChunk(outStream, readBytes)
                 }
             } else {
                 readMetaData(inputStream)
@@ -107,6 +97,17 @@ internal class StreamProxy(
         }
 
         stopRecording()
+    }
+
+    private fun dispatchStreamChunk(outStream: OutputStream, readBytes: Int) {
+        outStream.write(readBuffer, 0, readBytes)
+        recordableListener?.let { listener ->
+            // Create a copy of the buffer to avoid race conditions with buffer reuse
+            val recordingBuffer = ByteArray(readBytes)
+            System.arraycopy(readBuffer, 0, recordingBuffer, 0, readBytes)
+            listener.onBytesAvailable(recordingBuffer, 0, readBytes)
+        }
+        callback.onBytesRead(readBuffer, 0, readBytes)
     }
 
     @Throws(IOException::class)
@@ -164,12 +165,7 @@ internal class StreamProxy(
                 retry = connectAndProxyOnce(proxyServer, request, retry)
                 if (!isStopped && retry > 0) {
                     retry--
-                    try {
-                        Thread.sleep(1000)
-                    } catch (e: InterruptedException) {
-                        Log.e(TAG, "Interrupted ex Proxy() ", e)
-                        interrupted = true
-                    }
+                    interrupted = sleepBetweenRetries()
                 }
             }
         } finally {
@@ -186,6 +182,16 @@ internal class StreamProxy(
         }
 
         stop()
+    }
+
+    private fun sleepBetweenRetries(): Boolean {
+        return try {
+            Thread.sleep(1000)
+            false
+        } catch (e: InterruptedException) {
+            Log.e(TAG, "Interrupted ex Proxy() ", e)
+            true
+        }
     }
 
     private fun connectAndProxyOnce(

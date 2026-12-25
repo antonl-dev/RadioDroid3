@@ -48,7 +48,6 @@
     <ID>FunctionNaming:Utils.kt$Utils$@JvmStatic fun IconicsIcon(context: Context, icon: IIcon): IconicsDrawable</ID>
     <ID>LargeClass:ActivityMain.kt$ActivityMain : AppCompatActivityOnNavigationItemSelectedListenerOnItemSelectedListenerOnFileSelectedListenerOnTimeSetListenerSearchPreferenceResultListenerCastAwareActivity</ID>
     <ID>LargeClass:PlayerService.kt$PlayerService : JobIntentServicePlayerListener</ID>
-    <ID>LongMethod:ActivityMain.kt$ActivityMain$override fun onCreate(savedInstanceState: Bundle?)</ID>
     <ID>LongMethod:ActivityMain.kt$ActivityMain$override fun onCreateOptionsMenu(menu: Menu): Boolean</ID>
     <ID>LongMethod:CustomizeTabsDialog.kt$@Composable internal fun CustomizeTabsDialogContent( initialItems: List&lt;TabItemState&gt;, onDismiss: () -&gt; Unit, onReset: () -&gt; Unit, onSave: (List&lt;TabItemState&gt;) -&gt; Unit )</ID>
     <ID>LongMethod:EqualizerSheet.kt$@OptIn(ExperimentalMaterial3Api::class) @Composable internal fun EqualizerBottomSheet( onDismiss: () -&gt; Unit )</ID>
@@ -193,9 +192,7 @@
     <ID>MagicNumber:Utils.kt$Utils$4</ID>
     <ID>MagicNumber:Utils.kt$Utils$60</ID>
     <ID>MagicNumber:Utils.kt$Utils$65535</ID>
-    <ID>NestedBlockDepth:ActivityMain.kt$ActivityMain$override fun onCreate(savedInstanceState: Bundle?)</ID>
     <ID>NestedBlockDepth:StreamProxy.kt$StreamProxy$@Throws(Exception::class) private fun proxyDefaultStream( info: ShoutcastInfo?, responseBody: ResponseBody, outStream: OutputStream )</ID>
-    <ID>NestedBlockDepth:StreamProxy.kt$StreamProxy$private fun connectToStream()</ID>
     <ID>TooManyFunctions:ActivityMain.kt$ActivityMain : AppCompatActivityOnNavigationItemSelectedListenerOnItemSelectedListenerOnFileSelectedListenerOnTimeSetListenerSearchPreferenceResultListenerCastAwareActivity</ID>
     <ID>TooManyFunctions:DataRadioStation.kt$DataRadioStation : Parcelable</ID>
     <ID>TooManyFunctions:ExoPlayerWrapper.kt$ExoPlayerWrapper : PlayerWrapperIcyDataSourceListenerListener</ID>

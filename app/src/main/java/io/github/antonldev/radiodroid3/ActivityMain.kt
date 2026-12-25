@@ -160,21 +160,7 @@ class ActivityMain : AppCompatActivity(),
 
         Log.d(TAG, "FilesDir: ${filesDir.absolutePath}")
         Log.d(TAG, "CacheDir: ${cacheDir.absolutePath}")
-        try {
-            val dir = File(filesDir.absolutePath)
-            if (dir.isDirectory) {
-                dir.list()?.forEach { child ->
-                    if (BuildConfig.DEBUG) {
-                        Log.d(TAG, "delete file:$child")
-                    }
-                    try {
-                        File(dir, child).delete()
-                    } catch (_: SecurityException) {
-                    }
-                }
-            }
-        } catch (_: SecurityException) {
-        }
+        clearLegacyFilesDir(filesDir)
 
         val myToolbar = findViewById<Toolbar>(R.id.my_awesome_toolbar)
         setSupportActionBar(myToolbar)
@@ -191,60 +177,91 @@ class ActivityMain : AppCompatActivity(),
         mNavigationView = findViewById(R.id.my_navigation_view)
         mBottomNavigationView = findViewById(R.id.bottom_navigation)
 
+        setupNavigationViews()
+        setupPlayerFragments()
+        observePlayerEvents()
+        setupAppBarAndBottomSheet()
+
+        (application as RadioDroidApp).castHandler.onCreate(this)
+
+        setupBackPressedCallback()
+        setupStartUpFragment()
+        io.github.antonldev.radiodroid3.database.StationDirectorySyncManager.syncIfNeededAsync(applicationContext)
+    }
+
+    private fun clearLegacyFilesDir(dir: File) {
+        try {
+            val children = dir.takeIf { it.isDirectory }?.list().orEmpty()
+            for (child in children) {
+                if (BuildConfig.DEBUG) {
+                    Log.d(TAG, "delete file:$child")
+                }
+                try {
+                    File(dir, child).delete()
+                } catch (_: SecurityException) {
+                }
+            }
+        } catch (_: SecurityException) {
+        }
+    }
+
+    private fun setupNavigationViews() {
         if (useBottomNavigation()) {
             mBottomNavigationView.setOnItemSelectedListener(this)
             mNavigationView.visibility = View.GONE
             mNavigationView.layoutParams.width = 0
-        } else {
-            mNavigationView.setNavigationItemSelectedListener(this)
-            mBottomNavigationView.visibility = View.GONE
-
-            val mDrawerToggle = ActionBarDrawerToggle(this, mDrawerLayout, R.string.app_name, R.string.app_name)
-            mDrawerLayout.addDrawerListener(mDrawerToggle)
-
-            // Add custom drawer listener for Android TV auto-selection
-            mDrawerLayout.addDrawerListener(object : DrawerLayout.DrawerListener {
-                override fun onDrawerSlide(drawerView: View, slideOffset: Float) {
-                    // No-op
-                }
-
-                override fun onDrawerOpened(drawerView: View) {
-                    try {
-                        val fragments = mFragmentManager.fragments
-                        val currentFragment = fragments.lastOrNull()
-                        if (currentFragment is FragmentSettings) {
-                            TvNavigationHelper.selectCurrentDrawerItemForSettings(
-                                this@ActivityMain,
-                                mNavigationView,
-                                null
-                            )
-                        } else {
-                            TvNavigationHelper.selectCurrentDrawerItem(
-                                this@ActivityMain,
-                                mFragmentManager,
-                                mNavigationView,
-                                null
-                            )
-                        }
-                    } catch (e: IllegalStateException) {
-                        Log.e(TAG, "Error in drawer auto-selection", e)
-                    }
-                }
-
-                override fun onDrawerClosed(drawerView: View) {
-                    // No-op
-                }
-                override fun onDrawerStateChanged(newState: Int) {
-                    // No-op
-                }
-            })
-
-            mDrawerToggle.syncState()
-
-            supportActionBar?.setDisplayHomeAsUpEnabled(true)
-            supportActionBar?.setHomeButtonEnabled(true)
+            return
         }
 
+        mNavigationView.setNavigationItemSelectedListener(this)
+        mBottomNavigationView.visibility = View.GONE
+
+        val mDrawerToggle = ActionBarDrawerToggle(this, mDrawerLayout, R.string.app_name, R.string.app_name)
+        mDrawerLayout.addDrawerListener(mDrawerToggle)
+        mDrawerLayout.addDrawerListener(createDrawerListener())
+        mDrawerToggle.syncState()
+
+        supportActionBar?.setDisplayHomeAsUpEnabled(true)
+        supportActionBar?.setHomeButtonEnabled(true)
+    }
+
+    private fun createDrawerListener(): DrawerLayout.DrawerListener = object : DrawerLayout.DrawerListener {
+        override fun onDrawerSlide(drawerView: View, slideOffset: Float) {
+            // No-op
+        }
+
+        override fun onDrawerOpened(drawerView: View) {
+            try {
+                val currentFragment = mFragmentManager.fragments.lastOrNull()
+                if (currentFragment is FragmentSettings) {
+                    TvNavigationHelper.selectCurrentDrawerItemForSettings(
+                        this@ActivityMain,
+                        mNavigationView,
+                        null
+                    )
+                } else {
+                    TvNavigationHelper.selectCurrentDrawerItem(
+                        this@ActivityMain,
+                        mFragmentManager,
+                        mNavigationView,
+                        null
+                    )
+                }
+            } catch (e: IllegalStateException) {
+                Log.e(TAG, "Error in drawer auto-selection", e)
+            }
+        }
+
+        override fun onDrawerClosed(drawerView: View) {
+            // No-op
+        }
+
+        override fun onDrawerStateChanged(newState: Int) {
+            // No-op
+        }
+    }
+
+    private fun setupPlayerFragments() {
         val existingSmall = mFragmentManager.findFragmentById(R.id.fragment_player_small) as? FragmentPlayerSmall
         val existingFull = mFragmentManager.findFragmentById(R.id.fragment_player_full) as? FragmentPlayerFull
 
@@ -287,7 +304,9 @@ class ActivityMain : AppCompatActivity(),
         fullPlayerFragment.setTouchInterceptListener { disallow ->
             findViewById<View>(R.id.bottom_sheet).parent.requestDisallowInterceptTouchEvent(disallow)
         }
+    }
 
+    private fun observePlayerEvents() {
         lifecycleScope.launch {
             repeatOnLifecycle(Lifecycle.State.STARTED) {
                 launch {
@@ -310,7 +329,9 @@ class ActivityMain : AppCompatActivity(),
                 }
             }
         }
+    }
 
+    private fun setupAppBarAndBottomSheet() {
         // Disable ability of ToolBar to follow bottom sheet because it doesn't work well with
         // our custom RecyclerAwareNestedScrollView
         val coordinatorLayoutParams = appBarLayout.layoutParams as CoordinatorLayout.LayoutParams
@@ -338,83 +359,83 @@ class ActivityMain : AppCompatActivity(),
         }
 
         playerBottomSheet = BottomSheetBehavior.from(bottomSheetView)
-        playerBottomSheet.addBottomSheetCallback(object : BottomSheetBehavior.BottomSheetCallback() {
-            private var oldState = BottomSheetBehavior.STATE_COLLAPSED
+        playerBottomSheet.addBottomSheetCallback(createBottomSheetCallback { statusBarTopInset })
+    }
 
-            override fun onStateChanged(bottomSheet: View, newState: Int) {
-                // Prevent bottom sheet from minimizing if its content isn't scrolled to the top
-                // Essentially this is a cheap hack to prevent bottom sheet from being dragged by non-scrolling elements.
-                if (newState == BottomSheetBehavior.STATE_DRAGGING && oldState == BottomSheetBehavior.STATE_EXPANDED) {
-                    if (fullPlayerFragment.isScrolled) {
-                        playerBottomSheet.state = BottomSheetBehavior.STATE_EXPANDED
-                        return
-                    }
+    private fun createBottomSheetCallback(
+        statusBarTopInsetProvider: () -> Int
+    ): BottomSheetBehavior.BottomSheetCallback = object : BottomSheetBehavior.BottomSheetCallback() {
+        private var oldState = BottomSheetBehavior.STATE_COLLAPSED
+
+        override fun onStateChanged(bottomSheet: View, newState: Int) {
+            // Prevent bottom sheet from minimizing if its content isn't scrolled to the top
+            // Essentially this is a cheap hack to prevent bottom sheet from being dragged by non-scrolling elements.
+            if (newState == BottomSheetBehavior.STATE_DRAGGING &&
+                oldState == BottomSheetBehavior.STATE_EXPANDED &&
+                fullPlayerFragment.isScrolled
+            ) {
+                playerBottomSheet.state = BottomSheetBehavior.STATE_EXPANDED
+                return
+            }
+
+            // Small player should serve as header if full screen player is expanded.
+            // Hide full screen player's fragment if it is not visible to reduce resource usage.
+            if (newState == BottomSheetBehavior.STATE_EXPANDED) {
+                if (smallPlayerFragment.context == null) return
+
+                bottomSheet.setPadding(
+                    bottomSheet.paddingLeft,
+                    statusBarTopInsetProvider(),
+                    bottomSheet.paddingRight,
+                    bottomSheet.paddingBottom
+                )
+                smallPlayerFragment.setRole(FragmentPlayerSmall.Role.HEADER)
+
+                mFragmentManager.findFragmentById(R.id.containerView)?.let { containerFragment ->
+                    mFragmentManager.beginTransaction().hide(containerFragment).commit()
                 }
+            } else if (newState == BottomSheetBehavior.STATE_COLLAPSED) {
+                bottomSheet.setPadding(
+                    bottomSheet.paddingLeft,
+                    0,
+                    bottomSheet.paddingRight,
+                    bottomSheet.paddingBottom
+                )
+                smallPlayerFragment.setRole(FragmentPlayerSmall.Role.PLAYER)
+                fullPlayerFragment.resetScroll()
 
-                // Small player should serve as header if full screen player is expanded.
-                // Hide full screen player's fragment if it is not visible to reduce resource usage.
-                if (newState == BottomSheetBehavior.STATE_EXPANDED) {
-                    if (smallPlayerFragment.context == null) return
+                mFragmentManager.beginTransaction().hide(fullPlayerFragment).commit()
+            }
 
+            if (oldState == BottomSheetBehavior.STATE_EXPANDED && newState != BottomSheetBehavior.STATE_EXPANDED) {
+                mFragmentManager.findFragmentById(R.id.containerView)?.let { containerFragment ->
+                    mFragmentManager.beginTransaction().show(containerFragment).commit()
+                }
+            }
+
+            if (oldState == BottomSheetBehavior.STATE_COLLAPSED && newState != oldState) {
+                fullPlayerFragment.init()
+                mFragmentManager.beginTransaction().show(fullPlayerFragment).commit()
+            }
+
+            oldState = newState
+            updateBackPressedCallbackState()
+        }
+
+        override fun onSlide(bottomSheet: View, slideOffset: Float) {
+            val statusBarTopInset = statusBarTopInsetProvider()
+            if (statusBarTopInset > 0) {
+                val topPad = (statusBarTopInset - bottomSheet.top).coerceIn(0, statusBarTopInset)
+                if (bottomSheet.paddingTop != topPad) {
                     bottomSheet.setPadding(
                         bottomSheet.paddingLeft,
-                        statusBarTopInset,
+                        topPad,
                         bottomSheet.paddingRight,
                         bottomSheet.paddingBottom
                     )
-                    smallPlayerFragment.setRole(FragmentPlayerSmall.Role.HEADER)
-
-                    mFragmentManager.findFragmentById(R.id.containerView)?.let { containerFragment ->
-                        mFragmentManager.beginTransaction().hide(containerFragment).commit()
-                    }
-                } else if (newState == BottomSheetBehavior.STATE_COLLAPSED) {
-                    bottomSheet.setPadding(
-                        bottomSheet.paddingLeft,
-                        0,
-                        bottomSheet.paddingRight,
-                        bottomSheet.paddingBottom
-                    )
-                    smallPlayerFragment.setRole(FragmentPlayerSmall.Role.PLAYER)
-                    fullPlayerFragment.resetScroll()
-
-                    mFragmentManager.beginTransaction().hide(fullPlayerFragment).commit()
-                }
-
-                if (oldState == BottomSheetBehavior.STATE_EXPANDED && newState != BottomSheetBehavior.STATE_EXPANDED) {
-                    mFragmentManager.findFragmentById(R.id.containerView)?.let { containerFragment ->
-                        mFragmentManager.beginTransaction().show(containerFragment).commit()
-                    }
-                }
-
-                if (oldState == BottomSheetBehavior.STATE_COLLAPSED && newState != oldState) {
-                    fullPlayerFragment.init()
-                    mFragmentManager.beginTransaction().show(fullPlayerFragment).commit()
-                }
-
-                oldState = newState
-                updateBackPressedCallbackState()
-            }
-
-            override fun onSlide(bottomSheet: View, slideOffset: Float) {
-                if (statusBarTopInset > 0) {
-                    val topPad = (statusBarTopInset - bottomSheet.top).coerceIn(0, statusBarTopInset)
-                    if (bottomSheet.paddingTop != topPad) {
-                        bottomSheet.setPadding(
-                            bottomSheet.paddingLeft,
-                            topPad,
-                            bottomSheet.paddingRight,
-                            bottomSheet.paddingBottom
-                        )
-                    }
                 }
             }
-        })
-
-        (application as RadioDroidApp).castHandler.onCreate(this)
-
-        setupBackPressedCallback()
-        setupStartUpFragment()
-        io.github.antonldev.radiodroid3.database.StationDirectorySyncManager.syncIfNeededAsync(applicationContext)
+        }
     }
 
     override fun onNavigationItemSelected(menuItem: MenuItem): Boolean {
