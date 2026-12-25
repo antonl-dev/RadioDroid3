@@ -18,15 +18,15 @@ class PlaylistM3UEntry {
     var isStreamInformation: Boolean = false
         private set
 
-    constructor(_header: String?, _content: String) {
-        header = _header
-        content = _content
+    constructor(header: String?, content: String) {
+        this.header = header
+        this.content = content
         decode()
     }
 
-    constructor(_content: String) {
-        header = null
-        content = _content
+    constructor(content: String) {
+        this.header = null
+        this.content = content
     }
 
     internal fun decode() {

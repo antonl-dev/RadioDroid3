@@ -2,14 +2,6 @@
 <SmellBaseline>
   <ManuallySuppressedIssues/>
   <CurrentIssues>
-    <ID>ConstructorParameterNaming:DataCategory.kt$DataCategory$@JvmField var Icon: Drawable? = null</ID>
-    <ID>ConstructorParameterNaming:DataCategory.kt$DataCategory$@JvmField var Label: String? = null</ID>
-    <ID>ConstructorParameterNaming:DataCategory.kt$DataCategory$@JvmField var Name: String = ""</ID>
-    <ID>ConstructorParameterNaming:DataCategory.kt$DataCategory$@JvmField var UsedCount: Int = 0</ID>
-    <ID>ConstructorParameterNaming:DataStatistics.kt$DataStatistics$@JvmField var Name: String = ""</ID>
-    <ID>ConstructorParameterNaming:DataStatistics.kt$DataStatistics$@JvmField var Value: String = ""</ID>
-    <ID>ConstructorParameterNaming:PlaylistM3UEntry.kt$PlaylistM3UEntry$_content: String</ID>
-    <ID>ConstructorParameterNaming:PlaylistM3UEntry.kt$PlaylistM3UEntry$_header: String?</ID>
     <ID>CyclomaticComplexMethod:ActivityMain.kt$ActivityMain$override fun onOptionsItemSelected(menuItem: MenuItem): Boolean</ID>
     <ID>CyclomaticComplexMethod:DataRadioStation.kt$DataRadioStation.Companion$@JvmStatic fun DecodeJson(result: String?): List&lt;DataRadioStation&gt;</ID>
     <ID>CyclomaticComplexMethod:DataRadioStation.kt$DataRadioStation.Companion$@JvmStatic fun DecodeJsonSingle(result: String?): DataRadioStation?</ID>

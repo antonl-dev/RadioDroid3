@@ -88,7 +88,7 @@ class FragmentCategories : FragmentBase() {
 
     internal fun ClickOnItem(theData: DataCategory) {
         val m = activity as? ActivityMain ?: return
-        m.Search(searchStyle, theData.Name)
+        m.Search(searchStyle, theData.name)
     }
 
     private fun applyFilterAndSort(
@@ -101,17 +101,17 @@ class FragmentCategories : FragmentBase() {
             list
         } else {
             list.filter {
-                it.Name.contains(trimmed, ignoreCase = true) ||
-                    (it.Label?.contains(trimmed, ignoreCase = true) == true)
+                it.name.contains(trimmed, ignoreCase = true) ||
+                    (it.label?.contains(trimmed, ignoreCase = true) == true)
             }
         }
         return when (order) {
             CategorySortOrder.COUNT_DESC -> filtered.sortedWith(
-                compareByDescending<DataCategory> { it.UsedCount }
+                compareByDescending<DataCategory> { it.usedCount }
                     .thenBy { it.getSortField().lowercase() }
             )
             CategorySortOrder.COUNT_ASC -> filtered.sortedWith(
-                compareBy<DataCategory> { it.UsedCount }
+                compareBy<DataCategory> { it.usedCount }
                     .thenBy { it.getSortField().lowercase() }
             )
             CategorySortOrder.NAME_ASC -> filtered.sorted()
@@ -134,12 +134,12 @@ class FragmentCategories : FragmentBase() {
         val flagsDict = CountryFlagsLoader.instance
 
         for (aData in data) {
-            if (singleUseFilter && StationFilterHelpers.isTrashTag(aData.Name)) continue
+            if (singleUseFilter && StationFilterHelpers.isTrashTag(aData.name)) continue
 
-            if (!singleUseFilter || showSingleUseTags || aData.UsedCount > 1) {
+            if (!singleUseFilter || showSingleUseTags || aData.usedCount > 1) {
                 if (searchStyle == StationsFilter.SearchStyle.ByCountryCodeExact) {
-                    aData.Label = countryDict.getCountryByCode(aData.Name)
-                    aData.Icon = flagsDict.getFlag(ctx, aData.Name)
+                    aData.label = countryDict.getCountryByCode(aData.name)
+                    aData.icon = flagsDict.getFlag(ctx, aData.name)
                 }
                 filteredCategoriesList.add(aData)
             }
@@ -330,7 +330,7 @@ private fun CategoriesScreen(
                 ) {
                     itemsIndexed(
                         items = categories,
-                        key = { index, item -> "${item.Name}_${item.UsedCount}_$index" }
+                        key = { index, item -> "${item.name}_${item.usedCount}_$index" }
                     ) { _, category ->
                         CategoryRowCard(
                             category = category,
@@ -350,7 +350,7 @@ private fun CategoryRowCard(
     modifier: Modifier = Modifier,
     onClick: () -> Unit
 ) {
-    val displayTitle = if (!category.Label.isNullOrEmpty()) category.Label else category.Name
+    val displayTitle = if (!category.label.isNullOrEmpty()) category.label else category.name
 
     ElevatedCard(
         modifier = modifier
@@ -365,7 +365,7 @@ private fun CategoryRowCard(
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(12.dp)
         ) {
-            if (category.Icon != null) {
+            if (category.icon != null) {
                 AndroidView(
                     modifier = Modifier.size(32.dp),
                     factory = { ctx ->
@@ -374,7 +374,7 @@ private fun CategoryRowCard(
                         }
                     },
                     update = { iv ->
-                        iv.setImageDrawable(category.Icon)
+                        iv.setImageDrawable(category.icon)
                     }
                 )
             }
@@ -395,7 +395,7 @@ private fun CategoryRowCard(
                 color = MaterialTheme.colorScheme.secondaryContainer
             ) {
                 Text(
-                    text = category.UsedCount.toString(),
+                    text = category.usedCount.toString(),
                     style = MaterialTheme.typography.labelMedium,
                     color = MaterialTheme.colorScheme.onSecondaryContainer,
                     modifier = Modifier.padding(horizontal = 10.dp, vertical = 4.dp)

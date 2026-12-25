@@ -7,14 +7,14 @@ import org.json.JSONArray
 import org.json.JSONException
 
 data class DataCategory(
-    @JvmField var Name: String = "",
-    @JvmField var UsedCount: Int = 0,
-    @JvmField var Label: String? = null,
-    @JvmField var Icon: Drawable? = null
+    @JvmField var name: String = "",
+    @JvmField var usedCount: Int = 0,
+    @JvmField var label: String? = null,
+    @JvmField var icon: Drawable? = null
 ) : Comparable<DataCategory> {
 
     fun getSortField(): String {
-        return Label ?: Name
+        return label ?: name
     }
 
     override fun compareTo(other: DataCategory): Int {
@@ -33,8 +33,8 @@ data class DataCategory(
                     for (i in 0 until jsonArray.length()) {
                         val anObject = jsonArray.getJSONObject(i)
                         val aData = DataCategory(
-                            Name = anObject.getString("name"),
-                            UsedCount = anObject.getInt("stationcount")
+                            name = anObject.getString("name"),
+                            usedCount = anObject.getInt("stationcount")
                         )
                         list.add(aData)
                     }

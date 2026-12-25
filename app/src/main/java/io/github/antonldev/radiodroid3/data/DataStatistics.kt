@@ -6,8 +6,8 @@ import org.json.JSONException
 import org.json.JSONObject
 
 data class DataStatistics(
-    @JvmField var Name: String = "",
-    @JvmField var Value: String = ""
+    @JvmField var name: String = "",
+    @JvmField var value: String = ""
 ) {
     companion object {
         private const val TAG = "DataStatistics"
@@ -22,8 +22,8 @@ data class DataStatistics(
                     while (keys.hasNext()) {
                         val key = keys.next()
                         val aData = DataStatistics(
-                            Name = key,
-                            Value = jsonObject.getString(key)
+                            name = key,
+                            value = jsonObject.getString(key)
                         )
                         list.add(aData)
                     }
