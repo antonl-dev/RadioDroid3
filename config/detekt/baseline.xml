@@ -12,7 +12,6 @@
     <ID>CyclomaticComplexMethod:SearchQueryParser.kt$SearchQueryParser$fun parse(raw: String): ParsedQuery</ID>
     <ID>CyclomaticComplexMethod:StationCard.kt$@OptIn(ExperimentalFoundationApi::class) @Composable fun StationRowCard( station: DataRadioStation, onClick: () -&gt; Unit, modifier: Modifier = Modifier, isFavourite: Boolean? = null, onFavouriteToggled: (() -&gt; Unit)? = null, variants: List&lt;DataRadioStation&gt; = emptyList(), onSelectVariant: ((DataRadioStation) -&gt; Unit)? = null )</ID>
     <ID>CyclomaticComplexMethod:StationDirectorySyncManager.kt$StationDirectorySyncManager$private fun readStationEntity(reader: JsonReader): DirectoryStationEntity?</ID>
-    <ID>CyclomaticComplexMethod:StationsFilter.kt$StationsFilter$override fun performFiltering(constraint: CharSequence?): FilterResults</ID>
     <ID>CyclomaticComplexMethod:StationsScreen.kt$@OptIn(ExperimentalMaterial3Api::class) @Composable internal fun StationsScreen( stations: List&lt;DataRadioStation&gt;, isRefreshing: Boolean, hasError: Boolean, highBitratePrompt: FragmentStations.HighBitratePrompt?, searchEnabled: Boolean, searchQuery: String, hasSearched: Boolean, focusSearchRequest: Int, onFocusSearchHandled: () -&gt; Unit = {}, onSearchQueryChange: (String) -&gt; Unit, onSearchSubmit: (String) -&gt; Unit, onDismissHighBitrate: () -&gt; Unit, onConfirmHighBitrate: (FragmentStations.HighBitratePrompt, Boolean) -&gt; Unit, onRefresh: () -&gt; Unit, onRetry: () -&gt; Unit, onGroupClick: (StationGroup, Int) -&gt; Unit, onStationClick: (DataRadioStation, Int) -&gt; Unit )</ID>
     <ID>FunctionNaming:ActivityMain.kt$ActivityMain$fun LoadFavourites()</ID>
     <ID>FunctionNaming:ActivityMain.kt$ActivityMain$fun LoadFavouritesSimple()</ID>
@@ -81,7 +80,6 @@
     <ID>LongMethod:StationCard.kt$@OptIn(ExperimentalFoundationApi::class) @Composable fun StationRowCard( station: DataRadioStation, onClick: () -&gt; Unit, modifier: Modifier = Modifier, isFavourite: Boolean? = null, onFavouriteToggled: (() -&gt; Unit)? = null, variants: List&lt;DataRadioStation&gt; = emptyList(), onSelectVariant: ((DataRadioStation) -&gt; Unit)? = null )</ID>
     <ID>LongMethod:StationDirectorySyncManager.kt$StationDirectorySyncManager$private fun readStationEntity(reader: JsonReader): DirectoryStationEntity?</ID>
     <ID>LongMethod:StationFiltersBar.kt$@Composable internal fun StationFiltersBar( visible: Boolean, filters: StationFiltersState, onFiltersChange: (StationFiltersState) -&gt; Unit, availableGenres: List&lt;String&gt;, hasResults: Boolean, onSurpriseMe: () -&gt; Unit, onBeforeChipClick: () -&gt; Unit )</ID>
-    <ID>LongMethod:StationsFilter.kt$StationsFilter$override fun performFiltering(constraint: CharSequence?): FilterResults</ID>
     <ID>LongMethod:StationsScreen.kt$@OptIn(ExperimentalMaterial3Api::class) @Composable internal fun StationsScreen( stations: List&lt;DataRadioStation&gt;, isRefreshing: Boolean, hasError: Boolean, highBitratePrompt: FragmentStations.HighBitratePrompt?, searchEnabled: Boolean, searchQuery: String, hasSearched: Boolean, focusSearchRequest: Int, onFocusSearchHandled: () -&gt; Unit = {}, onSearchQueryChange: (String) -&gt; Unit, onSearchSubmit: (String) -&gt; Unit, onDismissHighBitrate: () -&gt; Unit, onConfirmHighBitrate: (FragmentStations.HighBitratePrompt, Boolean) -&gt; Unit, onRefresh: () -&gt; Unit, onRetry: () -&gt; Unit, onGroupClick: (StationGroup, Int) -&gt; Unit, onStationClick: (DataRadioStation, Int) -&gt; Unit )</ID>
     <ID>LongMethod:TrackHistoryInfoDialog.kt$TrackHistoryInfoDialog$@OptIn(ExperimentalMaterial3Api::class) override fun onCreateView( inflater: LayoutInflater, container: ViewGroup?, savedInstanceState: Bundle? ): View</ID>
     <ID>LoopWithTooManyJumpStatements:StreamProxy.kt$StreamProxy$while</ID>
@@ -208,8 +206,6 @@
     <ID>NestedBlockDepth:ActivityMain.kt$ActivityMain$override fun onCreate(savedInstanceState: Bundle?)</ID>
     <ID>NestedBlockDepth:DataRadioStation.kt$DataRadioStation.Companion$@JvmStatic fun DecodeJson(result: String?): List&lt;DataRadioStation&gt;</ID>
     <ID>NestedBlockDepth:DataRadioStation.kt$DataRadioStation.Companion$@JvmStatic fun DecodeJsonSingle(result: String?): DataRadioStation?</ID>
-    <ID>NestedBlockDepth:PlayerService.kt$PlayerService$private fun updateNotification(playState: PlayState)</ID>
-    <ID>NestedBlockDepth:StationsFilter.kt$StationsFilter$override fun performFiltering(constraint: CharSequence?): FilterResults</ID>
     <ID>NestedBlockDepth:StreamProxy.kt$StreamProxy$private fun connectToStream()</ID>
     <ID>ReturnCount:ActivityMain.kt$ActivityMain$@Suppress("GestureBackNavigation") override fun onKeyDown(keyCode: Int, event: KeyEvent): Boolean</ID>
     <ID>ReturnCount:ActivityMain.kt$ActivityMain$override fun onOptionsItemSelected(menuItem: MenuItem): Boolean</ID>
@@ -242,6 +238,7 @@
     <ID>ReturnCount:StationSaveManager.kt$StationSaveManager$private fun saveM3UUsingMediaStore(fileName: String): Boolean</ID>
     <ID>ReturnCount:StationSaveManager.kt$StationSaveManager$private fun tryLoadDebugM3U(filePath: String?, fileName: String): List&lt;DataRadioStation&gt;?</ID>
     <ID>ReturnCount:StationSaveManager.kt$StationSaveManager$private fun tryLoadFromMediaStore(fileName: String): List&lt;DataRadioStation&gt;?</ID>
+    <ID>ReturnCount:StationsFilter.kt$StationsFilter$private fun resolveBaseStations( rawQuery: String, parsed: SearchQueryParser.ParsedQuery, effectiveStyle: SearchStyle, query: String, localFilter: String ): StationResolution</ID>
     <ID>ReturnCount:TvNavigationHelper.kt$TvNavigationHelper$private fun focusLastNavigationItem(navigationView: NavigationView)</ID>
     <ID>ReturnCount:TvNavigationHelper.kt$TvNavigationHelper$private fun focusNavigationMenuItemByFragment(navigationView: NavigationView, menuItemId: Int)</ID>
     <ID>ReturnCount:UpdateChecker.kt$UpdateChecker$fun isNewerVersion(latestTag: String, currentVersion: String): Boolean</ID>

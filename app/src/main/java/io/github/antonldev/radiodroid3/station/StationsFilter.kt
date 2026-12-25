@@ -165,6 +165,12 @@ class StationsFilter(
         unfilteredRemoteStations = emptyList()
     }
 
+    private data class StationResolution(
+        val baseStations: List<DataRadioStation>,
+        val filterQuery: String,
+        val needsFiltering: Boolean
+    )
+
     override fun performFiltering(constraint: CharSequence?): FilterResults {
         val rawQuery = constraint?.toString() ?: ""
         val parsed = SearchQueryParser.parse(rawQuery)
@@ -186,120 +192,134 @@ class StationsFilter(
             filteredStationsList = dataProvider.originalStationList
             lastRemoteQuery = ""
             unfilteredRemoteStations = emptyList()
+            return FilterResults().apply { values = filteredStationsList }
+        }
+
+        Log.d("FILTER", "performFiltering() 3 $query")
+        val resolution = resolveBaseStations(rawQuery, parsed, effectiveStyle, query, localFilter)
+        val hasExtraFilters = parsed.extraTags.isNotEmpty() ||
+            parsed.extraCountries.isNotEmpty() ||
+            parsed.extraLanguages.isNotEmpty()
+        val stationsToFilter = if (hasExtraFilters) {
+            resolution.baseStations.filter { StationFilterHelpers.matchesExtraFilters(it, parsed) }
         } else {
-            Log.d("FILTER", "performFiltering() 3 $query")
-            val baseStations: List<DataRadioStation>
-            var filterQuery = query
-            var needsFiltering = false
+            resolution.baseStations
+        }
 
-            val canReuseNonNameRemote = effectiveStyle != SearchStyle.ByName &&
-                lastRemoteQuery == query &&
-                lastRemoteSearchStyle == effectiveStyle
-            if (canReuseNonNameRemote && lastRemoteSearchStatus != SearchStatus.ERROR) {
-                // Same tag/country/language query: reuse unfiltered remote list and apply localFilter if any.
-                baseStations = unfilteredRemoteStations
-                if (localFilter.isNotEmpty()) {
-                    filterQuery = localFilter
-                    needsFiltering = true
-                }
-            } else if (effectiveStyle == SearchStyle.ByName &&
-                StationFilterHelpers.shouldReuseRemoteResults(
-                    lastRemoteQuery = lastRemoteQuery,
-                    newQuery = query,
-                    lastSearchSucceeded = lastRemoteSearchStatus != SearchStatus.ERROR,
-                    sameSearchStyle = lastRemoteSearchStyle == effectiveStyle,
-                    lastResultCount = lastRemoteResultCount
-                )
-            ) {
-                Log.d("FILTER", "performFiltering() 3a $query lastRemoteQuery=$lastRemoteQuery")
-                baseStations = filteredStationsList
-                needsFiltering = true
-            } else {
-                Log.d("FILTER", "performFiltering() 3b $query")
-                when (filterType) {
-                    FilterType.LOCAL -> {
-                        if (parsed.mode == SearchQueryParser.SearchMode.BY_NAME) {
-                            baseStations = dataProvider.originalStationList
-                            needsFiltering = true
-                        } else {
-                            baseStations = StationFilterHelpers.filterLocalStations(
-                                dataProvider.originalStationList,
-                                rawQuery
-                            )
-                            needsFiltering = false
-                        }
-                    }
-
-                    FilterType.GLOBAL -> {
-                        if (StationDirectorySyncManager.isDirectoryEnabled(context) &&
-                            StationDirectorySyncManager.hasSyncedData(context)
-                        ) {
-                            baseStations = searchLocalDirectory(effectiveStyle, query, localFilter)
-                            lastRemoteQuery = query
-                            lastRemoteSearchStyle = effectiveStyle
-                            lastRemoteResultCount = baseStations.size
-                            unfilteredRemoteStations = baseStations
-                            lastRemoteSearchStatus = SearchStatus.SUCCESS
-                        } else {
-                            baseStations = searchGlobal(query)
-                            lastRemoteQuery = query
-                            lastRemoteSearchStyle = effectiveStyle
-                            lastRemoteResultCount = baseStations.size
-                            unfilteredRemoteStations = baseStations
-                            if (localFilter.isNotEmpty()) {
-                                filterQuery = localFilter
-                                needsFiltering = true
-                            }
-                        }
-                    }
-                }
-            }
-
-            val stationsToFilter = if (
-                parsed.extraTags.isNotEmpty() ||
-                parsed.extraCountries.isNotEmpty() ||
-                parsed.extraLanguages.isNotEmpty()
-            ) {
-                baseStations.filter { StationFilterHelpers.matchesExtraFilters(it, parsed) }
-            } else {
-                baseStations
-            }
-
-            if (needsFiltering) {
-                Log.d("FILTER", "performFiltering() 4a $filterQuery")
-                val filteredStations = ArrayList<WeightedStation>()
-
-                for (station in stationsToFilter) {
-                    val nameLower = station.Name.lowercase(Locale.getDefault())
-                    val weight = if (nameLower.contains(filterQuery)) {
-                        100
-                    } else {
-                        FuzzySearch.partialRatio(filterQuery, nameLower)
-                    }
-                    if (weight > FUZZY_SEARCH_THRESHOLD) {
-                        val compressedWeight = weight / 4
-                        filteredStations.add(WeightedStation(station, compressedWeight))
-                    }
-                }
-
-                filteredStations.sortWith { x, y ->
-                    if (x.weight == y.weight) {
-                        -x.station.ClickCount.compareTo(y.station.ClickCount)
-                    } else {
-                        -x.weight.compareTo(y.weight)
-                    }
-                }
-
-                filteredStationsList = filteredStations.map { it.station }
-            } else {
-                Log.d("FILTER", "performFiltering() 4b $query")
-                filteredStationsList = stationsToFilter
-            }
+        filteredStationsList = if (resolution.needsFiltering) {
+            Log.d("FILTER", "performFiltering() 4a ${resolution.filterQuery}")
+            applyFuzzyFilter(stationsToFilter, resolution.filterQuery)
+        } else {
+            Log.d("FILTER", "performFiltering() 4b $query")
+            stationsToFilter
         }
 
         return FilterResults().apply {
             values = filteredStationsList
         }
+    }
+
+    private fun resolveBaseStations(
+        rawQuery: String,
+        parsed: SearchQueryParser.ParsedQuery,
+        effectiveStyle: SearchStyle,
+        query: String,
+        localFilter: String
+    ): StationResolution {
+        val canReuseNonNameRemote = effectiveStyle != SearchStyle.ByName &&
+            lastRemoteQuery == query &&
+            lastRemoteSearchStyle == effectiveStyle &&
+            lastRemoteSearchStatus != SearchStatus.ERROR
+        if (canReuseNonNameRemote) {
+            return StationResolution(
+                baseStations = unfilteredRemoteStations,
+                filterQuery = if (localFilter.isNotEmpty()) localFilter else query,
+                needsFiltering = localFilter.isNotEmpty()
+            )
+        }
+
+        val canReuseNameRemote = effectiveStyle == SearchStyle.ByName &&
+            StationFilterHelpers.shouldReuseRemoteResults(
+                lastRemoteQuery = lastRemoteQuery,
+                newQuery = query,
+                lastSearchSucceeded = lastRemoteSearchStatus != SearchStatus.ERROR,
+                sameSearchStyle = lastRemoteSearchStyle == effectiveStyle,
+                lastResultCount = lastRemoteResultCount
+            )
+        if (canReuseNameRemote) {
+            Log.d("FILTER", "performFiltering() 3a $query lastRemoteQuery=$lastRemoteQuery")
+            return StationResolution(filteredStationsList, query, needsFiltering = true)
+        }
+
+        Log.d("FILTER", "performFiltering() 3b $query")
+        return when (filterType) {
+            FilterType.LOCAL -> resolveLocalStations(rawQuery, parsed, query)
+            FilterType.GLOBAL -> resolveGlobalStations(effectiveStyle, query, localFilter)
+        }
+    }
+
+    private fun resolveLocalStations(
+        rawQuery: String,
+        parsed: SearchQueryParser.ParsedQuery,
+        query: String
+    ): StationResolution {
+        if (parsed.mode == SearchQueryParser.SearchMode.BY_NAME) {
+            return StationResolution(dataProvider.originalStationList, query, needsFiltering = true)
+        }
+        val filtered = StationFilterHelpers.filterLocalStations(dataProvider.originalStationList, rawQuery)
+        return StationResolution(filtered, query, needsFiltering = false)
+    }
+
+    private fun resolveGlobalStations(
+        effectiveStyle: SearchStyle,
+        query: String,
+        localFilter: String
+    ): StationResolution {
+        val useDirectory = StationDirectorySyncManager.isDirectoryEnabled(context) &&
+            StationDirectorySyncManager.hasSyncedData(context)
+        val baseStations = if (useDirectory) {
+            searchLocalDirectory(effectiveStyle, query, localFilter).also {
+                lastRemoteSearchStatus = SearchStatus.SUCCESS
+            }
+        } else {
+            searchGlobal(query)
+        }
+        lastRemoteQuery = query
+        lastRemoteSearchStyle = effectiveStyle
+        lastRemoteResultCount = baseStations.size
+        unfilteredRemoteStations = baseStations
+        val filterLocal = !useDirectory && localFilter.isNotEmpty()
+        return StationResolution(
+            baseStations = baseStations,
+            filterQuery = if (filterLocal) localFilter else query,
+            needsFiltering = filterLocal
+        )
+    }
+
+    private fun applyFuzzyFilter(
+        stationsToFilter: List<DataRadioStation>,
+        filterQuery: String
+    ): List<DataRadioStation> {
+        val filteredStations = ArrayList<WeightedStation>()
+        for (station in stationsToFilter) {
+            val nameLower = station.Name.lowercase(Locale.getDefault())
+            val weight = if (nameLower.contains(filterQuery)) {
+                100
+            } else {
+                FuzzySearch.partialRatio(filterQuery, nameLower)
+            }
+            if (weight > FUZZY_SEARCH_THRESHOLD) {
+                filteredStations.add(WeightedStation(station, weight / 4))
+            }
+        }
+        filteredStations.sortWith { x, y ->
+            if (x.weight == y.weight) {
+                -x.station.ClickCount.compareTo(y.station.ClickCount)
+            } else {
+                -x.weight.compareTo(y.weight)
+            }
+        }
+        return filteredStations.map { it.station }
     }
 
     @Suppress("UNCHECKED_CAST")

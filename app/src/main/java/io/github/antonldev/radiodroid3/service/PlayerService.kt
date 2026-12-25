@@ -976,27 +976,7 @@ class PlayerService : JobIntentService(), RadioPlayer.PlayerListener {
             }
             PlayState.Playing -> {
                 if (station != null) {
-                    val title = liveInfo.title
-                    if (!TextUtils.isEmpty(title)) {
-                        if (BuildConfig.DEBUG) Log.d(TAG, "update message:$title")
-                        sendMessage(station.Name, title, title)
-                    } else {
-                        sendMessage(
-                            station.Name,
-                            itsContext.resources.getString(R.string.notify_play),
-                            station.Name
-                        )
-                    }
-
-                    mediaSession?.let { session ->
-                        session.setMetadata(
-                            PlayerMediaSessionHelper.buildMediaMetadata(
-                                station = station,
-                                liveInfo = liveInfo,
-                                iconBitmap = radioIcon?.bitmap
-                            )
-                        )
-                    }
+                    updatePlayingNotification(station)
                 }
                 setMediaPlaybackState(PlaybackStateCompat.STATE_PLAYING)
             }
@@ -1014,6 +994,30 @@ class PlayerService : JobIntentService(), RadioPlayer.PlayerListener {
                     setMediaPlaybackState(PlaybackStateCompat.STATE_PAUSED)
                 }
             }
+        }
+    }
+
+    private fun updatePlayingNotification(station: DataRadioStation) {
+        val title = liveInfo.title
+        if (!TextUtils.isEmpty(title)) {
+            if (BuildConfig.DEBUG) Log.d(TAG, "update message:$title")
+            sendMessage(station.Name, title, title)
+        } else {
+            sendMessage(
+                station.Name,
+                itsContext.resources.getString(R.string.notify_play),
+                station.Name
+            )
+        }
+
+        mediaSession?.let { session ->
+            session.setMetadata(
+                PlayerMediaSessionHelper.buildMediaMetadata(
+                    station = station,
+                    liveInfo = liveInfo,
+                    iconBitmap = radioIcon?.bitmap
+                )
+            )
         }
     }
 
