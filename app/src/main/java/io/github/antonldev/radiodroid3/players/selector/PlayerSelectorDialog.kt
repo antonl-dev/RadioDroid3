@@ -86,7 +86,7 @@ class PlayerSelectorDialog @JvmOverloads constructor(
     private val stationToPlay: DataRadioStation? = null
 ) : BottomSheetDialogFragment() {
 
-    private data class UiState(
+    internal data class UiState(
         val mpdEnabled: Boolean = false,
         val isRadioDroidPlaying: Boolean = false,
         val mpdServers: List<MPDServerData> = emptyList()
@@ -133,136 +133,53 @@ class PlayerSelectorDialog @JvmOverloads constructor(
             setContent {
                 RadioDroidTheme {
                     val state by uiState.collectAsStateWithLifecycle()
-                    Column(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .navigationBarsPadding()
-                            .padding(bottom = 16.dp),
-                        horizontalAlignment = Alignment.CenterHorizontally
-                    ) {
-                        BottomSheetDefaults.DragHandle()
-
-                        Row(
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .padding(horizontal = 16.dp, vertical = 4.dp),
-                            horizontalArrangement = Arrangement.spacedBy(10.dp)
-                        ) {
-                            FilledTonalButton(
-                                onClick = {
-                                    val next = !mpdClient.isMpdEnabled
-                                    mpdClient.setMPDEnabled(next)
-                                    if (next) mpdClient.enableAutoUpdate() else mpdClient.disableAutoUpdate()
-                                    uiState.update { it.copy(mpdEnabled = next) }
-                                },
-                                modifier = Modifier.weight(1f)
-                            ) {
-                                Text(
-                                    stringResource(
-                                        if (state.mpdEnabled) R.string.action_disable_mpd
-                                        else R.string.action_enable_mpd
-                                    ),
-                                    maxLines = 1,
-                                    overflow = TextOverflow.Ellipsis
-                                )
-                            }
-                            Button(
-                                onClick = { editOrAddServer(null) },
-                                modifier = Modifier.weight(1f)
-                            ) {
-                                Text(
-                                    stringResource(R.string.action_add_mpd_server),
-                                    maxLines = 1,
-                                    overflow = TextOverflow.Ellipsis
-                                )
-                            }
-                        }
-
-                        LazyColumn(
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .heightIn(max = 420.dp),
-                            contentPadding = PaddingValues(horizontal = 16.dp, vertical = 8.dp),
-                            verticalArrangement = Arrangement.spacedBy(8.dp)
-                        ) {
-                            if (stationToPlay != null) {
-                                item(key = "player_radiodroid") {
-                                    SimplePlayerCard(
-                                        title = stringResource(R.string.app_name),
-                                        isPlaying = state.isRadioDroidPlaying,
-                                        onPlayClick = {
-                                            if (PlayerServiceUtil.isPlaying()) {
-                                                if (PlayerServiceUtil.isRecording()) {
-                                                    PlayerServiceUtil.stopRecording()
-                                                }
-                                                PlayerServiceUtil.pause(PauseReason.USER)
-                                            } else {
-                                                Utils.playAndWarnIfMetered(
-                                                    radioDroidApp,
-                                                    stationToPlay,
-                                                    PlayerType.RADIODROID
-                                                ) {
-                                                    Utils.play(radioDroidApp, stationToPlay)
-                                                }
-                                            }
-                                        }
-                                    )
+                    PlayerSelectorSheetContent(
+                        state = state,
+                        stationToPlay = stationToPlay,
+                        showPlayInExternal = showPlayInExternal,
+                        castAvailable = castAvailable,
+                        onToggleMpd = {
+                            val next = !mpdClient.isMpdEnabled
+                            mpdClient.setMPDEnabled(next)
+                            if (next) mpdClient.enableAutoUpdate() else mpdClient.disableAutoUpdate()
+                            uiState.update { it.copy(mpdEnabled = next) }
+                        },
+                        onAddServer = { editOrAddServer(null) },
+                        onRadioDroidPlayClick = { station ->
+                            if (PlayerServiceUtil.isPlaying()) {
+                                if (PlayerServiceUtil.isRecording()) {
+                                    PlayerServiceUtil.stopRecording()
+                                }
+                                PlayerServiceUtil.pause(PauseReason.USER)
+                            } else {
+                                Utils.playAndWarnIfMetered(radioDroidApp, station, PlayerType.RADIODROID) {
+                                    Utils.play(radioDroidApp, station)
                                 }
                             }
-                            if (showPlayInExternal && stationToPlay != null) {
-                                item(key = "player_external") {
-                                    SimplePlayerCard(
-                                        title = stringResource(R.string.action_play_in_external),
-                                        isPlaying = false,
-                                        onPlayClick = {
-                                            Utils.playAndWarnIfMetered(
-                                                radioDroidApp,
-                                                stationToPlay,
-                                                PlayerType.EXTERNAL
-                                            ) {
-                                                PlayStationTask.playExternal(stationToPlay, ctx).execute()
-                                            }
-                                        }
-                                    )
-                                }
+                        },
+                        onExternalPlayClick = { station ->
+                            Utils.playAndWarnIfMetered(radioDroidApp, station, PlayerType.EXTERNAL) {
+                                PlayStationTask.playExternal(station, ctx).execute()
                             }
-                            if (castAvailable && stationToPlay != null) {
-                                item(key = "player_cast") {
-                                    SimplePlayerCard(
-                                        title = stringResource(R.string.media_route_menu_title),
-                                        isPlaying = false,
-                                        onPlayClick = {
-                                            PlayStationTask.playCAST(stationToPlay, ctx).execute()
-                                        }
-                                    )
-                                }
+                        },
+                        onCastPlayClick = { station ->
+                            PlayStationTask.playCAST(station, ctx).execute()
+                        },
+                        onMpdPlayOrResume = { server ->
+                            if (stationToPlay != null && server.status != MPDServerData.Status.Playing) {
+                                PlayStationTask.playMPD(mpdClient, server, stationToPlay, ctx).execute()
+                            } else {
+                                mpdClient.enqueueTask(server, MPDResumeTask(null))
                             }
-
-                            items(
-                                items = state.mpdServers,
-                                key = { "mpd_${it.id}_${it.name}" }
-                            ) { server ->
-                                MpdServerCard(
-                                    server = server,
-                                    stationToPlay = stationToPlay,
-                                    onPlayOrResume = {
-                                        if (stationToPlay != null && server.status != MPDServerData.Status.Playing) {
-                                            PlayStationTask.playMPD(mpdClient, server, stationToPlay, ctx).execute()
-                                        } else {
-                                            mpdClient.enqueueTask(server, MPDResumeTask(null))
-                                        }
-                                    },
-                                    onPause = { mpdClient.enqueueTask(server, MPDPauseTask(null)) },
-                                    onStop = { mpdClient.enqueueTask(server, MPDStopTask(null)) },
-                                    onVolumeDelta = { delta ->
-                                        mpdClient.enqueueTask(server, MPDChangeVolumeTask(delta, null))
-                                    },
-                                    onEdit = { editOrAddServer(MPDServerData(server)) },
-                                    onRemove = { serversRepository.removeServer(server) }
-                                )
-                            }
-                        }
-                    }
+                        },
+                        onMpdPause = { server -> mpdClient.enqueueTask(server, MPDPauseTask(null)) },
+                        onMpdStop = { server -> mpdClient.enqueueTask(server, MPDStopTask(null)) },
+                        onMpdVolumeDelta = { server, delta ->
+                            mpdClient.enqueueTask(server, MPDChangeVolumeTask(delta, null))
+                        },
+                        onMpdEdit = { server -> editOrAddServer(MPDServerData(server)) },
+                        onMpdRemove = { server -> serversRepository.removeServer(server) }
+                    )
                 }
             }
         }
@@ -288,90 +205,26 @@ class PlayerSelectorDialog @JvmOverloads constructor(
 
     private fun editOrAddServer(server: MPDServerData?) {
         showComposeDialog(requireContext()) { dismiss ->
-            var serverName by remember { mutableStateOf(server?.name ?: "") }
-            var hostname by remember { mutableStateOf(server?.hostname ?: "") }
-            var portText by remember { mutableStateOf(server?.port?.toString() ?: "6600") }
-            var password by remember { mutableStateOf("") }
-
-            AlertDialog(
-                onDismissRequest = dismiss,
-                title = { Text(stringResource(R.string.alert_add_or_edit_mpd_server)) },
-                text = {
-                    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                        OutlinedTextField(
-                            value = serverName,
-                            onValueChange = { serverName = it },
-                            label = { Text(stringResource(R.string.alert_select_mpd_server_name)) },
-                            singleLine = true,
-                            modifier = Modifier.fillMaxWidth()
-                        )
-                        Row(
-                            modifier = Modifier.fillMaxWidth(),
-                            horizontalArrangement = Arrangement.spacedBy(8.dp)
-                        ) {
-                            OutlinedTextField(
-                                value = hostname,
-                                onValueChange = { hostname = it },
-                                label = { Text(stringResource(R.string.hostname)) },
-                                singleLine = true,
-                                modifier = Modifier.weight(2f)
-                            )
-                            OutlinedTextField(
-                                value = portText,
-                                onValueChange = { portText = it },
-                                label = { Text(stringResource(R.string.port)) },
-                                singleLine = true,
-                                keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
-                                modifier = Modifier.weight(1f)
-                            )
-                        }
-                        OutlinedTextField(
-                            value = password,
-                            onValueChange = { password = it },
-                            label = { Text(stringResource(R.string.alert_select_mpd_server_password)) },
-                            singleLine = true,
-                            visualTransformation = PasswordVisualTransformation(),
-                            modifier = Modifier.fillMaxWidth()
-                        )
-                    }
-                },
-                confirmButton = {
-                    Button(onClick = {
-                        val nameTrim = serverName.trim()
-                        val hostTrim = hostname.trim()
-                        val port = parseIntWithDefault(portText.trim(), 0)
-                        if (nameTrim.isEmpty() || hostTrim.isEmpty() || port == 0) {
-                            return@Button
-                        }
-                        if (server != null) {
-                            server.name = nameTrim
-                            server.hostname = hostTrim
-                            server.port = port
-                            server.password = password.trim()
-                            serversRepository.updatePersistentData(server)
-                        } else {
-                            serversRepository.addServer(MPDServerData(nameTrim, hostTrim, port, password.trim()))
-                        }
-                        mpdClient.launchQuickCheck()
-                        dismiss()
-                    }) {
-                        Text(stringResource(R.string.alert_select_mpd_server_save))
-                    }
-                },
-                dismissButton = {
+            MpdServerEditorDialog(
+                server = server,
+                onDismiss = dismiss,
+                onSave = { nameTrim, hostTrim, port, passwordTrim ->
                     if (server != null) {
-                        TextButton(onClick = {
-                            serversRepository.removeServer(server)
-                            mpdClient.launchQuickCheck()
-                            dismiss()
-                        }) {
-                            Text(stringResource(R.string.alert_select_mpd_server_remove))
-                        }
+                        server.name = nameTrim
+                        server.hostname = hostTrim
+                        server.port = port
+                        server.password = passwordTrim
+                        serversRepository.updatePersistentData(server)
                     } else {
-                        TextButton(onClick = dismiss) {
-                            Text(stringResource(android.R.string.cancel))
-                        }
+                        serversRepository.addServer(MPDServerData(nameTrim, hostTrim, port, passwordTrim))
                     }
+                    mpdClient.launchQuickCheck()
+                    dismiss()
+                },
+                onRemove = { target ->
+                    serversRepository.removeServer(target)
+                    mpdClient.launchQuickCheck()
+                    dismiss()
                 }
             )
         }
@@ -380,6 +233,199 @@ class PlayerSelectorDialog @JvmOverloads constructor(
     companion object {
         const val FRAGMENT_TAG = "mpd_servers_dialog_fragment"
     }
+}
+
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+private fun PlayerSelectorSheetContent(
+    state: PlayerSelectorDialog.UiState,
+    stationToPlay: DataRadioStation?,
+    showPlayInExternal: Boolean,
+    castAvailable: Boolean,
+    onToggleMpd: () -> Unit,
+    onAddServer: () -> Unit,
+    onRadioDroidPlayClick: (DataRadioStation) -> Unit,
+    onExternalPlayClick: (DataRadioStation) -> Unit,
+    onCastPlayClick: (DataRadioStation) -> Unit,
+    onMpdPlayOrResume: (MPDServerData) -> Unit,
+    onMpdPause: (MPDServerData) -> Unit,
+    onMpdStop: (MPDServerData) -> Unit,
+    onMpdVolumeDelta: (MPDServerData, Int) -> Unit,
+    onMpdEdit: (MPDServerData) -> Unit,
+    onMpdRemove: (MPDServerData) -> Unit
+) {
+    Column(
+        modifier = Modifier
+            .fillMaxWidth()
+            .navigationBarsPadding()
+            .padding(bottom = 16.dp),
+        horizontalAlignment = Alignment.CenterHorizontally
+    ) {
+        BottomSheetDefaults.DragHandle()
+
+        PlayerSelectorActionRow(
+            mpdEnabled = state.mpdEnabled,
+            onToggleMpd = onToggleMpd,
+            onAddServer = onAddServer
+        )
+
+        LazyColumn(
+            modifier = Modifier
+                .fillMaxWidth()
+                .heightIn(max = 420.dp),
+            contentPadding = PaddingValues(horizontal = 16.dp, vertical = 8.dp),
+            verticalArrangement = Arrangement.spacedBy(8.dp)
+        ) {
+            if (stationToPlay != null) {
+                item(key = "player_radiodroid") {
+                    SimplePlayerCard(
+                        title = stringResource(R.string.app_name),
+                        isPlaying = state.isRadioDroidPlaying,
+                        onPlayClick = { onRadioDroidPlayClick(stationToPlay) }
+                    )
+                }
+            }
+            if (showPlayInExternal && stationToPlay != null) {
+                item(key = "player_external") {
+                    SimplePlayerCard(
+                        title = stringResource(R.string.action_play_in_external),
+                        isPlaying = false,
+                        onPlayClick = { onExternalPlayClick(stationToPlay) }
+                    )
+                }
+            }
+            if (castAvailable && stationToPlay != null) {
+                item(key = "player_cast") {
+                    SimplePlayerCard(
+                        title = stringResource(R.string.media_route_menu_title),
+                        isPlaying = false,
+                        onPlayClick = { onCastPlayClick(stationToPlay) }
+                    )
+                }
+            }
+            items(items = state.mpdServers, key = { "mpd_${it.id}_${it.name}" }) { server ->
+                MpdServerCard(
+                    server = server,
+                    stationToPlay = stationToPlay,
+                    onPlayOrResume = { onMpdPlayOrResume(server) },
+                    onPause = { onMpdPause(server) },
+                    onStop = { onMpdStop(server) },
+                    onVolumeDelta = { delta -> onMpdVolumeDelta(server, delta) },
+                    onEdit = { onMpdEdit(server) },
+                    onRemove = { onMpdRemove(server) }
+                )
+            }
+        }
+    }
+}
+
+@Composable
+private fun PlayerSelectorActionRow(
+    mpdEnabled: Boolean,
+    onToggleMpd: () -> Unit,
+    onAddServer: () -> Unit
+) {
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .padding(horizontal = 16.dp, vertical = 4.dp),
+        horizontalArrangement = Arrangement.spacedBy(10.dp)
+    ) {
+        FilledTonalButton(onClick = onToggleMpd, modifier = Modifier.weight(1f)) {
+            Text(
+                stringResource(if (mpdEnabled) R.string.action_disable_mpd else R.string.action_enable_mpd),
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis
+            )
+        }
+        Button(onClick = onAddServer, modifier = Modifier.weight(1f)) {
+            Text(
+                stringResource(R.string.action_add_mpd_server),
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis
+            )
+        }
+    }
+}
+
+@Composable
+private fun MpdServerEditorDialog(
+    server: MPDServerData?,
+    onDismiss: () -> Unit,
+    onSave: (name: String, hostname: String, port: Int, password: String) -> Unit,
+    onRemove: (MPDServerData) -> Unit
+) {
+    var serverName by remember { mutableStateOf(server?.name ?: "") }
+    var hostname by remember { mutableStateOf(server?.hostname ?: "") }
+    var portText by remember { mutableStateOf(server?.port?.toString() ?: "6600") }
+    var password by remember { mutableStateOf("") }
+
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        title = { Text(stringResource(R.string.alert_add_or_edit_mpd_server)) },
+        text = {
+            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                OutlinedTextField(
+                    value = serverName,
+                    onValueChange = { serverName = it },
+                    label = { Text(stringResource(R.string.alert_select_mpd_server_name)) },
+                    singleLine = true,
+                    modifier = Modifier.fillMaxWidth()
+                )
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.spacedBy(8.dp)
+                ) {
+                    OutlinedTextField(
+                        value = hostname,
+                        onValueChange = { hostname = it },
+                        label = { Text(stringResource(R.string.hostname)) },
+                        singleLine = true,
+                        modifier = Modifier.weight(2f)
+                    )
+                    OutlinedTextField(
+                        value = portText,
+                        onValueChange = { portText = it },
+                        label = { Text(stringResource(R.string.port)) },
+                        singleLine = true,
+                        keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
+                        modifier = Modifier.weight(1f)
+                    )
+                }
+                OutlinedTextField(
+                    value = password,
+                    onValueChange = { password = it },
+                    label = { Text(stringResource(R.string.alert_select_mpd_server_password)) },
+                    singleLine = true,
+                    visualTransformation = PasswordVisualTransformation(),
+                    modifier = Modifier.fillMaxWidth()
+                )
+            }
+        },
+        confirmButton = {
+            Button(onClick = {
+                val nameTrim = serverName.trim()
+                val hostTrim = hostname.trim()
+                val port = parseIntWithDefault(portText.trim(), 0)
+                if (nameTrim.isNotEmpty() && hostTrim.isNotEmpty() && port != 0) {
+                    onSave(nameTrim, hostTrim, port, password.trim())
+                }
+            }) {
+                Text(stringResource(R.string.alert_select_mpd_server_save))
+            }
+        },
+        dismissButton = {
+            if (server != null) {
+                TextButton(onClick = { onRemove(server) }) {
+                    Text(stringResource(R.string.alert_select_mpd_server_remove))
+                }
+            } else {
+                TextButton(onClick = onDismiss) {
+                    Text(stringResource(android.R.string.cancel))
+                }
+            }
+        }
+    )
 }
 
 @Composable
@@ -433,7 +479,6 @@ private fun MpdServerCard(
     onEdit: () -> Unit,
     onRemove: () -> Unit
 ) {
-    var menuExpanded by remember { mutableStateOf(false) }
     val isPlaying = server.status == MPDServerData.Status.Playing
     val isActive = server.connected && server.status != MPDServerData.Status.Idle
 
@@ -447,71 +492,15 @@ private fun MpdServerCard(
                 .padding(horizontal = 16.dp, vertical = 10.dp),
             verticalArrangement = Arrangement.spacedBy(6.dp)
         ) {
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(8.dp)
-            ) {
-                Icon(
-                    painter = painterResource(
-                        if (server.connected) R.drawable.ic_mpd_connected_24dp
-                        else R.drawable.ic_mpd_disconnected_24dp
-                    ),
-                    contentDescription = null,
-                    tint = if (server.connected) {
-                        MaterialTheme.colorScheme.primary
-                    } else {
-                        MaterialTheme.colorScheme.onSurfaceVariant
-                    },
-                    modifier = Modifier.size(20.dp)
-                )
-                Text(
-                    text = server.name,
-                    style = MaterialTheme.typography.titleMedium,
-                    fontWeight = FontWeight.Medium,
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis,
-                    modifier = Modifier.weight(1f)
-                )
-                Box {
-                    IconButton(onClick = { menuExpanded = true }) {
-                        Icon(
-                            painter = painterResource(R.drawable.ic_more_vert_black_24dp),
-                            contentDescription = stringResource(R.string.image_button_more)
-                        )
-                    }
-                    DropdownMenu(
-                        expanded = menuExpanded,
-                        onDismissRequest = { menuExpanded = false }
-                    ) {
-                        DropdownMenuItem(
-                            text = { Text(stringResource(R.string.action_edit)) },
-                            onClick = {
-                                menuExpanded = false
-                                onEdit()
-                            }
-                        )
-                        DropdownMenuItem(
-                            text = { Text(stringResource(R.string.action_delete)) },
-                            onClick = {
-                                menuExpanded = false
-                                onRemove()
-                            }
-                        )
-                        if (stationToPlay != null) {
-                            DropdownMenuItem(
-                                text = {
-                                    Text(stringResource(if (isPlaying) R.string.detail_pause else R.string.detail_play))
-                                },
-                                onClick = {
-                                    menuExpanded = false
-                                    if (isPlaying) onPause() else onPlayOrResume()
-                                }
-                            )
-                        }
-                    }
-                }
-            }
+            MpdServerHeaderRow(
+                server = server,
+                stationToPlay = stationToPlay,
+                isPlaying = isPlaying,
+                onPlayOrResume = onPlayOrResume,
+                onPause = onPause,
+                onEdit = onEdit,
+                onRemove = onRemove
+            )
 
             if (!server.connected) {
                 Text(
@@ -520,46 +509,141 @@ private fun MpdServerCard(
                     color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
             } else {
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.SpaceBetween
-                ) {
-                    Row(verticalAlignment = Alignment.CenterVertically) {
-                        if (stationToPlay != null || isPlaying) {
-                            IconButton(onClick = { if (isPlaying) onPause() else onPlayOrResume() }) {
-                                Icon(
-                                    painter = painterResource(
-                                        if (isPlaying) R.drawable.ic_pause_circle else R.drawable.ic_play_circle
-                                    ),
-                                    contentDescription = stringResource(
-                                        if (isPlaying) R.string.detail_pause else R.string.detail_play
-                                    ),
-                                    tint = MaterialTheme.colorScheme.primary
-                                )
-                            }
-                        }
-                        if (isActive) {
-                            IconButton(onClick = onStop) {
-                                Icon(
-                                    painter = painterResource(R.drawable.ic_stop_24dp),
-                                    contentDescription = stringResource(R.string.detail_stop)
-                                )
-                            }
-                        }
+                MpdServerControlsRow(
+                    server = server,
+                    stationToPlay = stationToPlay,
+                    isPlaying = isPlaying,
+                    isActive = isActive,
+                    onPlayOrResume = onPlayOrResume,
+                    onPause = onPause,
+                    onStop = onStop,
+                    onVolumeDelta = onVolumeDelta
+                )
+            }
+        }
+    }
+}
+
+@Composable
+private fun MpdServerHeaderRow(
+    server: MPDServerData,
+    stationToPlay: DataRadioStation?,
+    isPlaying: Boolean,
+    onPlayOrResume: () -> Unit,
+    onPause: () -> Unit,
+    onEdit: () -> Unit,
+    onRemove: () -> Unit
+) {
+    var menuExpanded by remember { mutableStateOf(false) }
+    Row(
+        modifier = Modifier.fillMaxWidth(),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(8.dp)
+    ) {
+        Icon(
+            painter = painterResource(
+                if (server.connected) R.drawable.ic_mpd_connected_24dp else R.drawable.ic_mpd_disconnected_24dp
+            ),
+            contentDescription = null,
+            tint = if (server.connected) {
+                MaterialTheme.colorScheme.primary
+            } else {
+                MaterialTheme.colorScheme.onSurfaceVariant
+            },
+            modifier = Modifier.size(20.dp)
+        )
+        Text(
+            text = server.name,
+            style = MaterialTheme.typography.titleMedium,
+            fontWeight = FontWeight.Medium,
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis,
+            modifier = Modifier.weight(1f)
+        )
+        Box {
+            IconButton(onClick = { menuExpanded = true }) {
+                Icon(
+                    painter = painterResource(R.drawable.ic_more_vert_black_24dp),
+                    contentDescription = stringResource(R.string.image_button_more)
+                )
+            }
+            DropdownMenu(expanded = menuExpanded, onDismissRequest = { menuExpanded = false }) {
+                DropdownMenuItem(
+                    text = { Text(stringResource(R.string.action_edit)) },
+                    onClick = {
+                        menuExpanded = false
+                        onEdit()
                     }
-                    if (isActive) {
-                        Row(verticalAlignment = Alignment.CenterVertically) {
-                            TextButton(onClick = { onVolumeDelta(-10) }) { Text("−10") }
-                            Text(
-                                text = "${server.volume}",
-                                style = MaterialTheme.typography.bodyMedium,
-                                modifier = Modifier.padding(horizontal = 4.dp)
-                            )
-                            TextButton(onClick = { onVolumeDelta(10) }) { Text("+10") }
-                        }
+                )
+                DropdownMenuItem(
+                    text = { Text(stringResource(R.string.action_delete)) },
+                    onClick = {
+                        menuExpanded = false
+                        onRemove()
                     }
+                )
+                if (stationToPlay != null) {
+                    DropdownMenuItem(
+                        text = { Text(stringResource(if (isPlaying) R.string.detail_pause else R.string.detail_play)) },
+                        onClick = {
+                            menuExpanded = false
+                            if (isPlaying) onPause() else onPlayOrResume()
+                        }
+                    )
                 }
+            }
+        }
+    }
+}
+
+@Composable
+private fun MpdServerControlsRow(
+    server: MPDServerData,
+    stationToPlay: DataRadioStation?,
+    isPlaying: Boolean,
+    isActive: Boolean,
+    onPlayOrResume: () -> Unit,
+    onPause: () -> Unit,
+    onStop: () -> Unit,
+    onVolumeDelta: (Int) -> Unit
+) {
+    Row(
+        modifier = Modifier.fillMaxWidth(),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.SpaceBetween
+    ) {
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            if (stationToPlay != null || isPlaying) {
+                IconButton(onClick = { if (isPlaying) onPause() else onPlayOrResume() }) {
+                    Icon(
+                        painter = painterResource(
+                            if (isPlaying) R.drawable.ic_pause_circle else R.drawable.ic_play_circle
+                        ),
+                        contentDescription = stringResource(
+                            if (isPlaying) R.string.detail_pause else R.string.detail_play
+                        ),
+                        tint = MaterialTheme.colorScheme.primary
+                    )
+                }
+            }
+            if (isActive) {
+                IconButton(onClick = onStop) {
+                    Icon(
+                        painter = painterResource(R.drawable.ic_stop_24dp),
+                        contentDescription = stringResource(R.string.detail_stop)
+                    )
+                }
+            }
+        }
+        if (isActive) {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                TextButton(onClick = { onVolumeDelta(-10) }) { Text("−10") }
+                Text(
+                    text = "${server.volume}",
+                    style = MaterialTheme.typography.bodyMedium,
+                    modifier = Modifier.padding(horizontal = 4.dp)
+                )
+                TextButton(onClick = { onVolumeDelta(10) }) { Text("+10") }
             }
         }
     }

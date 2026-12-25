@@ -75,21 +75,11 @@ internal class StreamProxy(
 
         while (!isStopped) {
             if (!streamHasMetaData || bytesUntilMetaData > 0) {
-                var bytesToRead = min(readBuffer.size, inputStream.available())
-                if (streamHasMetaData) {
-                    bytesToRead = min(bytesUntilMetaData, bytesToRead)
-                }
-
-                val readBytes = inputStream.read(readBuffer, 0, bytesToRead)
-                if (readBytes < 0) {
+                val updated = readAndProxyChunk(inputStream, outStream, streamHasMetaData, bytesUntilMetaData)
+                if (updated < 0) {
                     break
                 }
-                if (readBytes > 0) {
-                    if (streamHasMetaData) {
-                        bytesUntilMetaData -= readBytes
-                    }
-                    dispatchStreamChunk(outStream, readBytes)
-                }
+                bytesUntilMetaData = updated
             } else {
                 readMetaData(inputStream)
                 bytesUntilMetaData = info!!.metadataOffset
@@ -97,6 +87,31 @@ internal class StreamProxy(
         }
 
         stopRecording()
+    }
+
+    private fun readAndProxyChunk(
+        inputStream: InputStream,
+        outStream: OutputStream,
+        streamHasMetaData: Boolean,
+        bytesUntilMetaData: Int
+    ): Int {
+        var bytesToRead = min(readBuffer.size, inputStream.available())
+        if (streamHasMetaData) {
+            bytesToRead = min(bytesUntilMetaData, bytesToRead)
+        }
+
+        val readBytes = inputStream.read(readBuffer, 0, bytesToRead)
+        if (readBytes < 0) {
+            return -1
+        }
+        var remaining = bytesUntilMetaData
+        if (readBytes > 0) {
+            if (streamHasMetaData) {
+                remaining -= readBytes
+            }
+            dispatchStreamChunk(outStream, readBytes)
+        }
+        return remaining
     }
 
     private fun dispatchStreamChunk(outStream: OutputStream, readBytes: Int) {
