@@ -310,6 +310,13 @@
     <string name="driving_mode_exit">Exit</string>
     <string name="driving_mode_no_station">No station playing</string>
     <string name="driving_mode_favourites">Quick favourites</string>
+    <string name="context_menu_change_icon">Change icon</string>
+    <string name="custom_icon_dialog_title">Change station icon</string>
+    <string name="custom_icon_url_label">Icon URL (optional)</string>
+    <string name="custom_icon_pick_image">Choose image</string>
+    <string name="custom_icon_reset">Clear</string>
+    <string name="custom_icon_save">Save</string>
+    <string name="custom_icon_save_failed">Could not load selected image</string>
 
     <string name="image_button_disable">Disable</string>
     <string name="image_button_record">Record</string>

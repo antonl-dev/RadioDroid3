@@ -61,6 +61,7 @@ import io.github.antonldev.radiodroid3.R
 import io.github.antonldev.radiodroid3.RadioDroidApp
 import io.github.antonldev.radiodroid3.Utils
 import io.github.antonldev.radiodroid3.players.PlayStationTask
+import io.github.antonldev.radiodroid3.service.PlayerEvents
 import io.github.antonldev.radiodroid3.service.PlayerServiceUtil
 import io.github.antonldev.radiodroid3.station.DataRadioStation
 import io.github.antonldev.radiodroid3.station.StationActions
@@ -102,6 +103,7 @@ fun StationRowCard(
     var menuExpanded by remember { mutableStateOf(false) }
     var variantsExpanded by remember { mutableStateOf(false) }
     var infoExpanded by remember(station.StationUuid) { mutableStateOf(false) }
+    var showCustomIconDialog by remember(station.StationUuid) { mutableStateOf(false) }
     val haptic = LocalHapticFeedback.current
     val favouriteUuids by favouriteManager?.stationUuidsFlow?.collectAsState()
         ?: remember { mutableStateOf(emptySet()) }
@@ -266,6 +268,15 @@ fun StationRowCard(
                             onFavouriteToggled?.invoke()
                         }
                     )
+                    if (starred && favouriteManager != null) {
+                        DropdownMenuItem(
+                            text = { Text(stringResource(R.string.context_menu_change_icon)) },
+                            onClick = {
+                                menuExpanded = false
+                                showCustomIconDialog = true
+                            }
+                        )
+                    }
                     if (activity != null) {
                         DropdownMenuItem(
                             text = { Text(stringResource(R.string.context_menu_add_alarm)) },
@@ -333,6 +344,23 @@ fun StationRowCard(
                 )
             }
         }
+    }
+
+    if (showCustomIconDialog && favouriteManager != null) {
+        CustomIconDialog(
+            stationUuid = station.StationUuid,
+            initialIconUrl = station.IconUrl,
+            onDismiss = { showCustomIconDialog = false },
+            onSave = { newIconUrl ->
+                favouriteManager.updateStationIcon(station.StationUuid, newIconUrl)
+                val playingStation = PlayerServiceUtil.getCurrentStation()
+                if (playingStation?.StationUuid == station.StationUuid) {
+                    playingStation.IconUrl = newIconUrl
+                    PlayerEvents.notifyMetaUpdate()
+                }
+                showCustomIconDialog = false
+            }
+        )
     }
 }
 
