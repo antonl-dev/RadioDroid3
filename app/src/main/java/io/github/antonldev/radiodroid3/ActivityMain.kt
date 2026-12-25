@@ -564,20 +564,14 @@ class ActivityMain : AppCompatActivity(),
         super.onRequestPermissionsResult(requestCode, permissions, grantResults)
 
         when (requestCode) {
-            PERM_REQ_STORAGE_FAV_LOAD -> {
-                if (grantResults.isNotEmpty() && grantResults[0] == PackageManager.PERMISSION_GRANTED) {
-                    LoadFavourites()
-                } else {
-                    Log.w(TAG, "permission not granted -> simple load")
-                    LoadFavouritesSimple()
-                }
-            }
+            // Loading always goes through the document picker.
+            PERM_REQ_STORAGE_FAV_LOAD -> pickPlaylistToLoad()
             PERM_REQ_STORAGE_FAV_SAVE -> {
                 if (grantResults.isNotEmpty() && grantResults[0] == PackageManager.PERMISSION_GRANTED) {
-                    SaveFavourites()
+                    showSavePlaylistFileDialog()
                 } else {
-                    Log.w(TAG, "permission not granted -> simple save")
-                    SaveFavouritesSimple()
+                    Log.w(TAG, "permission not granted -> document picker")
+                    pickSavePlaylistDocument()
                 }
             }
         }
@@ -751,32 +745,27 @@ class ActivityMain : AppCompatActivity(),
         MainActivityDialogs.handleFileSelected(this, dialog, file, selectedMenuItem)
     }
 
-    fun SaveFavourites() {
+    /** Legacy file picker, used when storage permission is granted (Android 9 and older). */
+    private fun showSavePlaylistFileDialog() {
         val dialog = SaveFileDialog()
         dialog.setStyle(DialogFragment.STYLE_NO_TITLE, Utils.getThemeResId(this))
-        val args = Bundle()
-        args.putString(FileDialog.EXTENSION, ".m3u")
-        dialog.arguments = args
+        dialog.arguments = Bundle().apply { putString(FileDialog.EXTENSION, ".m3u") }
         dialog.show(supportFragmentManager, SaveFileDialog::class.java.name)
     }
 
-    fun SaveFavouritesSimple() {
+    private fun pickSavePlaylistDocument() {
         savePlaylistLauncher.launch("RadioDroid3_Favorites.m3u")
     }
 
-    fun LoadFavourites() {
-        LoadFavouritesSimple()
-    }
-
-    fun LoadFavouritesSimple() {
+    private fun pickPlaylistToLoad() {
         loadPlaylistLauncher.launch(arrayOf("audio/x-mpegurl", "audio/mpegurl", "*/*"))
     }
 
     private val optionsMenuHandlers: Map<Int, () -> Unit> by lazy {
         mapOf(
             android.R.id.home to { mDrawerLayout.openDrawer(GravityCompat.START) },
-            R.id.action_save to { runWithStoragePermission(PERM_REQ_STORAGE_FAV_SAVE) { SaveFavourites() } },
-            R.id.action_load to { runWithStoragePermission(PERM_REQ_STORAGE_FAV_LOAD) { LoadFavourites() } },
+            R.id.action_save to { runWithStoragePermission(PERM_REQ_STORAGE_FAV_SAVE, ::showSavePlaylistFileDialog) },
+            R.id.action_load to { runWithStoragePermission(PERM_REQ_STORAGE_FAV_LOAD, ::pickPlaylistToLoad) },
             R.id.action_set_sleep_timer to { changeTimer() },
             R.id.action_driving_mode to { DrivingModeActivity.launch(this) },
             R.id.action_open_alarm to { openAlarmFragment() },
