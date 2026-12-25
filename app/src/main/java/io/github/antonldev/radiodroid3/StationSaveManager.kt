@@ -1,14 +1,7 @@
 package io.github.antonldev.radiodroid3
 
-import android.content.ContentUris
-import android.content.ContentValues
 import android.content.Context
-import android.media.MediaScannerConnection
-import android.os.Build
-import android.os.Environment
-import android.provider.MediaStore
 import android.util.Log
-import android.widget.Toast
 import io.github.antonldev.radiodroid3.utils.LoadingState
 import info.debatty.java.stringsimilarity.Cosine
 import kotlinx.coroutines.CoroutineScope
@@ -17,23 +10,9 @@ import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
-import java.io.IOException
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import io.github.antonldev.radiodroid3.station.DataRadioStation
-import io.github.antonldev.radiodroid3.station.M3uParser
-import io.github.antonldev.radiodroid3.station.M3uWriter
-import java.io.BufferedReader
-import java.io.BufferedWriter
-import java.io.File
-import java.io.FileInputStream
-import java.io.FileOutputStream
-import java.io.FileReader
-import java.io.FileWriter
-import java.io.InputStreamReader
-import java.io.OutputStreamWriter
-import java.io.Reader
-import java.io.Writer
 import java.util.Collections
 import kotlin.math.max
 import kotlin.math.min
@@ -85,6 +64,11 @@ open class StationSaveManager(
     }
 
     fun addMultiple(stations: List<DataRadioStation>) {
+        for (station in stations) {
+            if (station.queue == null) {
+                station.queue = this
+            }
+        }
         listStations.addAll(stations)
         Save()
         notifyStationsChanged()
@@ -278,323 +262,7 @@ open class StationSaveManager(
         store.save(listStations)
     }
 
-    fun SaveM3U(filePath: String, fileName: String) {
-        Toast.makeText(
-            context,
-            context.resources.getString(R.string.notify_save_playlist_now, filePath, fileName),
-            Toast.LENGTH_LONG
-        ).show()
-
-        scope.launch {
-            val result = withContext(Dispatchers.IO) {
-                SaveM3UInternal(filePath, fileName)
-            }
-            if (result) {
-                Log.i("SAVE", "OK")
-                Toast.makeText(
-                    context,
-                    context.resources.getString(R.string.notify_save_playlist_ok, filePath, fileName),
-                    Toast.LENGTH_LONG
-                ).show()
-            } else {
-                Log.i("SAVE", "NOK")
-                Toast.makeText(
-                    context,
-                    context.resources.getString(R.string.notify_save_playlist_nok, filePath, fileName),
-                    Toast.LENGTH_LONG
-                ).show()
-            }
-        }
-    }
-
-    fun SaveM3USimple(filePath: String, fileName: String) {
-        SaveM3U(filePath, fileName)
-    }
-
-    fun LoadM3U(filePath: String, fileName: String) {
-        Toast.makeText(
-            context,
-            context.resources.getString(R.string.notify_load_playlist_now, filePath, fileName),
-            Toast.LENGTH_LONG
-        ).show()
-
-        scope.launch {
-            val result = withContext(Dispatchers.IO) {
-                LoadM3UInternal(filePath, fileName)
-            }
-            if (result != null) {
-                Log.i("LOAD", "Loaded ${result.size}stations")
-                addMultiple(result)
-                Toast.makeText(
-                    context,
-                    context.resources.getString(R.string.notify_load_playlist_ok, result.size, filePath, fileName),
-                    Toast.LENGTH_LONG
-                ).show()
-            } else {
-                Log.e("LOAD", "Load failed")
-                Toast.makeText(
-                    context,
-                    context.resources.getString(R.string.notify_load_playlist_nok, filePath, fileName),
-                    Toast.LENGTH_LONG
-                ).show()
-            }
-            notifyStationsChanged()
-        }
-    }
-
-    fun LoadM3USimple(reader: Reader, displayName: String) {
-        // Use SAF-specific string resource for import notification
-        Toast.makeText(
-            context,
-            context.resources.getString(R.string.notify_load_playlist_now_saf, displayName),
-            Toast.LENGTH_LONG
-        ).show()
-
-        scope.launch {
-            val result = withContext(Dispatchers.IO) {
-                LoadM3UReader(reader)
-            }
-            if (result != null) {
-                Log.i("LOAD", "Loaded ${result.size}stations")
-                Toast.makeText(
-                    context,
-                    context.resources.getString(R.string.notify_load_playlist_ok_nf, result.size),
-                    Toast.LENGTH_LONG
-                ).show()
-                addMultiple(result)
-            } else {
-                Log.e("LOAD", "Load failed")
-                Toast.makeText(
-                    context,
-                    context.resources.getString(R.string.notify_load_playlist_nok, displayName, ""),
-                    Toast.LENGTH_LONG
-                ).show()
-            }
-            notifyStationsChanged()
-        }
-    }
-
-    fun SaveM3UInternal(filePath: String?, fileName: String): Boolean {
-        return try {
-            when {
-                BuildConfig.DEBUG -> {
-                    val privateFile = File(context.getExternalFilesDir(null), fileName)
-                    val bw = BufferedWriter(FileWriter(privateFile, false))
-                    SaveM3UWriter(bw).also {
-                        Log.d("SAVE", "Saved to app-specific directory: ${privateFile.absolutePath}")
-                    }
-                }
-                Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q -> saveM3UUsingMediaStore(fileName)
-                else -> {
-                    val f = File(filePath, fileName)
-                    val bw = BufferedWriter(FileWriter(f, false))
-                    SaveM3UWriter(bw).also {
-                        MediaScannerConnection.scanFile(context, arrayOf(f.absolutePath), null, null)
-                    }
-                }
-            }
-        } catch (e: IOException) {
-            Log.e("SAVE", "File write failed: $e")
-            false
-        } catch (e: SecurityException) {
-            Log.e("SAVE", "File write failed: $e")
-            false
-        }
-    }
-
-    private fun saveM3UUsingMediaStore(fileName: String): Boolean {
-        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.Q) return false
-        return try {
-            val values = ContentValues().apply {
-                put(MediaStore.Downloads.DISPLAY_NAME, fileName)
-                put(MediaStore.Downloads.MIME_TYPE, "audio/x-mpegurl")
-                put(MediaStore.Downloads.IS_PENDING, 1)
-            }
-
-            val contentUri = MediaStore.Downloads.getContentUri(MediaStore.VOLUME_EXTERNAL_PRIMARY)
-            val fileUri = context.contentResolver.insert(contentUri, values)
-            var saved = false
-            if (fileUri != null) {
-                context.contentResolver.openOutputStream(fileUri)?.use { os ->
-                    saved = SaveM3UWriter(OutputStreamWriter(os))
-                    values.clear()
-                    values.put(MediaStore.Downloads.IS_PENDING, 0)
-                    context.contentResolver.update(fileUri, values, null, null)
-                }
-            }
-            saved
-        } catch (e: IOException) {
-            Log.e("SAVE", "MediaStore save failed: $e")
-            false
-        } catch (e: SecurityException) {
-            Log.e("SAVE", "MediaStore save failed: $e")
-            false
-        }
-    }
-
-    fun SaveM3UWriter(bw: Writer): Boolean {
-        return try {
-            bw.use { M3uWriter.write(listStations, it) }
-            true
-        } catch (e: IOException) {
-            Log.e("Exception", "File write failed: $e")
-            false
-        } catch (e: SecurityException) {
-            Log.e("Exception", "File write failed: $e")
-            false
-        }
-    }
-
-    fun LoadM3UInternal(filePath: String?, fileName: String): List<DataRadioStation>? {
-        val debugLoaded = if (BuildConfig.DEBUG) tryLoadDebugM3U(filePath, fileName) else null
-        if (debugLoaded != null) return debugLoaded
-
-        val f = File(filePath, fileName)
-        return if (!f.exists()) {
-            Log.e("LOAD", "File does not exist: ${f.absolutePath}")
-            null
-        } else {
-            val mediaStoreLoaded = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
-                tryLoadFromMediaStore(fileName)
-            } else {
-                null
-            }
-            mediaStoreLoaded ?: try {
-                LoadM3UReader(FileReader(f))
-            } catch (e: IOException) {
-                Log.e("LOAD", "Direct file access failed: $e")
-                null
-            } catch (e: SecurityException) {
-                Log.e("LOAD", "Direct file access failed: $e")
-                null
-            }
-        }
-    }
-
-    private fun tryLoadDebugM3U(filePath: String?, fileName: String): List<DataRadioStation>? {
-        val privateFile = File(context.getExternalFilesDir(null), fileName)
-        val externalFile = File(filePath, fileName)
-        return when {
-            privateFile.exists() && privateFile.canRead() -> {
-                Log.d("LOAD", "Loading from app-specific directory: ${privateFile.absolutePath}")
-                LoadM3UReader(FileReader(privateFile))
-            }
-            !externalFile.exists() -> null
-            else -> try {
-                externalFile.copyTo(privateFile, overwrite = true)
-                Log.d("LOAD", "Copied test file to app-specific directory: ${privateFile.absolutePath}")
-                LoadM3UReader(FileReader(privateFile))
-            } catch (e: IOException) {
-                Log.w("LOAD", "Failed to copy file: ${e.message}")
-                null
-            } catch (e: SecurityException) {
-                Log.w("LOAD", "Failed to copy file: ${e.message}")
-                null
-            }
-        }
-    }
-
-    private fun tryLoadFromMediaStore(fileName: String): List<DataRadioStation>? {
-        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.Q) {
-            return null
-        }
-        return try {
-            val contentUri = MediaStore.Downloads.getContentUri(MediaStore.VOLUME_EXTERNAL)
-            val selection = "${MediaStore.Downloads.DISPLAY_NAME}=?"
-            val selectionArgs = arrayOf(fileName)
-            val cursor = context.contentResolver.query(contentUri, null, selection, selectionArgs, null)
-            val fileUri = cursor?.use { c ->
-                if (c.moveToFirst()) {
-                    val idColumn = c.getColumnIndexOrThrow(MediaStore.Downloads._ID)
-                    ContentUris.withAppendedId(contentUri, c.getLong(idColumn))
-                } else {
-                    null
-                }
-            }
-            fileUri?.let { uri ->
-                context.contentResolver.openInputStream(uri)?.let { stream ->
-                    LoadM3UReader(InputStreamReader(stream))
-                }
-            }
-        } catch (e: IOException) {
-            Log.w("LOAD", "MediaStore approach failed: $e, falling back to direct file access")
-            null
-        } catch (e: SecurityException) {
-            Log.w("LOAD", "MediaStore approach failed: $e, falling back to direct file access")
-            null
-        } catch (e: IllegalArgumentException) {
-            Log.w("LOAD", "MediaStore approach failed: $e, falling back to direct file access")
-            null
-        }
-    }
-
-    internal fun LoadM3UReader(reader: Reader): List<DataRadioStation>? {
-        return try {
-            val radioDroidApp = context.applicationContext as RadioDroidApp
-            val httpClient = radioDroidApp.httpClient
-            val entries = BufferedReader(reader).use { br ->
-                M3uParser.parse(br.lineSequence())
-            }
-
-            val radioBrowserUuids = entries.mapNotNull { entry ->
-                entry.uuid?.takeIf { !it.startsWith(DataRadioStation.CUSTOM_UUID_PREFIX) }
-            }.distinct()
-
-            val serverStationsByUuid = if (radioBrowserUuids.isNotEmpty()) {
-                Utils.getStationsByUuid(httpClient, context, radioBrowserUuids)
-                    ?.associateBy { it.StationUuid }
-                    ?: emptyMap()
-            } else {
-                emptyMap()
-            }
-
-            val imported = entries.mapNotNull { resolveImportedStation(it, serverStationsByUuid) }
-
-            if (imported.isEmpty() && radioBrowserUuids.isNotEmpty()) {
-                Log.w("LOAD", "No stations loaded from M3U file")
-            }
-            imported
-        } catch (e: IOException) {
-            Log.e("LOAD", "File read failed: $e")
-            null
-        } catch (e: SecurityException) {
-            Log.e("LOAD", "File read failed: $e")
-            null
-        }
-    }
-
-    private fun resolveImportedStation(
-        entry: M3uParser.Entry,
-        serverStationsByUuid: Map<String, DataRadioStation>
-    ): DataRadioStation? {
-        val serverStation = entry.uuid?.let { serverStationsByUuid[it] }
-        val streamUrl = entry.streamUrl?.trim().orEmpty()
-        return when {
-            serverStation != null -> serverStation.apply { queue = this@StationSaveManager }
-            streamUrl.isEmpty() -> null
-            else -> DataRadioStation.createCustom(
-                name = entry.name ?: streamUrl,
-                streamUrl = streamUrl
-            ).apply { queue = this@StationSaveManager }
-        }
-    }
-
     companion object {
         private const val KEY_REFRESH_SAVED = "station_save_manager_refresh"
-
-        @JvmStatic
-        fun getSaveDir(): String? {
-            return if (BuildConfig.DEBUG || Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
-                null
-            } else {
-                @Suppress("DEPRECATION")
-                val path = Environment.getExternalStoragePublicDirectory(Environment.DIRECTORY_DOWNLOADS).toString()
-                val folder = File(path)
-                if (!folder.exists() && !folder.mkdirs()) {
-                    Log.e("SAVE", "could not create dir:$path")
-                }
-                path
-            }
-        }
     }
 }
