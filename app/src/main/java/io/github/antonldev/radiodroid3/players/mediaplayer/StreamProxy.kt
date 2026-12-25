@@ -143,9 +143,6 @@ internal class StreamProxy(
     private fun connectToStream() {
         isStopped = false
         var retry = MAX_RETRIES
-
-        var socketProxy: Socket? = null
-        var outputStream: OutputStream? = null
         val proxyServer: ServerSocket
 
         try {
@@ -167,74 +164,10 @@ internal class StreamProxy(
                     .build()
 
                 while (!isStopped && retry > 0) {
-                    var responseBody: ResponseBody? = null
-
-                    try {
-                        if (BuildConfig.DEBUG) {
-                            Log.d(TAG, "connecting to stream (try=$retry):$uri")
-                        }
-
-                        val response = httpClient.newCall(request).execute()
-                        val body = response.body
-                        responseBody = body
-
-                        val contentType = body.contentType()
-
-                        if (BuildConfig.DEBUG) Log.d(TAG, "waiting...")
-
-                        if (isStopped) {
-                            if (BuildConfig.DEBUG) Log.d(TAG, "stopped from the outside")
-                            break
-                        }
-
-                        socketProxy?.close()
-                        socketProxy = null
-
-                        outputStream?.close()
-                        outputStream = null
-
-                        callback.onStreamCreated(localAddress!!)
-                        proxyServer.soTimeout = 2000
-                        socketProxy = proxyServer.accept()
-
-                        // send ok message to local mediaplayer
-                        if (BuildConfig.DEBUG) Log.d(TAG, "sending OK to the local media player")
-                        outputStream = socketProxy.getOutputStream()
-                        outputStream.write(
-                            ("HTTP/1.0 200 OK\r\n" +
-                                "Pragma: no-cache\r\n" +
-                                "Content-Type: $contentType" +
-                                "\r\n\r\n").toByteArray(StandardCharsets.UTF_8)
-                        )
-
-                        val type = contentType.toString().lowercase(Locale.ROOT)
-                        if (BuildConfig.DEBUG) Log.d(TAG, "Content Type: $type")
-
-                        if (type == "application/vnd.apple.mpegurl" || type == "application/x-mpegurl") {
-                            Log.e(TAG, "Cannot play HLS streams through proxy!")
-                        } else {
-                            // try to get shoutcast information from stream connection
-                            val info = ShoutcastInfo.Decode(response)
-                            proxyDefaultStream(info, body, outputStream)
-                        }
-                        // reset retry count, if connection was ok
-                        retry = MAX_RETRIES
-                    } catch (protocolException: ProtocolException) {
-                        Log.e(
-                            TAG,
-                            "connecting to stream failed due to protocol exception, will NOT retry.",
-                            protocolException
-                        )
-                        retry = 0
-                    } catch (_: SocketTimeoutException) {
-                    } catch (e: IOException) {
-                        Log.e(TAG, "exception occurred inside the connection loop, retry.", e)
-                    } catch (e: IllegalStateException) {
-                        Log.e(TAG, "exception occurred inside the connection loop, retry.", e)
-                    } finally {
-                        responseBody?.close()
+                    if (BuildConfig.DEBUG) {
+                        Log.d(TAG, "connecting to stream (try=$retry):$uri")
                     }
-
+                    retry = connectAndProxyOnce(proxyServer, request, retry)
                     if (!isStopped && retry > 0) {
                         retry--
                         Thread.sleep(1000)
@@ -243,8 +176,6 @@ internal class StreamProxy(
             } finally {
                 try {
                     proxyServer.close()
-                    socketProxy?.close()
-                    outputStream?.close()
                 } catch (e: IOException) {
                     Log.e(TAG, "exception occurred while closing resources.", e)
                 }
@@ -259,6 +190,80 @@ internal class StreamProxy(
         }
 
         stop()
+    }
+
+    private fun connectAndProxyOnce(
+        proxyServer: ServerSocket,
+        request: Request,
+        currentRetry: Int
+    ): Int {
+        var responseBody: ResponseBody? = null
+        var socketProxy: Socket? = null
+        var outputStream: OutputStream? = null
+        return try {
+            val response = httpClient.newCall(request).execute()
+            val body = response.body
+            responseBody = body
+
+            val contentType = body.contentType()
+
+            if (BuildConfig.DEBUG) Log.d(TAG, "waiting...")
+
+            if (isStopped) {
+                if (BuildConfig.DEBUG) Log.d(TAG, "stopped from the outside")
+                return currentRetry
+            }
+
+            callback.onStreamCreated(localAddress!!)
+            proxyServer.soTimeout = 2000
+            socketProxy = proxyServer.accept()
+
+            // send ok message to local mediaplayer
+            if (BuildConfig.DEBUG) Log.d(TAG, "sending OK to the local media player")
+            outputStream = socketProxy.getOutputStream()
+            outputStream.write(
+                ("HTTP/1.0 200 OK\r\n" +
+                    "Pragma: no-cache\r\n" +
+                    "Content-Type: $contentType" +
+                    "\r\n\r\n").toByteArray(StandardCharsets.UTF_8)
+            )
+
+            val type = contentType.toString().lowercase(Locale.ROOT)
+            if (BuildConfig.DEBUG) Log.d(TAG, "Content Type: $type")
+
+            if (type == "application/vnd.apple.mpegurl" || type == "application/x-mpegurl") {
+                Log.e(TAG, "Cannot play HLS streams through proxy!")
+            } else {
+                // try to get shoutcast information from stream connection
+                val info = ShoutcastInfo.Decode(response)
+                proxyDefaultStream(info, body, outputStream)
+            }
+            // reset retry count, if connection was ok
+            MAX_RETRIES
+        } catch (protocolException: ProtocolException) {
+            Log.e(
+                TAG,
+                "connecting to stream failed due to protocol exception, will NOT retry.",
+                protocolException
+            )
+            0
+        } catch (_: SocketTimeoutException) {
+            currentRetry
+        } catch (e: IOException) {
+            Log.e(TAG, "exception occurred inside the connection loop, retry.", e)
+            currentRetry
+        } catch (e: IllegalStateException) {
+            Log.e(TAG, "exception occurred inside the connection loop, retry.", e)
+            currentRetry
+        } finally {
+            responseBody?.close()
+            try {
+                socketProxy?.close()
+                outputStream?.close()
+            } catch (e: IOException) {
+                Log.e(TAG, "exception occurred while closing resources.", e)
+            }
+        }
     }
 
     private fun decodeShoutcastMetadata(metadataStr: String): Map<String, String> {

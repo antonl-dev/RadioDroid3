@@ -63,16 +63,15 @@ object RadioBrowserServerManager {
                 val newItem = InetAddress.getByName(currentHostAddress)
                 Log.i("DNS", "Found: $newItem -> ${newItem.canonicalHostName}")
                 val name = item.canonicalHostName
-                if (name != "all.api.radio-browser.info" &&
+                val isValidHost = name != "all.api.radio-browser.info" &&
                     name != currentHostAddress &&
                     name.endsWith(".radio-browser.info")
-                ) {
-                    if (isServerAvailable(name, httpClient, context)) {
-                        Log.i("DNS", "Added entry: '$name'")
-                        listResult.add(name)
-                    } else {
-                        Log.i("DNS", "Skipping unavailable server: '$name'")
-                    }
+                if (!isValidHost) continue
+                if (isServerAvailable(name, httpClient, context)) {
+                    Log.i("DNS", "Added entry: '$name'")
+                    listResult.add(name)
+                } else {
+                    Log.i("DNS", "Skipping unavailable server: '$name'")
                 }
             }
         } catch (e: UnknownHostException) {
