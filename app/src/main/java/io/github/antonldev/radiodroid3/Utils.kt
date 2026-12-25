@@ -66,6 +66,13 @@ import javax.net.ssl.TrustManagerFactory
 import javax.net.ssl.X509TrustManager
 
 object Utils {
+    private const val MS_PER_SECOND = 1000
+    private const val SECONDS_PER_MINUTE = 60
+    private const val MINUTES_PER_HOUR = 60
+    private const val BYTES_PER_KIB = 1024
+    private const val MAX_PORT = 65535
+    private const val ICON_SIZE_DP = 24
+    private const val ICON_PADDING_DP = 4
     private var loadIcons = -1
 
     /**
@@ -108,9 +115,9 @@ object Utils {
 
             val now = Date()
             val millis = now.time - file.lastModified()
-            val secs = millis / 1000
-            val mins = secs / 60
-            val hours = mins / 60
+            val secs = millis / MS_PER_SECOND
+            val mins = secs / SECONDS_PER_MINUTE
+            val hours = mins / MINUTES_PER_HOUR
 
             if (BuildConfig.DEBUG) {
                 Log.d("UTIL", "File last modified : $lastModDate secs=$secs  mins=$mins hours=$hours")
@@ -456,12 +463,12 @@ object Utils {
         var b = bytes
         val str = arrayOf("B", "KB", "MB", "GB", "TB")
         for (aStr in str) {
-            if (b < 1024) {
+            if (b < BYTES_PER_KIB) {
                 return String.format(Locale.getDefault(), "%1$,.1f %2\$s", b, aStr)
             }
-            b /= 1024
+            b /= BYTES_PER_KIB
         }
-        return String.format(Locale.getDefault(), "%1$,.1f %2\$s", b * 1024, str[str.size - 1])
+        return String.format(Locale.getDefault(), "%1$,.1f %2\$s", b * BYTES_PER_KIB, str[str.size - 1])
     }
 
     @JvmStatic
@@ -537,7 +544,7 @@ object Utils {
             return true
         }
         val isValid = !TextUtils.isEmpty(proxySettings.host) &&
-            proxySettings.port in 1..65535
+            proxySettings.port in 1..MAX_PORT
         if (isValid) {
             val proxyAddress = InetSocketAddress.createUnresolved(proxySettings.host, proxySettings.port)
             val proxy = Proxy(proxySettings.type, proxyAddress)
@@ -577,9 +584,9 @@ object Utils {
     fun IconicsIcon(context: Context, icon: IIcon): IconicsDrawable {
         val drawable = IconicsDrawable(context, icon)
         val density = context.resources.displayMetrics.density
-        drawable.sizeXPx = (24 * density).toInt()
-        drawable.sizeYPx = (24 * density).toInt()
-        drawable.paddingPx = (4 * density).toInt()
+        drawable.sizeXPx = (ICON_SIZE_DP * density).toInt()
+        drawable.sizeYPx = (ICON_SIZE_DP * density).toInt()
+        drawable.paddingPx = (ICON_PADDING_DP * density).toInt()
         val colorList = ColorStateList.valueOf(getIconColor(context))
         drawable.colorList = colorList
         return drawable
@@ -600,7 +607,7 @@ object Utils {
 
     @JvmStatic
     fun enableTls12OnPreLollipop(client: OkHttpClient.Builder): OkHttpClient.Builder {
-        if (Build.VERSION.SDK_INT in 16..21) {
+        if (Build.VERSION.SDK_INT in Build.VERSION_CODES.JELLY_BEAN..Build.VERSION_CODES.LOLLIPOP) {
             try {
                 val trustManagerFactory =
                     TrustManagerFactory.getInstance(TrustManagerFactory.getDefaultAlgorithm())
