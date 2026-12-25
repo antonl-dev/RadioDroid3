@@ -23,6 +23,7 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import io.github.antonldev.radiodroid3.station.DataRadioStation
 import io.github.antonldev.radiodroid3.station.M3uParser
+import io.github.antonldev.radiodroid3.station.M3uWriter
 import org.json.JSONArray
 import java.io.BufferedReader
 import java.io.BufferedWriter
@@ -441,16 +442,7 @@ open class StationSaveManager(@JvmField protected val context: Context) {
 
     fun SaveM3UWriter(bw: Writer): Boolean {
         return try {
-            bw.write("#EXTM3U\n")
-            for (station in listStations) {
-                if (!station.isCustomStation() && station.StationUuid.isNotBlank()) {
-                    bw.write("$M3U_PREFIX${station.StationUuid}\n")
-                }
-                bw.write("#EXTINF:-1,${station.Name}\n")
-                bw.write("${station.StreamUrl}\n\n")
-            }
-            bw.flush()
-            bw.close()
+            bw.use { M3uWriter.write(listStations, it) }
             true
         } catch (e: IOException) {
             Log.e("Exception", "File write failed: $e")
@@ -597,7 +589,6 @@ open class StationSaveManager(@JvmField protected val context: Context) {
 
     companion object {
         private const val KEY_REFRESH_SAVED = "station_save_manager_refresh"
-        private const val M3U_PREFIX = "#RADIOBROWSERUUID:"
 
         @JvmStatic
         fun getSaveDir(): String? {
