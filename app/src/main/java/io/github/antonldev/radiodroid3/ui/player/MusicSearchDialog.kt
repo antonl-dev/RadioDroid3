@@ -38,12 +38,6 @@ import androidx.compose.ui.viewinterop.AndroidView
 import androidx.preference.PreferenceManager
 import io.github.antonldev.radiodroid3.R
 
-internal data class MusicSearchProvider(
-    val id: String,
-    val label: String,
-    val packageName: String?
-)
-
 internal val MUSIC_SEARCH_PROVIDERS = listOf(
     MusicSearchProvider("ytmusic", "YouTube Music", "com.google.android.apps.youtube.music"),
     MusicSearchProvider("spotify", "Spotify", "com.spotify.music"),
