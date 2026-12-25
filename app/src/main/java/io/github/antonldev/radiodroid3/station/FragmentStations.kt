@@ -71,6 +71,7 @@ import io.github.antonldev.radiodroid3.BuildConfig
 import io.github.antonldev.radiodroid3.FragmentBase
 import io.github.antonldev.radiodroid3.R
 import io.github.antonldev.radiodroid3.RadioDroidApp
+import io.github.antonldev.radiodroid3.InMemoryStationStore
 import io.github.antonldev.radiodroid3.StationSaveManager
 import io.github.antonldev.radiodroid3.Utils
 import io.github.antonldev.radiodroid3.interfaces.IFragmentSearchable
@@ -185,7 +186,7 @@ class FragmentStations : FragmentBase(), IFragmentSearchable, StationsFilter.Dat
             val parsed = vm.parseOrGetCached(raw, showBroken)
 
             if (queue == null) {
-                context?.let { queue = StationSaveManager(it) }
+                context?.let { queue = StationSaveManager(it, InMemoryStationStore()) }
             }
             queue?.clear()
             queue?.addAll(parsed.allStations)
@@ -206,7 +207,7 @@ class FragmentStations : FragmentBase(), IFragmentSearchable, StationsFilter.Dat
         savedInstanceState: Bundle?
     ): View {
         Log.d("STATIONS", "onCreateView()")
-        queue = StationSaveManager(requireContext())
+        queue = StationSaveManager(requireContext(), InMemoryStationStore())
         arguments?.let { bundle ->
             searchEnabled = bundle.getBoolean(KEY_SEARCH_ENABLED, false)
         }

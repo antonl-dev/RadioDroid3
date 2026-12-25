@@ -3,9 +3,7 @@ package io.github.antonldev.radiodroid3
 import android.content.Context
 import io.github.antonldev.radiodroid3.station.DataRadioStation
 
-class HistoryManager(ctx: Context) : StationSaveManager(ctx) {
-
-    override fun getSaveId(): String = "history"
+class HistoryManager(ctx: Context) : StationSaveManager(ctx, PreferencesStationStore(ctx, "history")) {
 
     override fun add(station: DataRadioStation) {
         val stationFromHistory = getById(station.StationUuid)
