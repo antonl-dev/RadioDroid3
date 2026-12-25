@@ -8,6 +8,8 @@ import androidx.compose.animation.expandVertically
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.shrinkVertically
+import androidx.compose.foundation.gestures.awaitEachGesture
+import androidx.compose.foundation.gestures.awaitFirstDown
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.ime
 import androidx.compose.foundation.lazy.LazyListState
@@ -19,9 +21,14 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshotFlow
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.composed
+import androidx.compose.ui.input.pointer.PointerEventPass
+import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalFocusManager
+import androidx.compose.ui.platform.LocalSoftwareKeyboardController
 
 /**
  * Tracks whether a collapsible header above a [LazyListState] should be visible:
@@ -31,21 +38,45 @@ import androidx.compose.ui.platform.LocalFocusManager
 fun rememberScrollHeaderVisibility(
     listState: LazyListState,
     thresholdPx: Int = 24
-): Boolean = rememberScrollHeaderVisibility(
-    key = listState,
-    thresholdPx = thresholdPx,
-    positionProvider = { listState.firstVisibleItemIndex to listState.firstVisibleItemScrollOffset }
-)
+): Boolean {
+    DismissFocusOnScrollEffect(key = listState, isScrollingProvider = { listState.isScrollInProgress })
+    return rememberScrollHeaderVisibility(
+        key = listState,
+        thresholdPx = thresholdPx,
+        positionProvider = { listState.firstVisibleItemIndex to listState.firstVisibleItemScrollOffset }
+    )
+}
 
 @Composable
 fun rememberScrollHeaderVisibility(
     gridState: LazyGridState,
     thresholdPx: Int = 24
-): Boolean = rememberScrollHeaderVisibility(
-    key = gridState,
-    thresholdPx = thresholdPx,
-    positionProvider = { gridState.firstVisibleItemIndex to gridState.firstVisibleItemScrollOffset }
-)
+): Boolean {
+    DismissFocusOnScrollEffect(key = gridState, isScrollingProvider = { gridState.isScrollInProgress })
+    return rememberScrollHeaderVisibility(
+        key = gridState,
+        thresholdPx = thresholdPx,
+        positionProvider = { gridState.firstVisibleItemIndex to gridState.firstVisibleItemScrollOffset }
+    )
+}
+
+@Composable
+private fun DismissFocusOnScrollEffect(
+    key: Any,
+    isScrollingProvider: () -> Boolean
+) {
+    val focusManager = LocalFocusManager.current
+    val keyboardController = LocalSoftwareKeyboardController.current
+    LaunchedEffect(key) {
+        snapshotFlow(isScrollingProvider)
+            .collect { scrolling ->
+                if (scrolling) {
+                    focusManager.clearFocus()
+                    keyboardController?.hide()
+                }
+            }
+    }
+}
 
 @Composable
 private fun rememberScrollHeaderVisibility(
@@ -93,6 +124,22 @@ fun rememberLandscapeSearchBarVisible(
         }
     }
     return visible
+}
+
+/**
+ * Clears focus and hides the soft keyboard when touching anywhere inside this modifier's bounds
+ * without consuming child tap/scroll events.
+ */
+fun Modifier.dismissFocusOnTapOutside(): Modifier = composed {
+    val focusManager = LocalFocusManager.current
+    val keyboardController = LocalSoftwareKeyboardController.current
+    pointerInput(focusManager, keyboardController) {
+        awaitEachGesture {
+            awaitFirstDown(requireUnconsumed = false, pass = PointerEventPass.Initial)
+            focusManager.clearFocus()
+            keyboardController?.hide()
+        }
+    }
 }
 
 /**

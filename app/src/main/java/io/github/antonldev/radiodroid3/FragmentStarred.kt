@@ -83,6 +83,7 @@ import io.github.antonldev.radiodroid3.station.DataRadioStation
 import io.github.antonldev.radiodroid3.station.StationActions
 import io.github.antonldev.radiodroid3.ui.components.AddCustomStationDialog
 import io.github.antonldev.radiodroid3.ui.components.CollapsibleHeader
+import io.github.antonldev.radiodroid3.ui.components.dismissFocusOnTapOutside
 import io.github.antonldev.radiodroid3.ui.components.rememberLandscapeSearchBarVisible
 import io.github.antonldev.radiodroid3.ui.components.rememberScrollHeaderVisibility
 import io.github.antonldev.radiodroid3.ui.components.CustomIconDialog
@@ -299,7 +300,7 @@ private fun StarredScreen(
                     filteredStations = filteredStations,
                     listState = listState,
                     gridState = gridState,
-                    modifier = Modifier.weight(1f).fillMaxWidth(),
+                    modifier = Modifier.weight(1f).fillMaxWidth().dismissFocusOnTapOutside(),
                     onRefresh = onRefresh,
                     onStationClick = onStationClick,
                     onRemoveFavourite = onRemoveFavourite

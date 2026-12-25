@@ -61,6 +61,7 @@ import io.github.antonldev.radiodroid3.interfaces.IAdapterRefreshable
 import io.github.antonldev.radiodroid3.station.DataRadioStation
 import io.github.antonldev.radiodroid3.ui.components.CollapsibleHeader
 import io.github.antonldev.radiodroid3.ui.components.SwipeableStationRowCard
+import io.github.antonldev.radiodroid3.ui.components.dismissFocusOnTapOutside
 import io.github.antonldev.radiodroid3.ui.components.rememberLandscapeSearchBarVisible
 import io.github.antonldev.radiodroid3.ui.components.rememberScrollHeaderVisibility
 import io.github.antonldev.radiodroid3.ui.theme.RadioDroidTheme
@@ -259,7 +260,7 @@ private fun HistoryScreen(
                     isLowMemory = isLowMemory,
                     listState = listState,
                     filteredStations = filteredStations,
-                    modifier = Modifier.weight(1f).fillMaxWidth(),
+                    modifier = Modifier.weight(1f).fillMaxWidth().dismissFocusOnTapOutside(),
                     onRefresh = onRefresh,
                     onStationClick = { station ->
                         onStationClick(station)

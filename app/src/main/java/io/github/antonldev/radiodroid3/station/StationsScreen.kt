@@ -11,6 +11,7 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
@@ -44,6 +45,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import io.github.antonldev.radiodroid3.ui.components.CollapsibleHeader
+import io.github.antonldev.radiodroid3.ui.components.dismissFocusOnTapOutside
 import io.github.antonldev.radiodroid3.ui.components.rememberLandscapeSearchBarVisible
 import io.github.antonldev.radiodroid3.ui.components.rememberScrollHeaderVisibility
 import androidx.compose.ui.Alignment
@@ -227,20 +229,22 @@ private fun StationsScreenBody(
             },
             onBeforeChipClick = onBeforeChipClick
         )
-        StationsContentArea(
-            contentState = contentState,
-            isRefreshing = isRefreshing,
-            fadeEnabled = fadeEnabled,
-            isLowMemory = isLowMemory,
-            listState = listState,
-            displayGroups = displayGroups,
-            modifier = Modifier.weight(1f).fillMaxWidth(),
-            onRefresh = onRefresh,
-            onRetry = onRetry,
-            onClearFilters = { onFiltersChange(StationFiltersState()) },
-            onGroupClick = onGroupClick,
-            onStationClick = onStationClick
-        )
+        Box(modifier = Modifier.weight(1f).fillMaxWidth().dismissFocusOnTapOutside()) {
+            StationsContentArea(
+                contentState = contentState,
+                isRefreshing = isRefreshing,
+                fadeEnabled = fadeEnabled,
+                isLowMemory = isLowMemory,
+                listState = listState,
+                displayGroups = displayGroups,
+                modifier = Modifier.fillMaxSize(),
+                onRefresh = onRefresh,
+                onRetry = onRetry,
+                onClearFilters = { onFiltersChange(StationFiltersState()) },
+                onGroupClick = onGroupClick,
+                onStationClick = onStationClick
+            )
+        }
     }
 }
 

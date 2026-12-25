@@ -50,6 +50,7 @@ import io.github.antonldev.radiodroid3.data.DataCategory
 import io.github.antonldev.radiodroid3.station.StationFilterHelpers
 import io.github.antonldev.radiodroid3.station.StationsFilter
 import io.github.antonldev.radiodroid3.ui.components.CollapsibleHeader
+import io.github.antonldev.radiodroid3.ui.components.dismissFocusOnTapOutside
 import io.github.antonldev.radiodroid3.ui.components.rememberScrollHeaderVisibility
 import io.github.antonldev.radiodroid3.ui.theme.RadioDroidTheme
 
@@ -271,7 +272,7 @@ private fun CategoriesScreen(
             PullToRefreshBox(
                 isRefreshing = isRefreshing,
                 onRefresh = onRefresh,
-                modifier = Modifier.weight(1f)
+                modifier = Modifier.weight(1f).dismissFocusOnTapOutside()
             ) {
                 LazyColumn(
                     state = listState,
