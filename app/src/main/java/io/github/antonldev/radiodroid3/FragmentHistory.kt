@@ -108,7 +108,7 @@ class FragmentHistory : Fragment(), IAdapterRefreshable {
                     HistoryScreen(
                         stations = stations,
                         isRefreshing = state.isRefreshing,
-                        onRefresh = { RefreshDownloadList() },
+                        onRefresh = { refreshDownloadList() },
                         onStationClick = { onStationClick(it) },
                         onRemoveStation = { station ->
                             val removedIdx = historyManager.remove(station.StationUuid)
@@ -125,7 +125,7 @@ class FragmentHistory : Fragment(), IAdapterRefreshable {
         }
     }
 
-    internal fun RefreshDownloadList() {
+    private fun refreshDownloadList() {
         refreshJob?.cancel()
 
         val act = activity ?: return
@@ -141,10 +141,10 @@ class FragmentHistory : Fragment(), IAdapterRefreshable {
                 Utils.getStationsByUuid(httpClient, act, listUuids)
             }
 
-            DownloadFinished()
+            downloadFinished()
             if (result != null) {
                 Log.d(TAG, "Found items: ${result.size}")
-                SyncList(result)
+                syncList(result)
                 RefreshListGui()
             } else {
                 context?.let { ctx ->
@@ -158,7 +158,7 @@ class FragmentHistory : Fragment(), IAdapterRefreshable {
         }
     }
 
-    private fun SyncList(listNew: List<DataRadioStation>) {
+    private fun syncList(listNew: List<DataRadioStation>) {
         val toRemove = ArrayList<String>()
         for (stationCurrent in historyManager.getList()) {
             val found = listNew.any { it.StationUuid == stationCurrent.StationUuid }
@@ -183,7 +183,7 @@ class FragmentHistory : Fragment(), IAdapterRefreshable {
         }
     }
 
-    private fun DownloadFinished() {
+    private fun downloadFinished() {
         uiState.update { it.copy(isRefreshing = false) }
     }
 

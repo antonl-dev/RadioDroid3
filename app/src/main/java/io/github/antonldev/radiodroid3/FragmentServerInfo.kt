@@ -64,7 +64,7 @@ class FragmentServerInfo : Fragment(), IFragmentRefreshable {
         container: ViewGroup?,
         savedInstanceState: Bundle?
     ): View {
-        Download(false)
+        download(false)
 
         return ComposeView(requireContext()).apply {
             setViewCompositionStrategy(ViewCompositionStrategy.DisposeOnViewTreeLifecycleDestroyed)
@@ -75,14 +75,14 @@ class FragmentServerInfo : Fragment(), IFragmentRefreshable {
                         isLoading = state.isLoading,
                         items = state.items,
                         hasError = state.hasError,
-                        onRefresh = { Download(true) }
+                        onRefresh = { download(true) }
                     )
                 }
             }
         }
     }
 
-    internal fun Download(forceUpdate: Boolean) {
+    private fun download(forceUpdate: Boolean) {
         val act = activity ?: return
         uiState.update { it.copy(isLoading = true, hasError = false) }
         LoadingState.setActive(KEY_SERVER_INFO, true)
@@ -116,7 +116,7 @@ class FragmentServerInfo : Fragment(), IFragmentRefreshable {
     }
 
     override fun Refresh() {
-        Download(true)
+        download(true)
     }
 
     companion object {

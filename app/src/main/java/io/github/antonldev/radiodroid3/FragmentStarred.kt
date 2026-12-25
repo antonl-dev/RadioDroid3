@@ -138,7 +138,7 @@ class FragmentStarred : Fragment(), IAdapterRefreshable {
                         stations = stations,
                         iconsOnly = state.iconsOnly,
                         isRefreshing = state.isRefreshing,
-                        onRefresh = { RefreshDownloadList() },
+                        onRefresh = { refreshDownloadList() },
                         onStationClick = { onStationClick(it) },
                         onRemoveFavourite = { station ->
                             StationActions.removeFromFavourites(requireContext(), view, station)
@@ -153,7 +153,7 @@ class FragmentStarred : Fragment(), IAdapterRefreshable {
         }
     }
 
-    internal fun RefreshDownloadList() {
+    private fun refreshDownloadList() {
         refreshJob?.cancel()
 
         val act = activity ?: return
@@ -165,7 +165,7 @@ class FragmentStarred : Fragment(), IAdapterRefreshable {
             .map { it.StationUuid }
 
         if (listUuids.isEmpty()) {
-            DownloadFinished()
+            downloadFinished()
             return
         }
 
@@ -176,10 +176,10 @@ class FragmentStarred : Fragment(), IAdapterRefreshable {
                 Utils.getStationsByUuid(httpClient, act, listUuids)
             }
 
-            DownloadFinished()
+            downloadFinished()
             if (result != null) {
                 Log.d(TAG, "Found items: ${result.size}")
-                SyncList(result)
+                syncList(result)
                 RefreshListGui()
             } else {
                 context?.let { ctx ->
@@ -193,7 +193,7 @@ class FragmentStarred : Fragment(), IAdapterRefreshable {
         }
     }
 
-    private fun SyncList(listNew: List<DataRadioStation>) {
+    private fun syncList(listNew: List<DataRadioStation>) {
         val toRemove = ArrayList<String>()
         for (stationCurrent in favouriteManager.getList()) {
             if (stationCurrent.isCustomStation()) continue
@@ -219,7 +219,7 @@ class FragmentStarred : Fragment(), IAdapterRefreshable {
         }
     }
 
-    private fun DownloadFinished() {
+    private fun downloadFinished() {
         uiState.update { it.copy(isRefreshing = false) }
     }
 

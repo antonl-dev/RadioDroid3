@@ -86,7 +86,7 @@ class FragmentCategories : FragmentBase() {
         uiState.update { it.copy(sortOrder = defaultSort) }
     }
 
-    internal fun ClickOnItem(theData: DataCategory) {
+    private fun clickOnItem(theData: DataCategory) {
         val m = activity as? ActivityMain ?: return
         m.Search(searchStyle, theData.name)
     }
@@ -215,7 +215,7 @@ class FragmentCategories : FragmentBase() {
                             uiState.update { it.copy(isRefreshing = true) }
                             DownloadUrl(true, false)
                         },
-                        onCategoryClick = { category -> ClickOnItem(category) }
+                        onCategoryClick = { category -> clickOnItem(category) }
                     )
                 }
             }

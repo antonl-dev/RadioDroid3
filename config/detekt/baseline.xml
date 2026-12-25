@@ -18,14 +18,6 @@
     <ID>FunctionNaming:FragmentBase.kt$FragmentBase$protected open fun RefreshListGui()</ID>
     <ID>FunctionNaming:FragmentCategories.kt$FragmentCategories$fun EnableSingleUseFilter(b: Boolean)</ID>
     <ID>FunctionNaming:FragmentCategories.kt$FragmentCategories$fun SetBaseSearchLink(searchStyle: StationsFilter.SearchStyle)</ID>
-    <ID>FunctionNaming:FragmentCategories.kt$FragmentCategories$internal fun ClickOnItem(theData: DataCategory)</ID>
-    <ID>FunctionNaming:FragmentHistory.kt$FragmentHistory$internal fun RefreshDownloadList()</ID>
-    <ID>FunctionNaming:FragmentHistory.kt$FragmentHistory$private fun DownloadFinished()</ID>
-    <ID>FunctionNaming:FragmentHistory.kt$FragmentHistory$private fun SyncList(listNew: List&lt;DataRadioStation&gt;)</ID>
-    <ID>FunctionNaming:FragmentServerInfo.kt$FragmentServerInfo$internal fun Download(forceUpdate: Boolean)</ID>
-    <ID>FunctionNaming:FragmentStarred.kt$FragmentStarred$internal fun RefreshDownloadList()</ID>
-    <ID>FunctionNaming:FragmentStarred.kt$FragmentStarred$private fun DownloadFinished()</ID>
-    <ID>FunctionNaming:FragmentStarred.kt$FragmentStarred$private fun SyncList(listNew: List&lt;DataRadioStation&gt;)</ID>
     <ID>FunctionNaming:IAdapterRefreshable.kt$IAdapterRefreshable$fun RefreshListGui()</ID>
     <ID>FunctionNaming:IFragmentRefreshable.kt$IFragmentRefreshable$fun Refresh()</ID>
     <ID>FunctionNaming:IFragmentSearchable.kt$IFragmentSearchable$fun Search(searchStyle: StationsFilter.SearchStyle, query: String?)</ID>
