@@ -55,21 +55,7 @@ internal fun MusicSearchPickerDialog(
     val context = LocalContext.current
     var setAsDefault by remember { mutableStateOf(false) }
 
-    val sortedProviders = remember(context) {
-        val pm = context.packageManager
-        val withIcons = MUSIC_SEARCH_PROVIDERS.map { provider ->
-            val appIcon = provider.packageName?.let { pkg ->
-                if (pm.getLaunchIntentForPackage(pkg) != null) {
-                    runCatching { pm.getApplicationIcon(pkg) }.getOrNull()
-                } else {
-                    null
-                }
-            }
-            provider to appIcon
-        }
-        val installedOnly = withIcons.filter { (p, icon) -> icon != null || p.id == "web" }
-        installedOnly.sortedByDescending { it.second != null }
-    }
+    val sortedProviders = remember(context) { loadInstalledMusicProviders(context) }
 
     AlertDialog(
         onDismissRequest = onDismiss,
@@ -85,62 +71,11 @@ internal fun MusicSearchPickerDialog(
                     modifier = Modifier.padding(bottom = 8.dp)
                 )
                 sortedProviders.forEach { (provider, appIcon) ->
-                    val installed = appIcon != null
-                    Surface(
-                        onClick = { onSelect(provider, setAsDefault) },
-                        shape = RoundedCornerShape(10.dp),
-                        color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.45f),
-                        modifier = Modifier.fillMaxWidth()
-                    ) {
-                        Row(
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .padding(horizontal = 14.dp, vertical = 10.dp),
-                            horizontalArrangement = Arrangement.SpaceBetween,
-                            verticalAlignment = Alignment.CenterVertically
-                        ) {
-                            Row(
-                                verticalAlignment = Alignment.CenterVertically,
-                                horizontalArrangement = Arrangement.spacedBy(12.dp)
-                            ) {
-                                if (appIcon != null) {
-                                    AndroidView(
-                                        modifier = Modifier.size(26.dp),
-                                        factory = { ctx ->
-                                            ImageView(ctx).apply {
-                                                scaleType = ImageView.ScaleType.FIT_CENTER
-                                            }
-                                        },
-                                        update = { iv -> iv.setImageDrawable(appIcon) }
-                                    )
-                                } else {
-                                    Icon(
-                                        painter = painterResource(
-                                            if (provider.id == "web") {
-                                                R.drawable.ic_search_24dp
-                                            } else {
-                                                R.drawable.ic_play_in_radiodroid_24dp
-                                            }
-                                        ),
-                                        contentDescription = null,
-                                        tint = MaterialTheme.colorScheme.onSurfaceVariant,
-                                        modifier = Modifier.size(24.dp)
-                                    )
-                                }
-                                Text(
-                                    text = provider.label,
-                                    style = MaterialTheme.typography.bodyLarge
-                                )
-                            }
-                            if (installed) {
-                                Text(
-                                    text = "Installed",
-                                    style = MaterialTheme.typography.labelSmall,
-                                    color = MaterialTheme.colorScheme.primary
-                                )
-                            }
-                        }
-                    }
+                    MusicSearchProviderRow(
+                        provider = provider,
+                        appIcon = appIcon,
+                        onClick = { onSelect(provider, setAsDefault) }
+                    )
                 }
                 Row(
                     verticalAlignment = Alignment.CenterVertically,
@@ -167,6 +102,89 @@ internal fun MusicSearchPickerDialog(
             }
         }
     )
+}
+
+private fun loadInstalledMusicProviders(
+    context: Context
+): List<Pair<MusicSearchProvider, android.graphics.drawable.Drawable?>> {
+    val pm = context.packageManager
+    val withIcons = MUSIC_SEARCH_PROVIDERS.map { provider ->
+        val appIcon = provider.packageName?.let { pkg ->
+            if (pm.getLaunchIntentForPackage(pkg) != null) {
+                runCatching { pm.getApplicationIcon(pkg) }.getOrNull()
+            } else {
+                null
+            }
+        }
+        provider to appIcon
+    }
+    return withIcons
+        .filter { (p, icon) -> icon != null || p.id == "web" }
+        .sortedByDescending { it.second != null }
+}
+
+@Composable
+private fun MusicSearchProviderRow(
+    provider: MusicSearchProvider,
+    appIcon: android.graphics.drawable.Drawable?,
+    onClick: () -> Unit
+) {
+    val installed = appIcon != null
+    Surface(
+        onClick = onClick,
+        shape = RoundedCornerShape(10.dp),
+        color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.45f),
+        modifier = Modifier.fillMaxWidth()
+    ) {
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(horizontal = 14.dp, vertical = 10.dp),
+            horizontalArrangement = Arrangement.SpaceBetween,
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            Row(
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(12.dp)
+            ) {
+                if (appIcon != null) {
+                    AndroidView(
+                        modifier = Modifier.size(26.dp),
+                        factory = { ctx ->
+                            ImageView(ctx).apply {
+                                scaleType = ImageView.ScaleType.FIT_CENTER
+                            }
+                        },
+                        update = { iv -> iv.setImageDrawable(appIcon) }
+                    )
+                } else {
+                    Icon(
+                        painter = painterResource(
+                            if (provider.id == "web") {
+                                R.drawable.ic_search_24dp
+                            } else {
+                                R.drawable.ic_play_in_radiodroid_24dp
+                            }
+                        ),
+                        contentDescription = null,
+                        tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                        modifier = Modifier.size(24.dp)
+                    )
+                }
+                Text(
+                    text = provider.label,
+                    style = MaterialTheme.typography.bodyLarge
+                )
+            }
+            if (installed) {
+                Text(
+                    text = "Installed",
+                    style = MaterialTheme.typography.labelSmall,
+                    color = MaterialTheme.colorScheme.primary
+                )
+            }
+        }
+    }
 }
 
 internal fun copyToClipboard(context: Context, text: String) {

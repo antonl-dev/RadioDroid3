@@ -82,49 +82,22 @@ internal fun CustomizeTabsDialogContent(
                         items = items,
                         key = { _, item -> item.tab.id }
                     ) { index, item ->
-                        Row(
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .padding(vertical = 2.dp),
-                            verticalAlignment = Alignment.CenterVertically
-                        ) {
-                            Text(
-                                text = stringResource(item.tab.titleRes),
-                                style = MaterialTheme.typography.bodyLarge,
-                                modifier = Modifier.weight(1f)
-                            )
-                            IconButton(
-                                enabled = index > 0,
-                                onClick = {
-                                    val mutable = items.toMutableList()
-                                    val moved = mutable.removeAt(index)
-                                    mutable.add(index - 1, moved)
-                                    items = mutable
+                        CustomizeTabRow(
+                            item = item,
+                            canMoveUp = index > 0,
+                            canMoveDown = index < items.lastIndex,
+                            onMove = { delta ->
+                                val mutable = items.toMutableList()
+                                val moved = mutable.removeAt(index)
+                                mutable.add(index + delta, moved)
+                                items = mutable
+                            },
+                            onToggle = { checked ->
+                                items = items.mapIndexed { i, existing ->
+                                    if (i == index) existing.copy(enabled = checked) else existing
                                 }
-                            ) {
-                                Text("↑", style = MaterialTheme.typography.titleMedium)
                             }
-                            IconButton(
-                                enabled = index < items.lastIndex,
-                                onClick = {
-                                    val mutable = items.toMutableList()
-                                    val moved = mutable.removeAt(index)
-                                    mutable.add(index + 1, moved)
-                                    items = mutable
-                                }
-                            ) {
-                                Text("↓", style = MaterialTheme.typography.titleMedium)
-                            }
-                            Switch(
-                                checked = item.enabled,
-                                enabled = item.tab.canHide,
-                                onCheckedChange = { checked ->
-                                    items = items.mapIndexed { i, existing ->
-                                        if (i == index) existing.copy(enabled = checked) else existing
-                                    }
-                                }
-                            )
-                        }
+                        )
                     }
                 }
             }
@@ -145,4 +118,37 @@ internal fun CustomizeTabsDialogContent(
             }
         }
     )
+}
+
+@Composable
+private fun CustomizeTabRow(
+    item: TabItemState,
+    canMoveUp: Boolean,
+    canMoveDown: Boolean,
+    onMove: (Int) -> Unit,
+    onToggle: (Boolean) -> Unit
+) {
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .padding(vertical = 2.dp),
+        verticalAlignment = Alignment.CenterVertically
+    ) {
+        Text(
+            text = stringResource(item.tab.titleRes),
+            style = MaterialTheme.typography.bodyLarge,
+            modifier = Modifier.weight(1f)
+        )
+        IconButton(enabled = canMoveUp, onClick = { onMove(-1) }) {
+            Text("↑", style = MaterialTheme.typography.titleMedium)
+        }
+        IconButton(enabled = canMoveDown, onClick = { onMove(1) }) {
+            Text("↓", style = MaterialTheme.typography.titleMedium)
+        }
+        Switch(
+            checked = item.enabled,
+            enabled = item.tab.canHide,
+            onCheckedChange = onToggle
+        )
+    }
 }

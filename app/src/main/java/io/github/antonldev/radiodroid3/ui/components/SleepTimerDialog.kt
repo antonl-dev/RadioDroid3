@@ -45,7 +45,125 @@ private const val SECONDS_PER_MINUTE = 60L
 private const val ONE_SECOND_MS = 1000L
 private val SLEEP_PRESET_MINUTES = listOf(15, 30, 45, 60, 90)
 
+@Composable
 @OptIn(ExperimentalLayoutApi::class)
+private fun SleepTimerDialogContent(
+    initialMinutes: Int,
+    activeSeconds: Long,
+    onApply: (Int) -> Unit,
+    onClear: () -> Unit,
+    onDismiss: () -> Unit
+) {
+    val context = androidx.compose.ui.platform.LocalContext.current
+    var minutes by remember { mutableFloatStateOf(initialMinutes.coerceIn(1, MAX_SLEEP_MINUTES).toFloat()) }
+    var remainingSeconds by remember { mutableLongStateOf(activeSeconds.coerceAtLeast(0L)) }
+    val rounded = minutes.roundToInt()
+
+    LaunchedEffect(activeSeconds) {
+        remainingSeconds = activeSeconds.coerceAtLeast(0L)
+        while (remainingSeconds > 0L) {
+            delay(ONE_SECOND_MS)
+            remainingSeconds = (remainingSeconds - 1L).coerceAtLeast(0L)
+        }
+    }
+
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        title = { Text(stringResource(R.string.sleep_timer_title)) },
+        text = {
+            SleepTimerDialogBody(
+                remainingSeconds = remainingSeconds,
+                minutes = minutes,
+                rounded = rounded,
+                onMinutesChange = { minutes = it }
+            )
+        },
+        confirmButton = {
+            Button(onClick = {
+                onApply(rounded)
+                Toast.makeText(context, "Sleep timer set for $rounded min", Toast.LENGTH_SHORT).show()
+                onDismiss()
+            }) {
+                Text(stringResource(R.string.sleep_timer_apply))
+            }
+        },
+        dismissButton = {
+            Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+                if (remainingSeconds > 0L) {
+                    TextButton(onClick = {
+                        onClear()
+                        Toast.makeText(context, "Sleep timer cancelled", Toast.LENGTH_SHORT).show()
+                        onDismiss()
+                    }) {
+                        Text("Cancel timer")
+                    }
+                } else {
+                    TextButton(onClick = onDismiss) {
+                        Text(stringResource(android.R.string.cancel))
+                    }
+                }
+            }
+        }
+    )
+}
+
+@OptIn(ExperimentalLayoutApi::class)
+@Composable
+private fun SleepTimerDialogBody(
+    remainingSeconds: Long,
+    minutes: Float,
+    rounded: Int,
+    onMinutesChange: (Float) -> Unit
+) {
+    Column(
+        modifier = Modifier.fillMaxWidth(),
+        horizontalAlignment = Alignment.CenterHorizontally,
+        verticalArrangement = Arrangement.spacedBy(12.dp)
+    ) {
+        if (remainingSeconds > 0L) {
+            Surface(
+                shape = RoundedCornerShape(12.dp),
+                color = MaterialTheme.colorScheme.secondaryContainer
+            ) {
+                Text(
+                    text = stringResource(
+                        R.string.sleep_timer,
+                        (remainingSeconds / SECONDS_PER_MINUTE).toInt(),
+                        (remainingSeconds % SECONDS_PER_MINUTE).toInt()
+                    ),
+                    style = MaterialTheme.typography.labelLarge,
+                    color = MaterialTheme.colorScheme.onSecondaryContainer,
+                    modifier = Modifier.padding(horizontal = 12.dp, vertical = 6.dp)
+                )
+            }
+        }
+        Text(
+            text = "$rounded min",
+            style = MaterialTheme.typography.headlineMedium,
+            fontWeight = FontWeight.SemiBold,
+            color = MaterialTheme.colorScheme.primary
+        )
+        Slider(
+            value = minutes,
+            onValueChange = onMinutesChange,
+            valueRange = 1f..120f,
+            modifier = Modifier.fillMaxWidth()
+        )
+        FlowRow(
+            modifier = Modifier.fillMaxWidth().padding(top = 4.dp),
+            horizontalArrangement = Arrangement.spacedBy(8.dp, Alignment.CenterHorizontally)
+        ) {
+            SLEEP_PRESET_MINUTES.forEach { preset ->
+                FilterChip(
+                    selected = rounded == preset,
+                    onClick = { onMinutesChange(preset.toFloat()) },
+                    label = { Text("${preset}m") }
+                )
+            }
+        }
+    }
+}
+
 fun showMaterialSleepTimerDialog(
     context: Context,
     initialMinutes: Int,
@@ -60,105 +178,12 @@ fun showMaterialSleepTimerDialog(
         setViewCompositionStrategy(ViewCompositionStrategy.DisposeOnDetachedFromWindow)
         setContent {
             RadioDroidTheme {
-                var minutes by remember { mutableFloatStateOf(initialMinutes.coerceIn(1, MAX_SLEEP_MINUTES).toFloat()) }
-                var remainingSeconds by remember { mutableLongStateOf(activeSeconds.coerceAtLeast(0L)) }
-                val presets = remember { SLEEP_PRESET_MINUTES }
-                val rounded = minutes.roundToInt()
-
-                LaunchedEffect(activeSeconds) {
-                    remainingSeconds = activeSeconds.coerceAtLeast(0L)
-                    while (remainingSeconds > 0L) {
-                        delay(ONE_SECOND_MS)
-                        remainingSeconds = (remainingSeconds - 1L).coerceAtLeast(0L)
-                    }
-                }
-
-                AlertDialog(
-                    onDismissRequest = { dialog.dismiss() },
-                    title = { Text(stringResource(R.string.sleep_timer_title)) },
-                    text = {
-                        Column(
-                            modifier = Modifier.fillMaxWidth(),
-                            horizontalAlignment = Alignment.CenterHorizontally,
-                            verticalArrangement = Arrangement.spacedBy(12.dp)
-                        ) {
-                            if (remainingSeconds > 0L) {
-                                Surface(
-                                    shape = RoundedCornerShape(12.dp),
-                                    color = MaterialTheme.colorScheme.secondaryContainer
-                                ) {
-                                    Text(
-                                        text = stringResource(
-                                            R.string.sleep_timer,
-                                            (remainingSeconds / SECONDS_PER_MINUTE).toInt(),
-                                            (remainingSeconds % SECONDS_PER_MINUTE).toInt()
-                                        ),
-                                        style = MaterialTheme.typography.labelLarge,
-                                        color = MaterialTheme.colorScheme.onSecondaryContainer,
-                                        modifier = Modifier.padding(horizontal = 12.dp, vertical = 6.dp)
-                                    )
-                                }
-                            }
-                            Text(
-                                text = "$rounded min",
-                                style = MaterialTheme.typography.headlineMedium,
-                                fontWeight = FontWeight.SemiBold,
-                                color = MaterialTheme.colorScheme.primary
-                            )
-                            Slider(
-                                value = minutes,
-                                onValueChange = { minutes = it },
-                                valueRange = 1f..120f,
-                                modifier = Modifier.fillMaxWidth()
-                            )
-                            FlowRow(
-                                modifier = Modifier.fillMaxWidth().padding(top = 4.dp),
-                                horizontalArrangement = Arrangement.spacedBy(8.dp, Alignment.CenterHorizontally)
-                            ) {
-                                presets.forEach { preset ->
-                                    FilterChip(
-                                        selected = rounded == preset,
-                                        onClick = { minutes = preset.toFloat() },
-                                        label = { Text("${preset}m") }
-                                    )
-                                }
-                            }
-                        }
-                    },
-                    confirmButton = {
-                        Button(onClick = {
-                            onApply(rounded)
-                            Toast.makeText(
-                                context,
-                                "Sleep timer set for $rounded min",
-                                Toast.LENGTH_SHORT
-                            ).show()
-                            dialog.dismiss()
-                        }) {
-                            Text(stringResource(R.string.sleep_timer_apply))
-                        }
-                    },
-                    dismissButton = {
-                        Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
-                            if (remainingSeconds > 0L) {
-                                TextButton(onClick = {
-                                    onClear()
-                                    Toast.makeText(
-                                        context,
-                                        "Sleep timer cancelled",
-                                        Toast.LENGTH_SHORT
-                                    ).show()
-                                    dialog.dismiss()
-                                }) {
-                                    Text("Cancel timer")
-                                }
-                            } else {
-                                TextButton(onClick = { dialog.dismiss() }) {
-                                    Text(stringResource(android.R.string.cancel))
-                                }
-                            }
-                        }
-                    }
+                SleepTimerDialogContent(
+                    initialMinutes = initialMinutes,
+                    activeSeconds = activeSeconds,
+                    onApply = onApply,
+                    onClear = onClear,
+                    onDismiss = { dialog.dismiss() }
                 )
             }
         }
