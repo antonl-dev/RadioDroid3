@@ -36,6 +36,8 @@ object EqualizerManager {
     private const val PREF_EQ_PRESET = "eq_preset"
     private const val PREF_EQ_BAND_PREFIX = "eq_band_"
     private const val PREF_BASS_BOOST = "eq_bass_boost"
+    private const val MAX_BASS_BOOST_STRENGTH = 1000
+    private const val MILLIHERTZ_PER_HERTZ = 1000
 
     private var equalizer: Equalizer? = null
     private var bassBoost: BassBoost? = null
@@ -148,7 +150,7 @@ object EqualizerManager {
 
     @Synchronized
     fun setBassBoost(context: Context, strength: Int) {
-        val clamped = strength.coerceIn(0, 1000)
+        val clamped = strength.coerceIn(0, MAX_BASS_BOOST_STRENGTH)
         PreferenceManager.getDefaultSharedPreferences(context)
             .edit()
             .putInt(PREF_BASS_BOOST, clamped)
@@ -165,7 +167,7 @@ object EqualizerManager {
         val prefs = PreferenceManager.getDefaultSharedPreferences(context)
         val enabled = prefs.getBoolean(PREF_EQ_ENABLED, false)
         val savedPreset = prefs.getInt(PREF_EQ_PRESET, -1)
-        val bassStrength = prefs.getInt(PREF_BASS_BOOST, 0).coerceIn(0, 1000)
+        val bassStrength = prefs.getInt(PREF_BASS_BOOST, 0).coerceIn(0, MAX_BASS_BOOST_STRENGTH)
 
         try {
             if (savedPreset in 0 until eq.numberOfPresets) {
@@ -213,7 +215,7 @@ object EqualizerManager {
                 add(
                     EqualizerBandUi(
                         index = band,
-                        centerFreqHz = eq.getCenterFreq(band) / 1000,
+                        centerFreqHz = eq.getCenterFreq(band) / MILLIHERTZ_PER_HERTZ,
                         minLevelMb = range[0],
                         maxLevelMb = range[1],
                         levelMb = eq.getBandLevel(band)

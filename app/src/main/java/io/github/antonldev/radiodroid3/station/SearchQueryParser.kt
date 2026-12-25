@@ -25,6 +25,8 @@ object SearchQueryParser {
         val extraLanguages: List<String> = emptyList()
     )
 
+    private const val GROUP_UNQUOTED_VALUE = 3
+
     private val PREFIX_TOKEN_REGEX = Regex(
         """(tag|country|lang|language):(?:"([^"]*)"|(\S+))""",
         RegexOption.IGNORE_CASE
@@ -46,7 +48,7 @@ object SearchQueryParser {
                 leftoverBuilder.append(trimmed, cursor, match.range.first)
             }
             cursor = match.range.last + 1
-            val value = match.groupValues[2].ifEmpty { match.groupValues[3] }.trim()
+            val value = match.groupValues[2].ifEmpty { match.groupValues[GROUP_UNQUOTED_VALUE] }.trim()
             if (value.isNotEmpty()) {
                 state.addToken(parseMode(match.groupValues[1]), value)
             }

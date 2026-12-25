@@ -36,8 +36,6 @@
     <ID>LargeClass:ActivityMain.kt$ActivityMain : AppCompatActivityOnNavigationItemSelectedListenerOnItemSelectedListenerOnFileSelectedListenerOnTimeSetListenerSearchPreferenceResultListenerCastAwareActivity</ID>
     <ID>LargeClass:PlayerService.kt$PlayerService : JobIntentServicePlayerListener</ID>
     <ID>MagicNumber:ActivityMain.kt$ActivityMain$180L</ID>
-    <ID>MagicNumber:CustomFilter.kt$CustomFilter.RequestHandler$3000</ID>
-    <ID>MagicNumber:EqualizerManager.kt$EqualizerManager$1000</ID>
     <ID>MagicNumber:FragmentAbout.kt$15f</ID>
     <ID>MagicNumber:FragmentCategories.kt$50</ID>
     <ID>MagicNumber:FragmentHistory.kt$5</ID>
@@ -49,14 +47,8 @@
     <ID>MagicNumber:FragmentStations.kt$FragmentStations.&lt;no name provided&gt;$500L</ID>
     <ID>MagicNumber:FullPlayerComponents.kt$8</ID>
     <ID>MagicNumber:FullPlayerScreen.kt$1.4f</ID>
-    <ID>MagicNumber:LfmMetadataSearcher.kt$LfmMetadataSearcher.MetadataCallback$3</ID>
-    <ID>MagicNumber:MainActivityDialogs.kt$MainActivityDialogs$10</ID>
-    <ID>MagicNumber:MainActivityDialogs.kt$MainActivityDialogs$60</ID>
     <ID>MagicNumber:MaterialPreferenceDialogs.kt$12</ID>
     <ID>MagicNumber:PlayerSelectorDialog.kt$10</ID>
-    <ID>MagicNumber:ProxySettingsDialog.kt$ProxySettingsDialog$10</ID>
-    <ID>MagicNumber:RecyclerAwareNestedScrollView.kt$RecyclerAwareNestedScrollView$3</ID>
-    <ID>MagicNumber:SearchQueryParser.kt$SearchQueryParser$3</ID>
     <ID>MagicNumber:StationsScreen.kt$128</ID>
     <ID>MagicNumber:StationsScreen.kt$250</ID>
     <ID>MagicNumber:Theme.kt$0xFF1A1C1E</ID>
@@ -75,7 +67,6 @@
     <ID>MagicNumber:Theme.kt$0xFFFFB0C8</ID>
     <ID>MagicNumber:Theme.kt$0xFFFFD8E4</ID>
     <ID>MagicNumber:Theme.kt$0xFFFFFFFF</ID>
-    <ID>MaxLineLength:ImageLoader.kt$ImageLoader$.</ID>
     <ID>TooManyFunctions:ActivityMain.kt$ActivityMain : AppCompatActivityOnNavigationItemSelectedListenerOnItemSelectedListenerOnFileSelectedListenerOnTimeSetListenerSearchPreferenceResultListenerCastAwareActivity</ID>
     <ID>TooManyFunctions:DataRadioStation.kt$DataRadioStation : Parcelable</ID>
     <ID>TooManyFunctions:ExoPlayerWrapper.kt$ExoPlayerWrapper : PlayerWrapperIcyDataSourceListenerListener</ID>

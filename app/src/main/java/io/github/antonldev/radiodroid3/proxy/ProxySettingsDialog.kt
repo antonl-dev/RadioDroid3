@@ -121,9 +121,9 @@ class ProxySettingsDialog : DialogFragment() {
         val connectionInvalidInputStr = radioDroidApp.getString(R.string.settings_proxy_invalid)
 
         val builder = radioDroidApp.newHttpClientWithoutProxy()
-            .connectTimeout(10, TimeUnit.SECONDS)
-            .writeTimeout(10, TimeUnit.SECONDS)
-            .readTimeout(10, TimeUnit.SECONDS)
+            .connectTimeout(PROXY_TEST_TIMEOUT_SECONDS, TimeUnit.SECONDS)
+            .writeTimeout(PROXY_TEST_TIMEOUT_SECONDS, TimeUnit.SECONDS)
+            .readTimeout(PROXY_TEST_TIMEOUT_SECONDS, TimeUnit.SECONDS)
 
         if (!Utils.setOkHttpProxy(builder, proxySettings)) {
             testState.update { it.copy(isTesting = false, resultText = connectionInvalidInputStr) }
@@ -164,6 +164,7 @@ class ProxySettingsDialog : DialogFragment() {
 
     companion object {
         private const val TEST_ADDRESS = "http://radio-browser.info"
+        private const val PROXY_TEST_TIMEOUT_SECONDS = 10L
     }
 }
 

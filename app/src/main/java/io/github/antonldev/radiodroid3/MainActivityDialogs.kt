@@ -148,12 +148,15 @@ internal object MainActivityDialogs {
         }
     }
 
+    private const val DEFAULT_SLEEP_TIMER_MINUTES = 10
+    private const val SECONDS_PER_MINUTE = 60
+
     fun showSleepTimerDialog(activity: ActivityMain, sharedPref: SharedPreferences) {
         val currentTimerSeconds = PlayerServiceUtil.getTimerSeconds()
         val currentTimerMinutes = when {
-            currentTimerSeconds <= 0 -> sharedPref.getInt("sleep_timer_default_minutes", 10)
-            currentTimerSeconds < 60 -> 1
-            else -> (currentTimerSeconds / 60).toInt()
+            currentTimerSeconds <= 0 -> sharedPref.getInt("sleep_timer_default_minutes", DEFAULT_SLEEP_TIMER_MINUTES)
+            currentTimerSeconds < SECONDS_PER_MINUTE -> 1
+            else -> (currentTimerSeconds / SECONDS_PER_MINUTE).toInt()
         }
 
         showMaterialSleepTimerDialog(
@@ -162,7 +165,7 @@ internal object MainActivityDialogs {
             activeSeconds = currentTimerSeconds,
             onApply = { minutes ->
                 PlayerServiceUtil.clearTimer()
-                PlayerServiceUtil.addTimer(minutes * 60)
+                PlayerServiceUtil.addTimer(minutes * SECONDS_PER_MINUTE)
                 sharedPref.edit().putInt("sleep_timer_default_minutes", minutes).apply()
             },
             onClear = {

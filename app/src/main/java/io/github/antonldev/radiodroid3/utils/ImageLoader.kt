@@ -200,7 +200,13 @@ object ImageLoader {
                     .dontAnimate()
                     .error(R.drawable.ic_launcher)
             )
-            .listener(adaptiveScaleListener(imageView, minFullBleedPx = MIN_THUMBNAIL_FULL_BLEED_PX, onFinished = onFinished))
+            .listener(
+                adaptiveScaleListener(
+                    imageView,
+                    minFullBleedPx = MIN_THUMBNAIL_FULL_BLEED_PX,
+                    onFinished = onFinished
+                )
+            )
             .into(imageView)
     }
 

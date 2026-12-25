@@ -14,6 +14,8 @@ import okhttp3.Request
 import okhttp3.Response
 import java.io.IOException
 
+private const val MIN_NORMALIZED_TRACK_LENGTH = 3
+
 class LfmMetadataSearcher(private val httpClient: OkHttpClient) {
     private val gson = Gson()
     private val rateLimiter = RateLimiter(4, 60 * 1000)
@@ -78,7 +80,7 @@ class LfmMetadataSearcher(private val httpClient: OkHttpClient) {
 
                 if (trackData == null) {
                     val normalizedTrack = tryNormalizeTrack(track)
-                    if (normalizedTrack != null && normalizedTrack.length > 3) {
+                    if (normalizedTrack != null && normalizedTrack.length > MIN_NORMALIZED_TRACK_LENGTH) {
                         httpClient.newCall(buildRequest(lastFMApiKey, artist, normalizedTrack))
                             .enqueue(MetadataCallback(trackMetadataCallback, lastFMApiKey, artist, normalizedTrack))
                     } else {

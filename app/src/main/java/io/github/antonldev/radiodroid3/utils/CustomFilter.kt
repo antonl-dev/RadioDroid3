@@ -137,7 +137,7 @@ abstract class CustomFilter {
                     synchronized(mLock) {
                         mThreadHandler?.let { handler ->
                             val finishMessage = handler.obtainMessage(FINISH_TOKEN)
-                            handler.sendMessageDelayed(finishMessage, 3000)
+                            handler.sendMessageDelayed(finishMessage, THREAD_FINISH_DELAY_MS)
                         }
                     }
                 }
@@ -181,5 +181,6 @@ abstract class CustomFilter {
         private const val THREAD_NAME = "CustomFilter"
         private const val FILTER_TOKEN = 0xD0D0F00D.toInt()
         private const val FINISH_TOKEN = 0xDEADBEEF.toInt()
+        private const val THREAD_FINISH_DELAY_MS = 3000L
     }
 }

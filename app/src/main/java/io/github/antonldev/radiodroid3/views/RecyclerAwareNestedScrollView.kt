@@ -32,7 +32,8 @@ class RecyclerAwareNestedScrollView @JvmOverloads constructor(
         super.onScrollChanged(l, t, oldl, oldt)
 
         if (isFling) {
-            if (abs(t - oldt) <= 3 || t == 0 || t == (getChildAt(0).measuredHeight - measuredHeight)) {
+            val atBottom = t == (getChildAt(0).measuredHeight - measuredHeight)
+            if (abs(t - oldt) <= FLING_STOP_DELTA_PX || t == 0 || atBottom) {
                 isFling = false
                 mScroller?.abortAnimation()
             }
@@ -73,6 +74,8 @@ class RecyclerAwareNestedScrollView @JvmOverloads constructor(
     }
 
     companion object {
+        private const val FLING_STOP_DELTA_PX = 3
+
         private fun isNsvScrolledToBottom(nsv: NestedScrollView): Boolean {
             return !nsv.canScrollVertically(1)
         }
