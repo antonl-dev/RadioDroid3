@@ -83,14 +83,11 @@ class PlayerService : JobIntentService(), RadioPlayer.PlayerListener {
 
     private val becomingNoisyReceiver = BecomingNoisyReceiver()
     private val headsetConnectionReceiver = HeadsetConnectionReceiver()
-    private val connectivityChecker = ConnectivityChecker()
+    private lateinit var meteredConnectionHandler: MeteredConnectionHandler
 
     private var pauseReason = PauseReason.NONE
     private var lastErrorFromPlayer = -1
     private val meteredWarningBypass = MeteredWarningBypass()
-
-    private var toneGenerator: ToneGenerator? = null
-    private var toneGeneratorStopRunnable: Runnable? = null
 
     private lateinit var sleepTimer: SleepTimer
 
@@ -264,7 +261,7 @@ class PlayerService : JobIntentService(), RadioPlayer.PlayerListener {
 
         @Throws(RemoteException::class)
         override fun warnAboutMeteredConnection(playerType: PlayerType) {
-            this@PlayerService.warnAboutMeteredConnection(playerType)
+            meteredConnectionHandler.warn(playerType)
         }
 
         @Throws(RemoteException::class)
@@ -282,15 +279,6 @@ class PlayerService : JobIntentService(), RadioPlayer.PlayerListener {
         reaction.pauseFor?.let { pause(it) }
         reaction.volume?.let { player.setVolume(it) }
     }
-
-    private val connectivityCallback =
-        ConnectivityChecker.ConnectivityCallback { _, connectionType ->
-            if (connectionType == ConnectivityChecker.ConnectionType.METERED &&
-                sharedPref.getBoolean(METERED_CONNECTION_WARNING_KEY, false)
-            ) {
-                warnAboutMeteredConnection(PlayerType.RADIODROID)
-            }
-        }
 
     private fun getTimerSeconds(): Long = sleepTimer.remainingSeconds()
 
@@ -359,6 +347,14 @@ class PlayerService : JobIntentService(), RadioPlayer.PlayerListener {
         handler = Handler(mainLooper)
         itsContext = this
         sleepTimer = createSleepTimer()
+        meteredConnectionHandler = MeteredConnectionHandler(
+            context = this,
+            handler = handler,
+            sharedPref = sharedPref,
+            onPauseForMetered = { pause(PauseReason.METERED_CONNECTION) },
+            onPlaybackState = { state -> setMediaPlaybackState(state) },
+            onNotificationPaused = { updateNotification(PlayState.Paused) }
+        )
         playbackLocks = PlaybackLocks.of(this)
         audioFocus = AudioFocus(itsContext.getSystemService(Context.AUDIO_SERVICE) as AudioManager, afChangeListener)
         radioIcon = ResourcesCompat.getDrawable(resources, R.drawable.ic_launcher, null) as? BitmapDrawable
@@ -519,7 +515,7 @@ class PlayerService : JobIntentService(), RadioPlayer.PlayerListener {
             { playWithoutWarnings(station) },
             { station1, playerType ->
                 setStation(station1)
-                warnAboutMeteredConnection(playerType)
+                meteredConnectionHandler.warn(playerType)
             }
         )
     }
@@ -579,7 +575,7 @@ class PlayerService : JobIntentService(), RadioPlayer.PlayerListener {
 
         this.pauseReason = pauseReason
         volumeFader.cancel()
-        forceStopAudioWarning()
+        meteredConnectionHandler.forceStopAudioWarning()
 
         if (pauseReason == PauseReason.METERED_CONNECTION) {
             meteredWarningBypass.onWarned()
@@ -617,7 +613,7 @@ class PlayerService : JobIntentService(), RadioPlayer.PlayerListener {
 
     fun resume() {
         if (BuildConfig.DEBUG) Log.d(TAG, "resuming playback.")
-        forceStopAudioWarning()
+        meteredConnectionHandler.forceStopAudioWarning()
 
         val bypassMeteredConnectionWarning =
             meteredWarningBypass.consume() && pauseReason == PauseReason.METERED_CONNECTION
@@ -629,7 +625,7 @@ class PlayerService : JobIntentService(), RadioPlayer.PlayerListener {
 
             if (station != null) {
                 if (bypassMeteredConnectionWarning) {
-                    startMeteredConnectionListener()
+                    meteredConnectionHandler.startListening()
                     acquireAudioFocus()
                     playWithoutWarnings(station)
                 } else {
@@ -650,7 +646,7 @@ class PlayerService : JobIntentService(), RadioPlayer.PlayerListener {
         liveInfo = StreamLiveInfo(null)
         streamInfo = null
 
-        forceStopAudioWarning()
+        meteredConnectionHandler.forceStopAudioWarning()
         releaseAudioFocus()
         disableMediaSession()
         radioPlayer?.stop()
@@ -658,7 +654,7 @@ class PlayerService : JobIntentService(), RadioPlayer.PlayerListener {
         clearTimer()
 
         ServiceCompat.stopForeground(this, ServiceCompat.STOP_FOREGROUND_REMOVE)
-        stopMeteredConnectionListener()
+        meteredConnectionHandler.stopListening()
     }
 
     private fun setMediaPlaybackState(state: Int, playRequestError: Int = -1) {
@@ -892,59 +888,6 @@ class PlayerService : JobIntentService(), RadioPlayer.PlayerListener {
         )
     }
 
-    private fun warnAboutMeteredConnection(playerType: PlayerType) {
-        stopMeteredConnectionListener()
-        pause(PauseReason.METERED_CONNECTION)
-
-        handler.post {
-            setMediaPlaybackState(PlaybackStateCompat.STATE_PLAYING)
-            val tg = ToneGenerator(AudioManager.STREAM_MUSIC, TONE_VOLUME_PERCENT)
-            toneGenerator = tg
-            tg.startTone(ToneGenerator.TONE_SUP_RADIO_NOTAVAIL, AUDIO_WARNING_DURATION)
-        }
-
-        val stopRunnable = Runnable {
-            toneGenerator?.let {
-                it.stopTone()
-                it.release()
-                toneGenerator = null
-            }
-            toneGeneratorStopRunnable = null
-            setMediaPlaybackState(PlaybackStateCompat.STATE_ERROR)
-        }
-        toneGeneratorStopRunnable = stopRunnable
-        handler.postDelayed(stopRunnable, AUDIO_WARNING_DURATION.toLong())
-
-        PlayerEvents.notifyMeteredConnection(playerType)
-
-        updateNotification(PlayState.Paused)
-    }
-
-    private fun forceStopAudioWarning() {
-        if (toneGenerator != null) {
-            toneGeneratorStopRunnable?.let { handler.removeCallbacks(it) }
-            toneGeneratorStopRunnable = null
-
-            handler.post {
-                toneGenerator?.let {
-                    it.stopTone()
-                    it.release()
-                    toneGenerator = null
-                }
-            }
-        }
-    }
-
-    private fun startMeteredConnectionListener() {
-        if (sharedPref.getBoolean(METERED_CONNECTION_WARNING_KEY, false)) {
-            connectivityChecker.startListening(this, connectivityCallback)
-        }
-    }
-
-    private fun stopMeteredConnectionListener() {
-        connectivityChecker.stopListening(this)
-    }
-
     override fun onStateChanged(status: PlayState, audioSessionId: Int) {
         handler.post {
             lastErrorFromPlayer = -1
@@ -989,9 +932,9 @@ class PlayerService : JobIntentService(), RadioPlayer.PlayerListener {
             }
 
             if (status != PlayState.Paused && status != PlayState.Idle) {
-                startMeteredConnectionListener()
+                meteredConnectionHandler.startListening()
             } else {
-                stopMeteredConnectionListener()
+                meteredConnectionHandler.stopListening()
             }
 
             updateNotification(status)
@@ -1110,10 +1053,8 @@ class PlayerService : JobIntentService(), RadioPlayer.PlayerListener {
         private const val REQUEST_CODE_SLEEP_TIMER = 1002
 
         private const val FULL_VOLUME = AudioFocusPolicy.FULL_VOLUME
-        private const val AUDIO_WARNING_DURATION = 2000
         private const val VOLUME_FADE_OUT_DURATION_MS = 220L
         private const val REPLAY_RESUME_DELAY_MS = 300L
         private const val ICON_NOTIFICATION_DP = 70f
-        private const val TONE_VOLUME_PERCENT = 100
     }
 }
