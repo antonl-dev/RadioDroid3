@@ -27,16 +27,12 @@ object TvNavigationHelper {
         searchView: SearchView?
     ) {
         hideKeyboard(context, searchView)
-        try {
-            val menu = navigationView.menu
-            for (i in 0 until menu.size()) {
-                menu.getItem(i)?.isChecked = false
-            }
-            menu.findItem(R.id.nav_item_settings)?.isChecked = true
-            focusLastNavigationItem(navigationView)
-        } catch (e: Exception) {
-            Log.e(TAG, "Error focusing settings in drawer", e)
+        val menu = navigationView.menu
+        for (i in 0 until menu.size()) {
+            menu.getItem(i)?.isChecked = false
         }
+        menu.findItem(R.id.nav_item_settings)?.isChecked = true
+        focusLastNavigationItem(navigationView)
     }
 
     fun selectCurrentDrawerItem(
@@ -83,21 +79,17 @@ object TvNavigationHelper {
     }
 
     private fun getCurrentFragmentMenuItemId(fragmentManager: FragmentManager): Int {
-        return try {
-            val fragments = fragmentManager.fragments
-            if (fragments.isEmpty()) {
-                return R.id.nav_item_stations
-            }
-            when (fragments.lastOrNull()) {
-                is FragmentStarred -> R.id.nav_item_starred
-                is FragmentHistory -> R.id.nav_item_history
-                is FragmentAlarm -> R.id.nav_item_alarm
-                is FragmentSettings -> R.id.nav_item_settings
-                is FragmentTabs -> R.id.nav_item_stations
-                else -> R.id.nav_item_stations
-            }
-        } catch (_: Exception) {
-            R.id.nav_item_stations
+        val fragments = fragmentManager.fragments
+        if (fragments.isEmpty()) {
+            return R.id.nav_item_stations
+        }
+        return when (fragments.lastOrNull()) {
+            is FragmentStarred -> R.id.nav_item_starred
+            is FragmentHistory -> R.id.nav_item_history
+            is FragmentAlarm -> R.id.nav_item_alarm
+            is FragmentSettings -> R.id.nav_item_settings
+            is FragmentTabs -> R.id.nav_item_stations
+            else -> R.id.nav_item_stations
         }
     }
 

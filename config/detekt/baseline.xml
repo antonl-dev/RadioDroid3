@@ -266,15 +266,12 @@
     <ID>TooGenericExceptionCaught:AlarmReceiver.kt$AlarmReceiver$e: Exception</ID>
     <ID>TooGenericExceptionCaught:CustomFilter.kt$CustomFilter.RequestHandler$e: Exception</ID>
     <ID>TooGenericExceptionCaught:EqualizerManager.kt$EqualizerManager$e: Exception</ID>
-    <ID>TooGenericExceptionCaught:MainActivityDialogs.kt$MainActivityDialogs$e: Exception</ID>
     <ID>TooGenericExceptionCaught:MediaPlayerWrapper.kt$MediaPlayerWrapper$e: Exception</ID>
-    <ID>TooGenericExceptionCaught:PlayerServiceUtil.kt$PlayerServiceUtil$e: Exception</ID>
     <ID>TooGenericExceptionCaught:RecordingsManager.kt$RecordingsManager$e: Exception</ID>
     <ID>TooGenericExceptionCaught:StationDirectorySyncManager.kt$StationDirectorySyncManager$e: Exception</ID>
     <ID>TooGenericExceptionCaught:StationSaveManager.kt$StationSaveManager$e: Exception</ID>
     <ID>TooGenericExceptionCaught:StationsFilter.kt$StationsFilter$e: Exception</ID>
     <ID>TooGenericExceptionCaught:StreamProxy.kt$StreamProxy$e: Exception</ID>
-    <ID>TooGenericExceptionCaught:TvNavigationHelper.kt$TvNavigationHelper$e: Exception</ID>
     <ID>TooManyFunctions:ActivityMain.kt$ActivityMain : AppCompatActivityOnNavigationItemSelectedListenerOnItemSelectedListenerOnFileSelectedListenerOnTimeSetListenerSearchPreferenceResultListenerCastAwareActivity</ID>
     <ID>TooManyFunctions:DataRadioStation.kt$DataRadioStation : Parcelable</ID>
     <ID>TooManyFunctions:ExoPlayerWrapper.kt$ExoPlayerWrapper : PlayerWrapperIcyDataSourceListenerListener</ID>
@@ -298,6 +295,7 @@
     <ID>TooManyFunctions:StationSaveManager.kt$StationSaveManager</ID>
     <ID>TooManyFunctions:StreamProxy.kt$StreamProxy : Recordable</ID>
     <ID>TooManyFunctions:Utils.kt$Utils</ID>
+    <ID>UnusedPrivateProperty:TvNavigationHelper.kt$TvNavigationHelper$private const val TAG = "TvNavigationHelper"</ID>
     <ID>VariableNaming:DataRadioStation.kt$DataRadioStation$@Deprecated("Use StationUuid instead") @JvmField var StationId: String = ""</ID>
     <ID>VariableNaming:DataRadioStation.kt$DataRadioStation$@JvmField var Bitrate: Int = 0</ID>
     <ID>VariableNaming:DataRadioStation.kt$DataRadioStation$@JvmField var ChangeUuid: String = ""</ID>

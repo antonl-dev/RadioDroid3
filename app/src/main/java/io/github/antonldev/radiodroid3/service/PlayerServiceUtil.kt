@@ -86,7 +86,7 @@ object PlayerServiceUtil {
         if (context != null && conn != null) {
             try {
                 context.unbindService(conn)
-            } catch (_: Exception) {
+            } catch (_: IllegalArgumentException) {
             }
         }
         serviceConnection = null
@@ -106,7 +106,11 @@ object PlayerServiceUtil {
             ctx.stopService(anIntent)
             itsPlayerService = null
             serviceConnection = null
-        } catch (e: Exception) {
+        } catch (e: IllegalArgumentException) {
+            if (BuildConfig.DEBUG) {
+                Log.d("PlayerServiceUtil", "PlayerServiceUtil: shutdownService E001:${e.message}")
+            }
+        } catch (e: SecurityException) {
             if (BuildConfig.DEBUG) {
                 Log.d("PlayerServiceUtil", "PlayerServiceUtil: shutdownService E001:${e.message}")
             }

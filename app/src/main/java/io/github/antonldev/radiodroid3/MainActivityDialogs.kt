@@ -12,6 +12,7 @@ import com.rustamg.filedialogs.SaveFileDialog
 import io.github.antonldev.radiodroid3.service.PlayerServiceUtil
 import io.github.antonldev.radiodroid3.ui.components.showMaterialSleepTimerDialog
 import java.io.File
+import java.io.IOException
 import java.io.InputStreamReader
 import java.io.OutputStreamWriter
 
@@ -39,7 +40,9 @@ internal object MainActivityDialogs {
                     historyManager.SaveM3UWriter(writer)
                 }
             }
-        } catch (e: Exception) {
+        } catch (e: IOException) {
+            Log.e(TAG, "Unable to write to file $e")
+        } catch (e: SecurityException) {
             Log.e(TAG, "Unable to write to file $e")
         }
     }
@@ -64,12 +67,16 @@ internal object MainActivityDialogs {
                             }
                         }
                     }
-                } catch (e: Exception) {
+                } catch (e: SecurityException) {
+                    Log.e(TAG, "Unable to get display name from SAF Uri", e)
+                } catch (e: IllegalArgumentException) {
                     Log.e(TAG, "Unable to get display name from SAF Uri", e)
                 }
                 favouriteManager.LoadM3USimple(reader, displayName)
             }
-        } catch (e: Exception) {
+        } catch (e: IOException) {
+            Log.e(TAG, "Unable to load from file $e")
+        } catch (e: SecurityException) {
             Log.e(TAG, "Unable to load from file $e")
         }
     }
@@ -96,7 +103,9 @@ internal object MainActivityDialogs {
             } else if (dialog is OpenFileDialog) {
                 favouriteManager.LoadM3U(parentPath, file.name)
             }
-        } catch (e: Exception) {
+        } catch (e: IOException) {
+            Log.e("MAIN", e.toString())
+        } catch (e: SecurityException) {
             Log.e("MAIN", e.toString())
         }
     }
