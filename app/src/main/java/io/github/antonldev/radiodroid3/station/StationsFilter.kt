@@ -10,6 +10,7 @@ import io.github.antonldev.radiodroid3.Utils
 import io.github.antonldev.radiodroid3.database.StationDirectoryDatabase
 import io.github.antonldev.radiodroid3.database.StationDirectorySyncManager
 import io.github.antonldev.radiodroid3.utils.CustomFilter
+import org.json.JSONException
 import java.io.UnsupportedEncodingException
 import java.net.URLEncoder
 import java.nio.charset.StandardCharsets
@@ -138,7 +139,11 @@ class StationsFilter(
                 val result = DataRadioStation.DecodeJson(resultString)
                 lastRemoteSearchStatus = SearchStatus.SUCCESS
                 result
-            } catch (e: Exception) {
+            } catch (e: JSONException) {
+                Log.e(TAG, "Error decoding search results: ${e.message}")
+                lastRemoteSearchStatus = SearchStatus.ERROR
+                ArrayList()
+            } catch (e: IllegalArgumentException) {
                 Log.e(TAG, "Error decoding search results: ${e.message}")
                 lastRemoteSearchStatus = SearchStatus.ERROR
                 ArrayList()

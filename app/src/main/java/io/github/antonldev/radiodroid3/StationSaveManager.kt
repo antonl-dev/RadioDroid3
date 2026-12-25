@@ -18,6 +18,7 @@ import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import java.io.IOException
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import io.github.antonldev.radiodroid3.station.DataRadioStation
@@ -410,7 +411,10 @@ open class StationSaveManager(@JvmField protected val context: Context) {
             val result = SaveM3UWriter(bw)
             MediaScannerConnection.scanFile(context, arrayOf(f.absolutePath), null, null)
             result
-        } catch (e: Exception) {
+        } catch (e: IOException) {
+            Log.e("SAVE", "File write failed: $e")
+            false
+        } catch (e: SecurityException) {
             Log.e("SAVE", "File write failed: $e")
             false
         }
@@ -442,7 +446,10 @@ open class StationSaveManager(@JvmField protected val context: Context) {
                 return result
             }
             false
-        } catch (e: Exception) {
+        } catch (e: IOException) {
+            Log.e("SAVE", "MediaStore save failed: $e")
+            false
+        } catch (e: SecurityException) {
             Log.e("SAVE", "MediaStore save failed: $e")
             false
         }
@@ -461,73 +468,96 @@ open class StationSaveManager(@JvmField protected val context: Context) {
             bw.flush()
             bw.close()
             true
-        } catch (e: Exception) {
+        } catch (e: IOException) {
+            Log.e("Exception", "File write failed: $e")
+            false
+        } catch (e: SecurityException) {
             Log.e("Exception", "File write failed: $e")
             false
         }
     }
 
     fun LoadM3UInternal(filePath: String?, fileName: String): List<DataRadioStation>? {
+        if (BuildConfig.DEBUG) {
+            tryLoadDebugM3U(filePath, fileName)?.let { return it }
+        }
+
+        val f = File(filePath, fileName)
+        if (!f.exists()) {
+            Log.e("LOAD", "File does not exist: ${f.absolutePath}")
+            return null
+        }
+
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
+            tryLoadFromMediaStore(fileName)?.let { return it }
+        }
+
         return try {
-            // Try app-specific directory first for tests
-            if (BuildConfig.DEBUG) {
-                val privateFile = File(context.getExternalFilesDir(null), fileName)
-                if (privateFile.exists() && privateFile.canRead()) {
-                    Log.d("LOAD", "Loading from app-specific directory: ${privateFile.absolutePath}")
-                    return LoadM3UReader(FileReader(privateFile))
-                } else {
-                    val externalFile = File(filePath, fileName)
-                    if (externalFile.exists()) {
-                        try {
-                            FileInputStream(externalFile).use { inStream ->
-                                FileOutputStream(privateFile).use { outStream ->
-                                    inStream.copyTo(outStream)
-                                }
-                            }
-                            Log.d("LOAD", "Copied test file to app-specific directory: ${privateFile.absolutePath}")
-                            return LoadM3UReader(FileReader(privateFile))
-                        } catch (e: Exception) {
-                            Log.w("LOAD", "Failed to copy file: ${e.message}")
-                        }
+            LoadM3UReader(FileReader(f))
+        } catch (e: IOException) {
+            Log.e("LOAD", "Direct file access failed: $e")
+            null
+        } catch (e: SecurityException) {
+            Log.e("LOAD", "Direct file access failed: $e")
+            null
+        }
+    }
+
+    private fun tryLoadDebugM3U(filePath: String?, fileName: String): List<DataRadioStation>? {
+        val privateFile = File(context.getExternalFilesDir(null), fileName)
+        if (privateFile.exists() && privateFile.canRead()) {
+            Log.d("LOAD", "Loading from app-specific directory: ${privateFile.absolutePath}")
+            return LoadM3UReader(FileReader(privateFile))
+        }
+        val externalFile = File(filePath, fileName)
+        if (!externalFile.exists()) {
+            return null
+        }
+        return try {
+            FileInputStream(externalFile).use { inStream ->
+                FileOutputStream(privateFile).use { outStream ->
+                    inStream.copyTo(outStream)
+                }
+            }
+            Log.d("LOAD", "Copied test file to app-specific directory: ${privateFile.absolutePath}")
+            LoadM3UReader(FileReader(privateFile))
+        } catch (e: IOException) {
+            Log.w("LOAD", "Failed to copy file: ${e.message}")
+            null
+        } catch (e: SecurityException) {
+            Log.w("LOAD", "Failed to copy file: ${e.message}")
+            null
+        }
+    }
+
+    private fun tryLoadFromMediaStore(fileName: String): List<DataRadioStation>? {
+        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.Q) {
+            return null
+        }
+        return try {
+            val contentUri = MediaStore.Downloads.getContentUri(MediaStore.VOLUME_EXTERNAL)
+            val selection = "${MediaStore.Downloads.DISPLAY_NAME}=?"
+            val selectionArgs = arrayOf(fileName)
+            context.contentResolver.query(contentUri, null, selection, selectionArgs, null)?.use { cursor ->
+                if (cursor.moveToFirst()) {
+                    val idColumn = cursor.getColumnIndexOrThrow(MediaStore.Downloads._ID)
+                    val id = cursor.getLong(idColumn)
+                    val fileUri = ContentUris.withAppendedId(contentUri, id)
+                    val stream = context.contentResolver.openInputStream(fileUri)
+                    if (stream != null) {
+                        return LoadM3UReader(InputStreamReader(stream))
                     }
                 }
             }
-
-            val f = File(filePath, fileName)
-            if (!f.exists()) {
-                Log.e("LOAD", "File does not exist: ${f.absolutePath}")
-                return null
-            }
-
-            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
-                try {
-                    val contentUri = MediaStore.Downloads.getContentUri(MediaStore.VOLUME_EXTERNAL)
-                    val selection = "${MediaStore.Downloads.DISPLAY_NAME}=?"
-                    val selectionArgs = arrayOf(fileName)
-                    context.contentResolver.query(contentUri, null, selection, selectionArgs, null)?.use { cursor ->
-                        if (cursor.moveToFirst()) {
-                            val idColumn = cursor.getColumnIndexOrThrow(MediaStore.Downloads._ID)
-                            val id = cursor.getLong(idColumn)
-                            val fileUri = ContentUris.withAppendedId(contentUri, id)
-                            val stream = context.contentResolver.openInputStream(fileUri)
-                            if (stream != null) {
-                                return LoadM3UReader(InputStreamReader(stream))
-                            }
-                        }
-                    }
-                } catch (e: Exception) {
-                    Log.w("LOAD", "MediaStore approach failed: $e, falling back to direct file access")
-                }
-            }
-
-            try {
-                LoadM3UReader(FileReader(f))
-            } catch (e: Exception) {
-                Log.e("LOAD", "Direct file access failed: $e")
-                null
-            }
-        } catch (e: Exception) {
-            Log.e("LOAD", "File read failed: $e")
+            null
+        } catch (e: IOException) {
+            Log.w("LOAD", "MediaStore approach failed: $e, falling back to direct file access")
+            null
+        } catch (e: SecurityException) {
+            Log.w("LOAD", "MediaStore approach failed: $e, falling back to direct file access")
+            null
+        } catch (e: IllegalArgumentException) {
+            Log.w("LOAD", "MediaStore approach failed: $e, falling back to direct file access")
             null
         }
     }
@@ -576,7 +606,10 @@ open class StationSaveManager(@JvmField protected val context: Context) {
                 Log.w("LOAD", "No stations loaded from M3U file")
             }
             imported
-        } catch (e: Exception) {
+        } catch (e: IOException) {
+            Log.e("LOAD", "File read failed: $e")
+            null
+        } catch (e: SecurityException) {
             Log.e("LOAD", "File read failed: $e")
             null
         }

@@ -48,7 +48,9 @@ internal class StreamProxy(
             try {
                 connectToStream()
                 if (BuildConfig.DEBUG) Log.d(TAG, "createProxy() ended")
-            } catch (e: Exception) {
+            } catch (e: IOException) {
+                Log.e(TAG, "", e)
+            } catch (e: IllegalStateException) {
                 Log.e(TAG, "", e)
             }
         }, "StreamProxy").start()
@@ -225,7 +227,9 @@ internal class StreamProxy(
                         )
                         retry = 0
                     } catch (_: SocketTimeoutException) {
-                    } catch (e: Exception) {
+                    } catch (e: IOException) {
+                        Log.e(TAG, "exception occurred inside the connection loop, retry.", e)
+                    } catch (e: IllegalStateException) {
                         Log.e(TAG, "exception occurred inside the connection loop, retry.", e)
                     } finally {
                         responseBody?.close()

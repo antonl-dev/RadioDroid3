@@ -220,8 +220,8 @@
     <ID>NestedBlockDepth:RadioBrowserServerManager.kt$RadioBrowserServerManager$private fun doDnsServerListing(httpClient: OkHttpClient, context: Context?): Array&lt;String&gt;</ID>
     <ID>NestedBlockDepth:RadioWidgetProvider.kt$RadioWidgetProvider$override fun onReceive(context: Context, intent: Intent)</ID>
     <ID>NestedBlockDepth:RecordingsManager.kt$RecordingsManager$@RequiresApi(api = Build.VERSION_CODES.Q) private fun updateRecordingsListFromMediaStore()</ID>
-    <ID>NestedBlockDepth:StationSaveManager.kt$StationSaveManager$fun LoadM3UInternal(filePath: String?, fileName: String): List&lt;DataRadioStation&gt;?</ID>
     <ID>NestedBlockDepth:StationSaveManager.kt$StationSaveManager$internal fun LoadM3UReader(reader: Reader): List&lt;DataRadioStation&gt;?</ID>
+    <ID>NestedBlockDepth:StationSaveManager.kt$StationSaveManager$private fun tryLoadFromMediaStore(fileName: String): List&lt;DataRadioStation&gt;?</ID>
     <ID>NestedBlockDepth:StationsFilter.kt$StationsFilter$override fun performFiltering(constraint: CharSequence?): FilterResults</ID>
     <ID>NestedBlockDepth:StreamProxy.kt$StreamProxy$private fun connectToStream()</ID>
     <ID>ReturnCount:ActivityMain.kt$ActivityMain$@Suppress("GestureBackNavigation") override fun onKeyDown(keyCode: Int, event: KeyEvent): Boolean</ID>
@@ -251,6 +251,8 @@
     <ID>ReturnCount:StationSaveManager.kt$StationSaveManager$fun getNextById(id: String): DataRadioStation?</ID>
     <ID>ReturnCount:StationSaveManager.kt$StationSaveManager$fun getPreviousById(id: String): DataRadioStation?</ID>
     <ID>ReturnCount:StationSaveManager.kt$StationSaveManager$private fun saveM3UUsingMediaStore(fileName: String): Boolean</ID>
+    <ID>ReturnCount:StationSaveManager.kt$StationSaveManager$private fun tryLoadDebugM3U(filePath: String?, fileName: String): List&lt;DataRadioStation&gt;?</ID>
+    <ID>ReturnCount:StationSaveManager.kt$StationSaveManager$private fun tryLoadFromMediaStore(fileName: String): List&lt;DataRadioStation&gt;?</ID>
     <ID>ReturnCount:TvNavigationHelper.kt$TvNavigationHelper$private fun focusLastNavigationItem(navigationView: NavigationView)</ID>
     <ID>ReturnCount:TvNavigationHelper.kt$TvNavigationHelper$private fun focusNavigationMenuItemByFragment(navigationView: NavigationView, menuItemId: Int)</ID>
     <ID>ReturnCount:UpdateChecker.kt$UpdateChecker$fun isNewerVersion(latestTag: String, currentVersion: String): Boolean</ID>
@@ -261,10 +263,6 @@
     <ID>ReturnCount:Utils.kt$Utils$@JvmStatic fun setOkHttpProxy(builder: OkHttpClient.Builder, proxySettings: ProxySettings): Boolean</ID>
     <ID>ReturnCount:Utils.kt$Utils$@JvmStatic fun shouldLoadIcons(context: Context): Boolean</ID>
     <ID>ReturnCount:Utils.kt$Utils$private fun downloadFeed( httpClient: OkHttpClient, ctx: Context, theURI: String, forceUpdate: Boolean, dictParams: Map&lt;String, String&gt;? ): String?</ID>
-    <ID>TooGenericExceptionCaught:CustomFilter.kt$CustomFilter.RequestHandler$e: Exception</ID>
-    <ID>TooGenericExceptionCaught:StationSaveManager.kt$StationSaveManager$e: Exception</ID>
-    <ID>TooGenericExceptionCaught:StationsFilter.kt$StationsFilter$e: Exception</ID>
-    <ID>TooGenericExceptionCaught:StreamProxy.kt$StreamProxy$e: Exception</ID>
     <ID>TooManyFunctions:ActivityMain.kt$ActivityMain : AppCompatActivityOnNavigationItemSelectedListenerOnItemSelectedListenerOnFileSelectedListenerOnTimeSetListenerSearchPreferenceResultListenerCastAwareActivity</ID>
     <ID>TooManyFunctions:DataRadioStation.kt$DataRadioStation : Parcelable</ID>
     <ID>TooManyFunctions:ExoPlayerWrapper.kt$ExoPlayerWrapper : PlayerWrapperIcyDataSourceListenerListener</ID>

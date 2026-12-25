@@ -119,7 +119,13 @@ abstract class CustomFilter {
                     val args = msg.obj as RequestArguments
                     try {
                         args.results = performFiltering(args.constraint)
-                    } catch (e: Exception) {
+                    } catch (e: IllegalStateException) {
+                        args.results = FilterResults()
+                        Log.w(LOG_TAG, "An exception occured during performFiltering()!", e)
+                    } catch (e: IllegalArgumentException) {
+                        args.results = FilterResults()
+                        Log.w(LOG_TAG, "An exception occured during performFiltering()!", e)
+                    } catch (e: java.io.IOException) {
                         args.results = FilterResults()
                         Log.w(LOG_TAG, "An exception occured during performFiltering()!", e)
                     } finally {
