@@ -21,7 +21,6 @@
     <ID>TooManyFunctions:PlayerWrapper.kt$PlayerWrapper : Recordable</ID>
     <ID>TooManyFunctions:RadioAlarmManager.kt$RadioAlarmManager</ID>
     <ID>TooManyFunctions:RadioPlayer.kt$RadioPlayer : PlayListenerRecordable</ID>
-    <ID>TooManyFunctions:RecordingsManager.kt$RecordingsManager</ID>
     <ID>TooManyFunctions:RingBufferDataSource.kt$RingBufferDataSource : DataSource</ID>
     <ID>TooManyFunctions:StationSaveManager.kt$StationSaveManager</ID>
     <ID>TooManyFunctions:StreamProxy.kt$StreamProxy : Recordable</ID>

@@ -106,7 +106,7 @@ class RecordingsManager(private val context: Context) {
             // NOTE: check available disk space here if needed before opening stream
             val outputStream: OutputStream?
             try {
-                outputStream = createOutputStream(info, extension)
+                outputStream = createOutputStream(context, info, extension)
                 info.outputStream = outputStream
             } catch (e: IOException) {
                 Log.e(TAG, "Failed to create output stream for recording: ${info.fileName}", e)
@@ -126,7 +126,7 @@ class RecordingsManager(private val context: Context) {
 
         // Finalize MediaStore entry if using modern storage API
         if (info != null && info.mediaStoreUri != null && Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
-            finalizeMediaStoreEntry(info)
+            finalizeMediaStoreEntry(context, info, ::updateRecordingsList)
         }
 
         updateRecordingsList()
@@ -141,86 +141,6 @@ class RecordingsManager(private val context: Context) {
     val savedRecordings: List<DataRecording>
         get() = ArrayList(savedRecordingsList)
 
-    /**
-     * Creates an OutputStream for recording files.
-     * Uses MediaStore API for Android 10+ and legacy file API for older versions.
-     */
-    @Throws(IOException::class)
-    private fun createOutputStream(info: RunningRecordingInfo, extension: String): OutputStream? {
-        return if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
-            createOutputStreamWithMediaStore(info, extension)
-        } else {
-            createOutputStreamLegacy(info.fileName)
-        }
-    }
-
-    @RequiresApi(api = Build.VERSION_CODES.Q)
-    @Throws(IOException::class)
-    private fun createOutputStreamWithMediaStore(
-        info: RunningRecordingInfo,
-        extension: String
-    ): OutputStream? {
-        val resolver = context.contentResolver
-
-        val contentValues = ContentValues().apply {
-            put(MediaStore.Audio.Media.DISPLAY_NAME, info.fileName)
-            put(MediaStore.Audio.Media.MIME_TYPE, getMimeTypeForExtension(extension))
-            put(MediaStore.Audio.Media.RELATIVE_PATH, "${Environment.DIRECTORY_MUSIC}/Recordings")
-            put(MediaStore.Audio.Media.IS_PENDING, 1) // Mark as pending during recording
-        }
-
-        val uri = resolver.insert(MediaStore.Audio.Media.EXTERNAL_CONTENT_URI, contentValues)
-            ?: throw IOException("Failed to create MediaStore entry for recording")
-
-        // Store the URI so we can finalize it later
-        info.mediaStoreUri = uri
-
-        return resolver.openOutputStream(uri)
-    }
-
-    @RequiresApi(api = Build.VERSION_CODES.Q)
-    private fun finalizeMediaStoreEntry(info: RunningRecordingInfo) {
-        try {
-            val resolver = context.contentResolver
-            val contentValues = ContentValues().apply {
-                put(MediaStore.Audio.Media.IS_PENDING, 0) // Mark as completed
-            }
-
-            val uri = info.mediaStoreUri ?: return
-            val updated = resolver.update(uri, contentValues, null, null)
-            if (updated > 0) {
-                Log.d(TAG, "Successfully finalized MediaStore entry for: ${info.fileName}")
-                // Schedule a delayed update to ensure the MediaStore change is visible
-                Handler(Looper.getMainLooper()).postDelayed(::updateRecordingsList, MEDIA_STORE_REFRESH_DELAY_MS)
-            } else {
-                Log.w(TAG, "Failed to finalize MediaStore entry for: ${info.fileName}")
-            }
-        } catch (e: SecurityException) {
-            Log.e(TAG, "Error finalizing MediaStore entry for: ${info.fileName}", e)
-        } catch (e: IllegalArgumentException) {
-            Log.e(TAG, "Error finalizing MediaStore entry for: ${info.fileName}", e)
-        } catch (e: IllegalStateException) {
-            Log.e(TAG, "Error finalizing MediaStore entry for: ${info.fileName}", e)
-        }
-    }
-
-    @Throws(IOException::class)
-    private fun createOutputStreamLegacy(fileName: String?): OutputStream {
-        val pathRecordings = getRecordDirLegacy()
-        val filePath = "$pathRecordings/$fileName"
-        return FileOutputStream(filePath)
-    }
-
-    private fun getMimeTypeForExtension(extension: String): String {
-        return when (extension.lowercase(Locale.ROOT)) {
-            "mp3" -> "audio/mpeg"
-            "aac" -> "audio/aac"
-            "m4a" -> "audio/mp4"
-            "wav" -> "audio/wav"
-            else -> "audio/mpeg"
-        }
-    }
-
     fun updateRecordingsList() {
         if (BuildConfig.DEBUG) {
             Log.d(TAG, "Updating recordings list")
@@ -229,91 +149,15 @@ class RecordingsManager(private val context: Context) {
         savedRecordingsList.clear()
 
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
-            updateRecordingsListFromMediaStore()
+            updateRecordingsListFromMediaStore(context, savedRecordingsList)
         } else {
-            updateRecordingsListFromFiles()
+            updateRecordingsListFromFiles(savedRecordingsList)
         }
 
         savedRecordingsList.sortWith { o1, o2 ->
             (o2.time?.time ?: 0L).compareTo(o1.time?.time ?: 0L)
         }
         _savedRecordingsFlow.value = savedRecordingsList.toList()
-    }
-
-    @RequiresApi(api = Build.VERSION_CODES.Q)
-    private fun updateRecordingsListFromMediaStore() {
-        try {
-            val resolver = context.contentResolver
-
-            val projection = arrayOf(
-                MediaStore.Audio.Media.DISPLAY_NAME,
-                MediaStore.Audio.Media.DATE_MODIFIED,
-                MediaStore.Audio.Media.RELATIVE_PATH
-            )
-
-            val selection = "${MediaStore.Audio.Media.RELATIVE_PATH} LIKE ?"
-            val selectionArgs = arrayOf("%${Environment.DIRECTORY_MUSIC}/Recordings%")
-            val sortOrder = "${MediaStore.Audio.Media.DATE_MODIFIED} DESC"
-
-            resolver.query(
-                MediaStore.Audio.Media.EXTERNAL_CONTENT_URI,
-                projection,
-                selection,
-                selectionArgs,
-                sortOrder
-            )?.use { cursor -> readRecordingsFromCursor(cursor) }
-        } catch (e: SecurityException) {
-            Log.e(TAG, "Error querying MediaStore for recordings", e)
-            updateRecordingsListFromFiles()
-        } catch (e: IllegalArgumentException) {
-            Log.e(TAG, "Error querying MediaStore for recordings", e)
-            updateRecordingsListFromFiles()
-        } catch (e: IllegalStateException) {
-            Log.e(TAG, "Error querying MediaStore for recordings", e)
-            updateRecordingsListFromFiles()
-        }
-    }
-
-    @RequiresApi(api = Build.VERSION_CODES.Q)
-    private fun readRecordingsFromCursor(cursor: android.database.Cursor) {
-        val nameColumn = cursor.getColumnIndexOrThrow(MediaStore.Audio.Media.DISPLAY_NAME)
-        val dateColumn = cursor.getColumnIndexOrThrow(MediaStore.Audio.Media.DATE_MODIFIED)
-
-        while (cursor.moveToNext()) {
-            val fileName = cursor.getString(nameColumn)
-            val dateModified = cursor.getLong(dateColumn) * MS_PER_SECOND // Convert to milliseconds
-
-            val dr = DataRecording().apply {
-                name = fileName
-                time = Date(dateModified)
-            }
-            savedRecordingsList.add(dr)
-
-            if (BuildConfig.DEBUG) {
-                Log.d(TAG, "Found MediaStore recording: $fileName")
-            }
-        }
-    }
-
-    private fun updateRecordingsListFromFiles() {
-        val path = getRecordDir()
-        if (BuildConfig.DEBUG) {
-            Log.d(TAG, "Updating recordings from $path")
-        }
-
-        val folder = File(path)
-        val files = folder.listFiles()
-        if (files != null) {
-            for (f in files) {
-                val dr = DataRecording().apply {
-                    name = f.name
-                    time = Date(f.lastModified())
-                }
-                savedRecordingsList.add(dr)
-            }
-        } else {
-            Log.e(TAG, "Could not enumerate files in recordings directory")
-        }
     }
 
     /**
@@ -347,21 +191,180 @@ class RecordingsManager(private val context: Context) {
     }
 
     companion object {
-        private const val TAG = "Recordings"
-        private const val MEDIA_STORE_REFRESH_DELAY_MS = 1200L
-        private const val MS_PER_SECOND = 1000L
-
         @JvmStatic
         fun getRecordDir(): String = getRecordDirLegacy()
+    }
+}
 
-        private fun getRecordDirLegacy(): String {
-            val pathRecordings =
-                "${Environment.getExternalStoragePublicDirectory(Environment.DIRECTORY_MUSIC)}/Recordings"
-            val folder = File(pathRecordings)
-            if (!folder.exists() && !folder.mkdirs()) {
-                Log.e(TAG, "could not create dir:$pathRecordings")
-            }
-            return pathRecordings
+private const val TAG = "Recordings"
+private const val MEDIA_STORE_REFRESH_DELAY_MS = 1200L
+private const val MS_PER_SECOND = 1000L
+
+private fun getRecordDirLegacy(): String {
+    val pathRecordings =
+        "${Environment.getExternalStoragePublicDirectory(Environment.DIRECTORY_MUSIC)}/Recordings"
+    val folder = File(pathRecordings)
+    if (!folder.exists() && !folder.mkdirs()) {
+        Log.e(TAG, "could not create dir:$pathRecordings")
+    }
+    return pathRecordings
+}
+
+@Throws(IOException::class)
+private fun createOutputStream(
+    context: Context,
+    info: RunningRecordingInfo,
+    extension: String
+): OutputStream? {
+    return if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
+        createOutputStreamWithMediaStore(context, info, extension)
+    } else {
+        createOutputStreamLegacy(info.fileName)
+    }
+}
+
+@RequiresApi(api = Build.VERSION_CODES.Q)
+@Throws(IOException::class)
+private fun createOutputStreamWithMediaStore(
+    context: Context,
+    info: RunningRecordingInfo,
+    extension: String
+): OutputStream? {
+    val resolver = context.contentResolver
+
+    val contentValues = ContentValues().apply {
+        put(MediaStore.Audio.Media.DISPLAY_NAME, info.fileName)
+        put(MediaStore.Audio.Media.MIME_TYPE, getMimeTypeForExtension(extension))
+        put(MediaStore.Audio.Media.RELATIVE_PATH, "${Environment.DIRECTORY_MUSIC}/Recordings")
+        put(MediaStore.Audio.Media.IS_PENDING, 1)
+    }
+
+    val uri = resolver.insert(MediaStore.Audio.Media.EXTERNAL_CONTENT_URI, contentValues)
+        ?: throw IOException("Failed to create MediaStore entry for recording")
+
+    info.mediaStoreUri = uri
+    return resolver.openOutputStream(uri)
+}
+
+@RequiresApi(api = Build.VERSION_CODES.Q)
+private fun finalizeMediaStoreEntry(
+    context: Context,
+    info: RunningRecordingInfo,
+    onFinalized: () -> Unit
+) {
+    try {
+        val resolver = context.contentResolver
+        val contentValues = ContentValues().apply {
+            put(MediaStore.Audio.Media.IS_PENDING, 0)
         }
+
+        val uri = info.mediaStoreUri ?: return
+        val updated = resolver.update(uri, contentValues, null, null)
+        if (updated > 0) {
+            Log.d(TAG, "Successfully finalized MediaStore entry for: ${info.fileName}")
+            Handler(Looper.getMainLooper()).postDelayed(onFinalized, MEDIA_STORE_REFRESH_DELAY_MS)
+        } else {
+            Log.w(TAG, "Failed to finalize MediaStore entry for: ${info.fileName}")
+        }
+    } catch (e: SecurityException) {
+        Log.e(TAG, "Error finalizing MediaStore entry for: ${info.fileName}", e)
+    } catch (e: IllegalArgumentException) {
+        Log.e(TAG, "Error finalizing MediaStore entry for: ${info.fileName}", e)
+    } catch (e: IllegalStateException) {
+        Log.e(TAG, "Error finalizing MediaStore entry for: ${info.fileName}", e)
+    }
+}
+
+@Throws(IOException::class)
+private fun createOutputStreamLegacy(fileName: String?): OutputStream {
+    val pathRecordings = getRecordDirLegacy()
+    val filePath = "$pathRecordings/$fileName"
+    return FileOutputStream(filePath)
+}
+
+private fun getMimeTypeForExtension(extension: String): String {
+    return when (extension.lowercase(Locale.ROOT)) {
+        "mp3" -> "audio/mpeg"
+        "aac" -> "audio/aac"
+        "m4a" -> "audio/mp4"
+        "wav" -> "audio/wav"
+        else -> "audio/mpeg"
+    }
+}
+
+@RequiresApi(api = Build.VERSION_CODES.Q)
+private fun updateRecordingsListFromMediaStore(
+    context: Context,
+    savedRecordingsList: MutableList<DataRecording>
+) {
+    try {
+        val resolver = context.contentResolver
+        val projection = arrayOf(
+            MediaStore.Audio.Media.DISPLAY_NAME,
+            MediaStore.Audio.Media.DATE_MODIFIED,
+            MediaStore.Audio.Media.RELATIVE_PATH
+        )
+        val selection = "${MediaStore.Audio.Media.RELATIVE_PATH} LIKE ?"
+        val selectionArgs = arrayOf("%${Environment.DIRECTORY_MUSIC}/Recordings%")
+        val sortOrder = "${MediaStore.Audio.Media.DATE_MODIFIED} DESC"
+
+        resolver.query(
+            MediaStore.Audio.Media.EXTERNAL_CONTENT_URI,
+            projection,
+            selection,
+            selectionArgs,
+            sortOrder
+        )?.use { cursor -> readRecordingsFromCursor(cursor, savedRecordingsList) }
+    } catch (e: SecurityException) {
+        Log.e(TAG, "Error querying MediaStore for recordings", e)
+        updateRecordingsListFromFiles(savedRecordingsList)
+    } catch (e: IllegalArgumentException) {
+        Log.e(TAG, "Error querying MediaStore for recordings", e)
+        updateRecordingsListFromFiles(savedRecordingsList)
+    } catch (e: IllegalStateException) {
+        Log.e(TAG, "Error querying MediaStore for recordings", e)
+        updateRecordingsListFromFiles(savedRecordingsList)
+    }
+}
+
+@RequiresApi(api = Build.VERSION_CODES.Q)
+private fun readRecordingsFromCursor(
+    cursor: android.database.Cursor,
+    savedRecordingsList: MutableList<DataRecording>
+) {
+    val nameColumn = cursor.getColumnIndexOrThrow(MediaStore.Audio.Media.DISPLAY_NAME)
+    val dateColumn = cursor.getColumnIndexOrThrow(MediaStore.Audio.Media.DATE_MODIFIED)
+
+    while (cursor.moveToNext()) {
+        val fileName = cursor.getString(nameColumn)
+        val dateModified = cursor.getLong(dateColumn) * MS_PER_SECOND
+        val dr = DataRecording().apply {
+            name = fileName
+            time = Date(dateModified)
+        }
+        savedRecordingsList.add(dr)
+        if (BuildConfig.DEBUG) {
+            Log.d(TAG, "Found MediaStore recording: $fileName")
+        }
+    }
+}
+
+private fun updateRecordingsListFromFiles(savedRecordingsList: MutableList<DataRecording>) {
+    val path = getRecordDirLegacy()
+    if (BuildConfig.DEBUG) {
+        Log.d(TAG, "Updating recordings from $path")
+    }
+    val folder = File(path)
+    val files = folder.listFiles()
+    if (files != null) {
+        for (f in files) {
+            val dr = DataRecording().apply {
+                name = f.name
+                time = Date(f.lastModified())
+            }
+            savedRecordingsList.add(dr)
+        }
+    } else {
+        Log.e(TAG, "Could not enumerate files in recordings directory")
     }
 }
