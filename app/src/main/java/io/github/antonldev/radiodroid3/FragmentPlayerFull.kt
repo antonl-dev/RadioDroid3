@@ -155,11 +155,11 @@ class FragmentPlayerFull : Fragment() {
                         onPlayPause = { handlePlayPauseClick() },
                         onPrev = {
                             PlayerServiceUtil.skipToPrevious()
-                            mainHandler.postDelayed({ fullUpdate() }, 100)
+                            mainHandler.postDelayed({ fullUpdate() }, UI_REFRESH_DELAY_MS)
                         },
                         onNext = {
                             PlayerServiceUtil.skipToNext()
-                            mainHandler.postDelayed({ fullUpdate() }, 100)
+                            mainHandler.postDelayed({ fullUpdate() }, UI_REFRESH_DELAY_MS)
                         },
                         onRewind = { handleRewindClick() },
                         onRecord = { handleRecordClick() },
@@ -216,7 +216,7 @@ class FragmentPlayerFull : Fragment() {
             if (!isAdded) return@postDelayed
             updatePlaybackButtons(PlayerServiceUtil.isPlaying(), PlayerServiceUtil.isRecording())
             fullUpdate()
-        }, 100)
+        }, UI_REFRESH_DELAY_MS)
     }
 
     private fun handleRewindClick() {
@@ -228,7 +228,7 @@ class FragmentPlayerFull : Fragment() {
         mainHandler.postDelayed({
             if (!isAdded) return@postDelayed
             updatePlaybackButtons(PlayerServiceUtil.isPlaying(), PlayerServiceUtil.isRecording())
-        }, 200)
+        }, REWIND_REFRESH_DELAY_MS)
     }
 
     private fun handleRecordClick() {
@@ -253,7 +253,7 @@ class FragmentPlayerFull : Fragment() {
                 PlayerServiceUtil.isRecording()
             )
             updateRunningRecording()
-        }, 500)
+        }, RECORDING_REFRESH_DELAY_MS)
         requestedBottomTab.value = 1
     }
 
@@ -302,7 +302,7 @@ class FragmentPlayerFull : Fragment() {
             stopUpdating()
         } else {
             startUpdating()
-            mainHandler.postDelayed({ fullUpdate() }, 100)
+            mainHandler.postDelayed({ fullUpdate() }, UI_REFRESH_DELAY_MS)
         }
 
         touchInterceptListener?.requestDisallowInterceptTouchEvent(false)
@@ -318,7 +318,7 @@ class FragmentPlayerFull : Fragment() {
     override fun onResume() {
         super.onResume()
         startUpdating()
-        mainHandler.postDelayed({ fullUpdate() }, 100)
+        mainHandler.postDelayed({ fullUpdate() }, UI_REFRESH_DELAY_MS)
     }
 
     override fun onPause() {
@@ -580,7 +580,7 @@ class FragmentPlayerFull : Fragment() {
 
                 val now = System.currentTimeMillis()
                 val startTime = PlayerServiceUtil.getLastPlayStartTime()
-                var deltaSeconds = if (startTime > 0) (now - startTime) / 1000 else 0L
+                var deltaSeconds = if (startTime > 0) (now - startTime) / MS_PER_SECOND else 0L
                 deltaSeconds = max(deltaSeconds, 0L)
 
                 fragmentPlayerFull.uiState.update {
@@ -625,6 +625,10 @@ class FragmentPlayerFull : Fragment() {
         private const val TAG = "FragmentPlayerFull"
         private const val PERM_REQ_STORAGE_RECORD = 1001
         private const val TIMED_UPDATE_INTERVAL = 1000L
+        private const val MS_PER_SECOND = 1000L
+        private const val UI_REFRESH_DELAY_MS = 100L
+        private const val REWIND_REFRESH_DELAY_MS = 200L
+        private const val RECORDING_REFRESH_DELAY_MS = 500L
         private const val REWIND_STEP_MS = 15000L
     }
 }

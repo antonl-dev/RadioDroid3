@@ -42,19 +42,8 @@
     <ID>MagicNumber:EqualizerManager.kt$EqualizerManager$1000</ID>
     <ID>MagicNumber:FavouriteManager.kt$FavouriteManager$25</ID>
     <ID>MagicNumber:FragmentAbout.kt$15f</ID>
-    <ID>MagicNumber:FragmentAlarm.kt$60L</ID>
-    <ID>MagicNumber:FragmentAlarm.kt$FragmentAlarm$10</ID>
-    <ID>MagicNumber:FragmentAlarm.kt$FragmentAlarm$60</ID>
-    <ID>MagicNumber:FragmentAlarm.kt$FragmentAlarm$60L</ID>
     <ID>MagicNumber:FragmentCategories.kt$50</ID>
     <ID>MagicNumber:FragmentHistory.kt$5</ID>
-    <ID>MagicNumber:FragmentPlayerFull.kt$FragmentPlayerFull$100</ID>
-    <ID>MagicNumber:FragmentPlayerFull.kt$FragmentPlayerFull$200</ID>
-    <ID>MagicNumber:FragmentPlayerFull.kt$FragmentPlayerFull$500</ID>
-    <ID>MagicNumber:FragmentPlayerFull.kt$FragmentPlayerFull.TimedUpdateTask$1000</ID>
-    <ID>MagicNumber:FragmentPlayerSmall.kt$FragmentPlayerSmall$10</ID>
-    <ID>MagicNumber:FragmentPlayerSmall.kt$FragmentPlayerSmall$200</ID>
-    <ID>MagicNumber:FragmentPlayerSmall.kt$FragmentPlayerSmall$60</ID>
     <ID>MagicNumber:FragmentSettings.kt$FragmentSettings$100L</ID>
     <ID>MagicNumber:FragmentSettings.kt$FragmentSettings$99</ID>
     <ID>MagicNumber:FragmentStarred.kt$3</ID>
@@ -65,15 +54,9 @@
     <ID>MagicNumber:FullPlayerScreen.kt$1.4f</ID>
     <ID>MagicNumber:IcyDataSource.kt$IcyDataSource$0xFF</ID>
     <ID>MagicNumber:IcyDataSource.kt$IcyDataSource$16</ID>
-    <ID>MagicNumber:ImageLoader.kt$ImageLoader$180</ID>
-    <ID>MagicNumber:ImageLoader.kt$ImageLoader$42f</ID>
-    <ID>MagicNumber:ImageLoader.kt$ImageLoader$96</ID>
     <ID>MagicNumber:LfmMetadataSearcher.kt$LfmMetadataSearcher.MetadataCallback$3</ID>
     <ID>MagicNumber:MPDAsyncTask.kt$MPDAsyncTask$1024</ID>
     <ID>MagicNumber:MPDChangeVolumeTask.kt$MPDChangeVolumeTask$100</ID>
-    <ID>MagicNumber:MPDClient.kt$MPDClient.Companion$1000</ID>
-    <ID>MagicNumber:MPDClient.kt$MPDClient.Companion$300</ID>
-    <ID>MagicNumber:MPDClient.kt$MPDClient.DeadMPDStatusChecker$8</ID>
     <ID>MagicNumber:MPDPlayTask.kt$MPDPlayTask$3</ID>
     <ID>MagicNumber:MainActivityDialogs.kt$MainActivityDialogs$10</ID>
     <ID>MagicNumber:MainActivityDialogs.kt$MainActivityDialogs$60</ID>
@@ -85,9 +68,6 @@
     <ID>MagicNumber:RadioAlarmManager.kt$RadioAlarmManager$60</ID>
     <ID>MagicNumber:RadioBrowserServerManager.kt$RadioBrowserServerManager$24</ID>
     <ID>MagicNumber:RadioDroidApp.kt$RadioDroidApp$10</ID>
-    <ID>MagicNumber:RadioPlayer.kt$RadioPlayer$10</ID>
-    <ID>MagicNumber:RadioPlayer.kt$RadioPlayer$1000</ID>
-    <ID>MagicNumber:RadioPlayer.kt$RadioPlayer$4</ID>
     <ID>MagicNumber:RecordingsManager.kt$RecordingsManager$1000</ID>
     <ID>MagicNumber:RecordingsManager.kt$RecordingsManager$1200</ID>
     <ID>MagicNumber:RecyclerAwareNestedScrollView.kt$RecyclerAwareNestedScrollView$3</ID>
@@ -117,6 +97,7 @@
     <ID>MagicNumber:Theme.kt$0xFFFFFFFF</ID>
     <ID>MagicNumber:TrackHistoryInfoDialog.kt$TrackHistoryInfoDialog$1000</ID>
     <ID>MagicNumber:TvChannelManager.kt$TvChannelManager$26</ID>
+    <ID>MaxLineLength:ImageLoader.kt$ImageLoader$.</ID>
     <ID>TooManyFunctions:ActivityMain.kt$ActivityMain : AppCompatActivityOnNavigationItemSelectedListenerOnItemSelectedListenerOnFileSelectedListenerOnTimeSetListenerSearchPreferenceResultListenerCastAwareActivity</ID>
     <ID>TooManyFunctions:DataRadioStation.kt$DataRadioStation : Parcelable</ID>
     <ID>TooManyFunctions:ExoPlayerWrapper.kt$ExoPlayerWrapper : PlayerWrapperIcyDataSourceListenerListener</ID>

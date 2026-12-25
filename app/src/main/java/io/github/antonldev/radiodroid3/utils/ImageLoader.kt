@@ -187,7 +187,9 @@ object ImageLoader {
         val targetPx = if (sizePx > 0) {
             sizePx
         } else {
-            (42f * context.resources.displayMetrics.density).roundToInt().coerceIn(96, 180)
+            (THUMBNAIL_DP * context.resources.displayMetrics.density)
+                .roundToInt()
+                .coerceIn(MIN_THUMBNAIL_FULL_BLEED_PX, MAX_THUMBNAIL_PX)
         }
         Glide.with(context)
             .load(url)
@@ -198,7 +200,7 @@ object ImageLoader {
                     .dontAnimate()
                     .error(R.drawable.ic_launcher)
             )
-            .listener(adaptiveScaleListener(imageView, minFullBleedPx = 96, onFinished = onFinished))
+            .listener(adaptiveScaleListener(imageView, minFullBleedPx = MIN_THUMBNAIL_FULL_BLEED_PX, onFinished = onFinished))
             .into(imageView)
     }
 

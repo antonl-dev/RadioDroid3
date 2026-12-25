@@ -59,8 +59,8 @@ class RadioPlayer(private val mainContext: Context) :
         this.streamName = streamName
 
         val prefs = PreferenceManager.getDefaultSharedPreferences(mainContext.applicationContext)
-        val connectTimeout = prefs.getInt("stream_connect_timeout", 4)
-        val readTimeout = prefs.getInt("stream_read_timeout", 10)
+        val connectTimeout = prefs.getInt("stream_connect_timeout", DEFAULT_CONNECT_TIMEOUT_SECONDS)
+        val readTimeout = prefs.getInt("stream_read_timeout", DEFAULT_READ_TIMEOUT_SECONDS)
 
         val radioDroidApp = mainContext.applicationContext as RadioDroidApp
         val customizedHttpClient = radioDroidApp.newHttpClient()
@@ -232,7 +232,7 @@ class RadioPlayer(private val mainContext: Context) :
 
     fun getCurrentPlaybackTransferredBytes(): Long = currentPlayer.getCurrentPlaybackTransferredBytes()
 
-    fun getBufferedSeconds(): Long = currentPlayer.getBufferedMs() / 1000
+    fun getBufferedSeconds(): Long = currentPlayer.getBufferedMs() / MS_PER_SECOND
 
     fun isLocal(): Boolean = currentPlayer.isLocal()
 
@@ -260,5 +260,8 @@ class RadioPlayer(private val mainContext: Context) :
 
     companion object {
         private const val TAG = "RadioPlayer"
+        private const val DEFAULT_CONNECT_TIMEOUT_SECONDS = 4
+        private const val DEFAULT_READ_TIMEOUT_SECONDS = 10
+        private const val MS_PER_SECOND = 1000
     }
 }

@@ -120,9 +120,9 @@ class FragmentAlarm : Fragment(), TimePickerDialog.OnTimeSetListener {
         val prefs = PreferenceManager.getDefaultSharedPreferences(ctx)
         val currentSeconds = PlayerServiceUtil.getTimerSeconds()
         val initialMinutes = when {
-            currentSeconds <= 0L -> prefs.getInt("sleep_timer_default_minutes", 10)
-            currentSeconds < 60L -> 1
-            else -> (currentSeconds / 60L).toInt()
+            currentSeconds <= 0L -> prefs.getInt("sleep_timer_default_minutes", DEFAULT_SLEEP_TIMER_MINUTES)
+            currentSeconds < SECONDS_PER_MINUTE_LONG -> 1
+            else -> (currentSeconds / SECONDS_PER_MINUTE_LONG).toInt()
         }
         showMaterialSleepTimerDialog(
             context = ctx,
@@ -130,7 +130,7 @@ class FragmentAlarm : Fragment(), TimePickerDialog.OnTimeSetListener {
             activeSeconds = currentSeconds,
             onApply = { minutes ->
                 PlayerServiceUtil.clearTimer()
-                PlayerServiceUtil.addTimer(minutes * 60)
+                PlayerServiceUtil.addTimer(minutes * SECONDS_PER_MINUTE)
                 prefs.edit().putInt("sleep_timer_default_minutes", minutes).apply()
             },
             onClear = {
@@ -216,14 +216,18 @@ private fun AlarmsScreen(
     }
 }
 
+private const val DEFAULT_SLEEP_TIMER_MINUTES = 10
+private const val SECONDS_PER_MINUTE = 60
+private const val SECONDS_PER_MINUTE_LONG = 60L
+
 @Composable
 private fun SleepTimerQuickCard(
     timerSeconds: Long,
     onSetClick: () -> Unit,
     onClearClick: () -> Unit
 ) {
-    val mins = timerSeconds / 60L
-    val secs = timerSeconds % 60L
+    val mins = timerSeconds / SECONDS_PER_MINUTE_LONG
+    val secs = timerSeconds % SECONDS_PER_MINUTE_LONG
     ElevatedCard(
         modifier = Modifier
             .fillMaxWidth()

@@ -166,7 +166,7 @@ class FragmentPlayerSmall : Fragment() {
                             }
                             Handler(Looper.getMainLooper()).postDelayed({
                                 if (isAdded) fullUpdate()
-                            }, 200)
+                            }, PLAY_STATE_REFRESH_DELAY_MS)
                         },
                         onShowHomepage = { station ->
                             StationActions.showWebLinks(requireActivity(), station)
@@ -239,11 +239,12 @@ class FragmentPlayerSmall : Fragment() {
             val autoOff = sharedPreferences.getBoolean("auto_off_on_startup", false)
             if (autoOff) {
                 val timeout = try {
-                    sharedPreferences.getString("auto_off_timeout", "10")?.toInt() ?: 10
+                    sharedPreferences.getString("auto_off_timeout", DEFAULT_AUTO_OFF_MINUTES.toString())?.toInt()
+                        ?: DEFAULT_AUTO_OFF_MINUTES
                 } catch (_: Exception) {
-                    10
+                    DEFAULT_AUTO_OFF_MINUTES
                 }
-                PlayerServiceUtil.addTimer(timeout * 60)
+                PlayerServiceUtil.addTimer(timeout * SECONDS_PER_MINUTE)
             }
             playLastFromHistory()
         }
@@ -309,6 +310,9 @@ class FragmentPlayerSmall : Fragment() {
 
     companion object {
         private const val REWIND_STEP_MS = 15000L
+        private const val PLAY_STATE_REFRESH_DELAY_MS = 200L
+        private const val DEFAULT_AUTO_OFF_MINUTES = 10
+        private const val SECONDS_PER_MINUTE = 60
     }
 }
 

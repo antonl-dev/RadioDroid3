@@ -225,7 +225,11 @@ class MPDClient(context: Context) {
 
             if (autoUpdateEnabled) {
                 synchronized(deadFutureLock) {
-                    deadCheckFuture = connectionCheckerThreadPool?.schedule(deadMPDStatusChecker, 8, TimeUnit.SECONDS)
+                    deadCheckFuture = connectionCheckerThreadPool?.schedule(
+                        deadMPDStatusChecker,
+                        DEAD_CHECK_INTERVAL_SECONDS,
+                        TimeUnit.SECONDS
+                    )
                 }
             }
         }
@@ -236,6 +240,9 @@ class MPDClient(context: Context) {
         private const val QUICK_REFRESH_TIMEOUT = 150
         private const val ALIVE_REFRESH_TIMEOUT = 1000
         private const val DEAD_REFRESH_TIMEOUT = 1000
+        private const val DEAD_CHECK_INTERVAL_SECONDS = 8L
+        private const val LOCAL_DISCOVERY_TIMEOUT_MS = 300
+        private const val REMOTE_DISCOVERY_TIMEOUT_MS = 2000
 
         private val LOCAL_HOST_PREFIXES = listOf("192.168.", "127.0.", "localhost", "10.")
 
@@ -243,6 +250,6 @@ class MPDClient(context: Context) {
             LOCAL_HOST_PREFIXES.any { hostname.startsWith(it) } || hostname.contains(".local")
 
         private fun getTimeout(hostname: String): Int =
-            if (isLocalHost(hostname)) 300 else 2 * 1000
+            if (isLocalHost(hostname)) LOCAL_DISCOVERY_TIMEOUT_MS else REMOTE_DISCOVERY_TIMEOUT_MS
     }
 }
