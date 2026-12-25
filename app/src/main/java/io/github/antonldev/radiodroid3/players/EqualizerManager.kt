@@ -60,12 +60,24 @@ object EqualizerManager {
             equalizer = eq
             bassBoost = try {
                 BassBoost(0, audioSessionId)
-            } catch (e: Exception) {
+            } catch (e: IllegalStateException) {
+                Log.w(TAG, "BassBoost unavailable: ${e.message}")
+                null
+            } catch (e: UnsupportedOperationException) {
+                Log.w(TAG, "BassBoost unavailable: ${e.message}")
+                null
+            } catch (e: IllegalArgumentException) {
                 Log.w(TAG, "BassBoost unavailable: ${e.message}")
                 null
             }
             applyFromPrefs(context)
-        } catch (e: Exception) {
+        } catch (e: IllegalStateException) {
+            Log.w(TAG, "Equalizer unavailable for session $audioSessionId: ${e.message}")
+            release()
+        } catch (e: UnsupportedOperationException) {
+            Log.w(TAG, "Equalizer unavailable for session $audioSessionId: ${e.message}")
+            release()
+        } catch (e: IllegalArgumentException) {
             Log.w(TAG, "Equalizer unavailable for session $audioSessionId: ${e.message}")
             release()
         }
@@ -75,11 +87,11 @@ object EqualizerManager {
     fun release() {
         try {
             equalizer?.release()
-        } catch (_: Exception) {
+        } catch (_: IllegalStateException) {
         }
         try {
             bassBoost?.release()
-        } catch (_: Exception) {
+        } catch (_: IllegalStateException) {
         }
         equalizer = null
         bassBoost = null

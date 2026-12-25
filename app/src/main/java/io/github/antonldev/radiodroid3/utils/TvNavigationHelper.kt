@@ -1,7 +1,6 @@
 package io.github.antonldev.radiodroid3.utils
 
 import android.content.Context
-import android.util.Log
 import android.view.inputmethod.InputMethodManager
 import androidx.appcompat.widget.SearchView
 import androidx.fragment.app.FragmentManager
@@ -19,7 +18,6 @@ import kotlin.math.min
  * Handles Android TV D-pad drawer focus navigation.
  */
 object TvNavigationHelper {
-    private const val TAG = "TvNavigationHelper"
 
     fun selectCurrentDrawerItemForSettings(
         context: Context,

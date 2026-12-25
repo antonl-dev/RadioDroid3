@@ -221,7 +221,11 @@ class AlarmReceiver : BroadcastReceiver() {
                             context.applicationContext.bindService(anIntent, svcConn, Context.BIND_AUTO_CREATE)
                             context.applicationContext.startService(anIntent)
                         }
-                    } catch (e: Exception) {
+                    } catch (e: SecurityException) {
+                        Log.e(TAG, "Error starting alarm intent $e")
+                        playSystemAlarm(context)
+                        releaseLocks()
+                    } catch (e: IllegalStateException) {
                         Log.e(TAG, "Error starting alarm intent $e")
                         playSystemAlarm(context)
                         releaseLocks()

@@ -195,7 +195,11 @@ class RecordingsManager(private val context: Context) {
             } else {
                 Log.w(TAG, "Failed to finalize MediaStore entry for: ${info.fileName}")
             }
-        } catch (e: Exception) {
+        } catch (e: SecurityException) {
+            Log.e(TAG, "Error finalizing MediaStore entry for: ${info.fileName}", e)
+        } catch (e: IllegalArgumentException) {
+            Log.e(TAG, "Error finalizing MediaStore entry for: ${info.fileName}", e)
+        } catch (e: IllegalStateException) {
             Log.e(TAG, "Error finalizing MediaStore entry for: ${info.fileName}", e)
         }
     }
@@ -276,7 +280,13 @@ class RecordingsManager(private val context: Context) {
                     }
                 }
             }
-        } catch (e: Exception) {
+        } catch (e: SecurityException) {
+            Log.e(TAG, "Error querying MediaStore for recordings", e)
+            updateRecordingsListFromFiles()
+        } catch (e: IllegalArgumentException) {
+            Log.e(TAG, "Error querying MediaStore for recordings", e)
+            updateRecordingsListFromFiles()
+        } catch (e: IllegalStateException) {
             Log.e(TAG, "Error querying MediaStore for recordings", e)
             updateRecordingsListFromFiles()
         }
