@@ -100,7 +100,6 @@
     <ID>LongMethod:TrackHistoryInfoDialog.kt$TrackHistoryInfoDialog$@OptIn(ExperimentalMaterial3Api::class) override fun onCreateView( inflater: LayoutInflater, container: ViewGroup?, savedInstanceState: Bundle? ): View</ID>
     <ID>LongParameterList:ImageLoader.kt$ImageLoader$( context: Context, url: String, cacheKey: String, useThumbnail: Boolean, forceFresh: Boolean, onResult: (ComposeArtworkState) -&gt; Unit )</ID>
     <ID>LongParameterList:PlayerNotificationHelper.kt$PlayerNotificationHelper$( context: Context, channelId: String, pendingIntentFlag: Int, stationUuid: String, title: String?, message: String?, ticker: String?, largeIcon: Bitmap?, playState: PlayState, isHls: Boolean, mediaSessionToken: MediaSessionCompat.Token? )</ID>
-    <ID>LoopWithTooManyJumpStatements:RingBufferDataSource.kt$RingBufferDataSource$while</ID>
     <ID>LoopWithTooManyJumpStatements:StreamProxy.kt$StreamProxy$while</ID>
     <ID>MagicNumber:ActivityMain.kt$ActivityMain$180L</ID>
     <ID>MagicNumber:AlarmReceiver.kt$AlarmReceiver$10</ID>
@@ -171,7 +170,6 @@
     <ID>MagicNumber:RadioAlarmManager.kt$RadioAlarmManager$60</ID>
     <ID>MagicNumber:RadioBrowserServerManager.kt$RadioBrowserServerManager$24</ID>
     <ID>MagicNumber:RadioDroidApp.kt$RadioDroidApp$10</ID>
-    <ID>MagicNumber:RadioDroidBrowser.kt$RadioDroidBrowser$128</ID>
     <ID>MagicNumber:RadioPlayer.kt$RadioPlayer$10</ID>
     <ID>MagicNumber:RadioPlayer.kt$RadioPlayer$1000</ID>
     <ID>MagicNumber:RadioPlayer.kt$RadioPlayer$4</ID>
@@ -240,7 +238,6 @@
     <ID>NestedBlockDepth:StationSaveManager.kt$StationSaveManager$fun LoadM3UInternal(filePath: String?, fileName: String): List&lt;DataRadioStation&gt;?</ID>
     <ID>NestedBlockDepth:StationSaveManager.kt$StationSaveManager$internal fun LoadM3UReader(reader: Reader): List&lt;DataRadioStation&gt;?</ID>
     <ID>NestedBlockDepth:StationsFilter.kt$StationsFilter$override fun performFiltering(constraint: CharSequence?): FilterResults</ID>
-    <ID>NestedBlockDepth:StreamProxy.kt$StreamProxy$@Throws(IOException::class) private fun readMetaData(inputStream: InputStream): Int</ID>
     <ID>NestedBlockDepth:StreamProxy.kt$StreamProxy$private fun connectToStream()</ID>
     <ID>ReturnCount:ActivityMain.kt$ActivityMain$@Suppress("GestureBackNavigation") override fun onKeyDown(keyCode: Int, event: KeyEvent): Boolean</ID>
     <ID>ReturnCount:ActivityMain.kt$ActivityMain$override fun onOptionsItemSelected(menuItem: MenuItem): Boolean</ID>

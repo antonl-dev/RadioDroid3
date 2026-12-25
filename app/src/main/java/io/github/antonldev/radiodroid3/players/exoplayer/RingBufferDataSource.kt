@@ -124,19 +124,19 @@ class RingBufferDataSource(
         val thread = Thread({
             val tmp = ByteArray(16 * 1024)
             try {
-                while (!closed) {
+                var reading = true
+                while (!closed && reading) {
                     val n = try {
                         delegate.read(tmp, 0, tmp.size)
                     } catch (e: IOException) {
                         if (!closed) {
                             readerError = e
                         }
-                        break
+                        C.RESULT_END_OF_INPUT
                     }
                     if (n == C.RESULT_END_OF_INPUT || n < 0) {
-                        break
-                    }
-                    if (n > 0) {
+                        reading = false
+                    } else if (n > 0) {
                         synchronized(lock) {
                             appendToRing(tmp, 0, n)
                             lock.notifyAll()

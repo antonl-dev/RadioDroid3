@@ -118,25 +118,21 @@ internal class StreamProxy(
         if (BuildConfig.DEBUG) Log.d(TAG, "metadata size:$metadataBytes")
         if (metadataBytes > 0) {
             readBuffer.fill(0)
-            while (true) {
+            while (metadataBytesToRead > 0) {
                 val readBytes = inputStream.read(readBuffer, readBytesBufferMetadata, metadataBytesToRead)
-                if (readBytes == 0) {
-                    continue
-                }
                 if (readBytes < 0) {
                     break
                 }
                 metadataBytesToRead -= readBytes
                 readBytesBufferMetadata += readBytes
-                if (metadataBytesToRead <= 0) {
-                    val s = String(readBuffer, 0, metadataBytes, StandardCharsets.UTF_8)
-                    if (BuildConfig.DEBUG) Log.d(TAG, "METADATA:$s")
-                    val rawMetadata = decodeShoutcastMetadata(s)
-                    val streamLiveInfo = StreamLiveInfo(rawMetadata)
-                    if (BuildConfig.DEBUG) Log.d(TAG, "META:${streamLiveInfo.title}")
-                    callback.onFoundLiveStreamInfo(streamLiveInfo)
-                    break
-                }
+            }
+            if (metadataBytesToRead <= 0) {
+                val s = String(readBuffer, 0, metadataBytes, StandardCharsets.UTF_8)
+                if (BuildConfig.DEBUG) Log.d(TAG, "METADATA:$s")
+                val rawMetadata = decodeShoutcastMetadata(s)
+                val streamLiveInfo = StreamLiveInfo(rawMetadata)
+                if (BuildConfig.DEBUG) Log.d(TAG, "META:${streamLiveInfo.title}")
+                callback.onFoundLiveStreamInfo(streamLiveInfo)
             }
         }
         return readBytesBufferMetadata + 1
