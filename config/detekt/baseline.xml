@@ -82,7 +82,7 @@
     <ID>LongMethod:MaterialPreferenceDialogs.kt$fun showMaterialListPreferenceDialog(context: Context, preference: ListPreference)</ID>
     <ID>LongMethod:MusicSearchDialog.kt$@Composable internal fun MusicSearchPickerDialog( query: String, onDismiss: () -&gt; Unit, onSelect: (MusicSearchProvider, Boolean) -&gt; Unit )</ID>
     <ID>LongMethod:PlayerHistoryAndRecordings.kt$@OptIn(ExperimentalFoundationApi::class) @Composable internal fun PlayerHistoryTab( historyEntries: List&lt;TrackHistoryEntry&gt;, currentStationUuid: String?, onExportCsv: (List&lt;TrackHistoryEntry&gt;) -&gt; String )</ID>
-    <ID>LongMethod:PlayerNotificationHelper.kt$PlayerNotificationHelper$fun buildPlaybackNotification( context: Context, channelId: String, pendingIntentFlag: Int, stationUuid: String, title: String?, message: String?, ticker: String?, largeIcon: Bitmap?, playState: PlayState, isHls: Boolean, mediaSessionToken: MediaSessionCompat.Token? ): Notification</ID>
+    <ID>LongMethod:PlayerNotificationHelper.kt$PlayerNotificationHelper$fun buildPlaybackNotification( context: Context, spec: PlaybackNotificationSpec ): Notification</ID>
     <ID>LongMethod:PlayerSelectorDialog.kt$@Composable private fun MpdServerCard( server: MPDServerData, stationToPlay: DataRadioStation?, onPlayOrResume: () -&gt; Unit, onPause: () -&gt; Unit, onStop: () -&gt; Unit, onVolumeDelta: (Int) -&gt; Unit, onEdit: () -&gt; Unit, onRemove: () -&gt; Unit )</ID>
     <ID>LongMethod:PlayerSelectorDialog.kt$PlayerSelectorDialog$@OptIn(ExperimentalMaterial3Api::class) override fun onCreateView( inflater: LayoutInflater, container: ViewGroup?, savedInstanceState: Bundle? ): View</ID>
     <ID>LongMethod:PlayerSelectorDialog.kt$PlayerSelectorDialog$private fun editOrAddServer(server: MPDServerData?)</ID>
@@ -95,8 +95,6 @@
     <ID>LongMethod:StationsScreen.kt$@OptIn(ExperimentalMaterial3Api::class) @Composable internal fun StationsScreen( stations: List&lt;DataRadioStation&gt;, isRefreshing: Boolean, hasError: Boolean, highBitratePrompt: FragmentStations.HighBitratePrompt?, searchEnabled: Boolean, searchQuery: String, hasSearched: Boolean, focusSearchRequest: Int, onFocusSearchHandled: () -&gt; Unit = {}, onSearchQueryChange: (String) -&gt; Unit, onSearchSubmit: (String) -&gt; Unit, onDismissHighBitrate: () -&gt; Unit, onConfirmHighBitrate: (FragmentStations.HighBitratePrompt, Boolean) -&gt; Unit, onRefresh: () -&gt; Unit, onRetry: () -&gt; Unit, onGroupClick: (StationGroup, Int) -&gt; Unit, onStationClick: (DataRadioStation, Int) -&gt; Unit )</ID>
     <ID>LongMethod:StreamProxy.kt$StreamProxy$private fun connectToStream()</ID>
     <ID>LongMethod:TrackHistoryInfoDialog.kt$TrackHistoryInfoDialog$@OptIn(ExperimentalMaterial3Api::class) override fun onCreateView( inflater: LayoutInflater, container: ViewGroup?, savedInstanceState: Bundle? ): View</ID>
-    <ID>LongParameterList:ImageLoader.kt$ImageLoader$( context: Context, url: String, cacheKey: String, useThumbnail: Boolean, forceFresh: Boolean, onResult: (ComposeArtworkState) -&gt; Unit )</ID>
-    <ID>LongParameterList:PlayerNotificationHelper.kt$PlayerNotificationHelper$( context: Context, channelId: String, pendingIntentFlag: Int, stationUuid: String, title: String?, message: String?, ticker: String?, largeIcon: Bitmap?, playState: PlayState, isHls: Boolean, mediaSessionToken: MediaSessionCompat.Token? )</ID>
     <ID>LoopWithTooManyJumpStatements:StreamProxy.kt$StreamProxy$while</ID>
     <ID>MagicNumber:ActivityMain.kt$ActivityMain$180L</ID>
     <ID>MagicNumber:AlarmReceiver.kt$AlarmReceiver$10</ID>

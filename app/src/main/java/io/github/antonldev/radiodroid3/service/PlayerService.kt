@@ -919,16 +919,18 @@ class PlayerService : JobIntentService(), RadioPlayer.PlayerListener {
 
         val notification = PlayerNotificationHelper.buildPlaybackNotification(
             context = itsContext,
-            channelId = NOTIFICATION_CHANNEL_ID,
-            pendingIntentFlag = pendingIntentFlag,
-            stationUuid = station.StationUuid,
-            title = theTitle,
-            message = theMessage,
-            ticker = theTicker,
-            largeIcon = radioIcon?.bitmap,
-            playState = currentPlayerState,
-            isHls = isHls,
-            mediaSessionToken = mediaSession?.sessionToken
+            spec = PlayerNotificationHelper.PlaybackNotificationSpec(
+                channelId = NOTIFICATION_CHANNEL_ID,
+                pendingIntentFlag = pendingIntentFlag,
+                stationUuid = station.StationUuid,
+                title = theTitle,
+                message = theMessage,
+                ticker = theTicker,
+                largeIcon = radioIcon?.bitmap,
+                playState = currentPlayerState,
+                isHls = isHls,
+                mediaSessionToken = mediaSession?.sessionToken
+            )
         )
         startForeground(NOTIFY_ID, notification)
         notificationIsActive = true

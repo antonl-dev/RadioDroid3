@@ -42,22 +42,26 @@ object ImageLoader {
     fun getCachedComposeArtwork(cacheKey: String): ComposeArtworkState? =
         composeArtworkCache.get(cacheKey)
 
+    data class ComposeArtworkRequest(
+        val url: String,
+        val cacheKey: String,
+        val useThumbnail: Boolean = false,
+        val forceFresh: Boolean = false
+    )
+
     fun loadComposeArtwork(
         context: Context,
-        url: String,
-        cacheKey: String,
-        useThumbnail: Boolean,
-        forceFresh: Boolean,
+        request: ComposeArtworkRequest,
         onResult: (ComposeArtworkState) -> Unit
     ): CustomTarget<Bitmap> {
         val appCtx = context.applicationContext
-        val minFullBleedPx = if (useThumbnail) 96 else 128
+        val minFullBleedPx = if (request.useThumbnail) 96 else 128
         var options = RequestOptions().downsample(DownsampleStrategy.CENTER_INSIDE)
-        if (useThumbnail) {
+        if (request.useThumbnail) {
             val targetPx = (42f * appCtx.resources.displayMetrics.density).roundToInt().coerceIn(96, 180)
             options = options.override(targetPx, targetPx)
         }
-        if (forceFresh) {
+        if (request.forceFresh) {
             options = options.diskCacheStrategy(DiskCacheStrategy.NONE).skipMemoryCache(true)
         }
         val target = object : CustomTarget<Bitmap>() {
@@ -67,13 +71,13 @@ object ImageLoader {
                     bitmap = resource.asImageBitmap(),
                     isTiny = minDim in 1 until minFullBleedPx
                 )
-                composeArtworkCache.put(cacheKey, state)
+                composeArtworkCache.put(request.cacheKey, state)
                 onResult(state)
             }
 
             override fun onLoadFailed(errorDrawable: Drawable?) {
-                if (!forceFresh) {
-                    composeArtworkCache.put(cacheKey, ComposeArtworkState.Failed)
+                if (!request.forceFresh) {
+                    composeArtworkCache.put(request.cacheKey, ComposeArtworkState.Failed)
                 }
                 onResult(ComposeArtworkState.Failed)
             }
@@ -84,7 +88,7 @@ object ImageLoader {
         }
         Glide.with(appCtx)
             .asBitmap()
-            .load(url)
+            .load(request.url)
             .apply(options)
             .into(target)
         return target

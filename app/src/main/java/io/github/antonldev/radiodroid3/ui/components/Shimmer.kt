@@ -174,10 +174,12 @@ private fun rememberStationArtworkState(
         } else {
             val target = ImageLoader.loadComposeArtwork(
                 context = appContext,
-                url = cleanUrl,
-                cacheKey = cacheKey,
-                useThumbnail = useThumbnail,
-                forceFresh = forceFresh,
+                request = ImageLoader.ComposeArtworkRequest(
+                    url = cleanUrl,
+                    cacheKey = cacheKey,
+                    useThumbnail = useThumbnail,
+                    forceFresh = forceFresh
+                ),
                 onResult = { result -> artworkState = result }
             )
             onDispose { ImageLoader.cancelRequest(appContext, target) }
