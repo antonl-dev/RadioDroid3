@@ -7,6 +7,7 @@ import android.util.LruCache
 import android.util.TypedValue
 import android.widget.ImageView
 import androidx.compose.ui.graphics.ImageBitmap
+import androidx.compose.ui.graphics.asAndroidBitmap
 import androidx.compose.ui.graphics.asImageBitmap
 import com.bumptech.glide.Glide
 import com.bumptech.glide.load.DataSource
@@ -47,8 +48,14 @@ object ImageLoader {
 
     private val composeArtworkCache = LruCache<String, ComposeArtworkState>(ARTWORK_CACHE_MAX_ENTRIES)
 
-    fun getCachedComposeArtwork(cacheKey: String): ComposeArtworkState? =
-        composeArtworkCache.get(cacheKey)
+    fun getCachedComposeArtwork(cacheKey: String): ComposeArtworkState? {
+        val cached = composeArtworkCache.get(cacheKey)
+        if (cached is ComposeArtworkState.Loaded && cached.bitmap.asAndroidBitmap().isRecycled) {
+            composeArtworkCache.remove(cacheKey)
+            return null
+        }
+        return cached
+    }
 
     data class ComposeArtworkRequest(
         val url: String,
@@ -76,9 +83,15 @@ object ImageLoader {
         }
         val target = object : CustomTarget<Bitmap>() {
             override fun onResourceReady(resource: Bitmap, transition: Transition<in Bitmap>?) {
-                val minDim = min(resource.width, resource.height)
+                if (resource.isRecycled) {
+                    onResult(ComposeArtworkState.Failed)
+                    return
+                }
+                // Copy out of Glide's BitmapPool so clearing/evicting the target cannot recycle Compose's bitmap.
+                val safeBitmap = resource.copy(resource.config ?: Bitmap.Config.ARGB_8888, false) ?: resource
+                val minDim = min(safeBitmap.width, safeBitmap.height)
                 val state = ComposeArtworkState.Loaded(
-                    bitmap = resource.asImageBitmap(),
+                    bitmap = safeBitmap.asImageBitmap(),
                     isTiny = minDim in 1 until minFullBleedPx
                 )
                 composeArtworkCache.put(request.cacheKey, state)
