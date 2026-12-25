@@ -698,7 +698,24 @@ class ActivityMain : AppCompatActivity(),
         // Inflate the menu; this adds items to the action bar if it is present.
         menuInflater.inflate(R.menu.menu_main, menu)
 
-        val myToolbar = findViewById<Toolbar>(R.id.my_awesome_toolbar)
+        bindOptionsMenuItems(menu)
+        val radioDroidApp = application as? RadioDroidApp
+        val mpdIsVisible = radioDroidApp?.mpdClient?.mpdServersRepository?.isEmpty == false
+        menuItemMpd?.isVisible = mpdIsVisible
+
+        configureOptionsMenuForTab(findViewById(R.id.my_awesome_toolbar), radioDroidApp)
+
+        val castHandler = (application as RadioDroidApp).castHandler
+        if (!castHandler.isReal) {
+            menu.findItem(R.id.media_route_menu_item)?.isVisible = false
+        } else {
+            castHandler.getRouteItem(applicationContext, menu)
+        }
+
+        return true
+    }
+
+    private fun bindOptionsMenuItems(menu: Menu) {
         menuItemSleepTimer = menu.findItem(R.id.action_set_sleep_timer)
         menuItemSearch = menu.findItem(R.id.action_search)
         menuItemDelete = menu.findItem(R.id.action_delete)
@@ -710,25 +727,20 @@ class ActivityMain : AppCompatActivity(),
         menuItemAddCustomStation = menu.findItem(R.id.action_add_custom_station)
         menuItemMpd = menu.findItem(R.id.action_mpd)
 
-        menuItemSleepTimer?.isVisible = false
-        menuItemSearch?.isVisible = false
-        menuItemDelete?.isVisible = false
-        menuItemSave?.isVisible = false
-        menuItemLoad?.isVisible = false
-        menuItemListView?.isVisible = false
-        menuItemIconsView?.isVisible = false
-        menuItemAddAlarm?.isVisible = false
-        menuItemAddCustomStation?.isVisible = false
+        listOf(
+            menuItemSleepTimer,
+            menuItemSearch,
+            menuItemDelete,
+            menuItemSave,
+            menuItemLoad,
+            menuItemListView,
+            menuItemIconsView,
+            menuItemAddAlarm,
+            menuItemAddCustomStation
+        ).forEach { it?.isVisible = false }
+    }
 
-        var mpdIsVisible = false
-        val radioDroidApp = application as? RadioDroidApp
-        if (radioDroidApp != null) {
-            val mpdClient = radioDroidApp.mpdClient
-            val repository = mpdClient.mpdServersRepository
-            mpdIsVisible = !repository.isEmpty
-        }
-        menuItemMpd?.isVisible = mpdIsVisible
-
+    private fun configureOptionsMenuForTab(myToolbar: Toolbar, radioDroidApp: RadioDroidApp?) {
         when (selectedMenuItem) {
             R.id.nav_item_stations -> {
                 menuItemSleepTimer?.isVisible = true
@@ -774,15 +786,6 @@ class ActivityMain : AppCompatActivity(),
                 myToolbar.setTitle(R.string.nav_item_alarm)
             }
         }
-
-        val castHandler = (application as RadioDroidApp).castHandler
-        if (!castHandler.isReal) {
-            menu.findItem(R.id.media_route_menu_item)?.isVisible = false
-        } else {
-            castHandler.getRouteItem(applicationContext, menu)
-        }
-
-        return true
     }
 
     fun showSoftKeyboard(view: View) {

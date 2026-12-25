@@ -21,6 +21,7 @@ import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.RadioButton
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
+import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -48,87 +49,11 @@ fun showMaterialListPreferenceDialog(context: Context, preference: ListPreferenc
         setViewCompositionStrategy(ViewCompositionStrategy.DisposeOnDetachedFromWindow)
         setContent {
             RadioDroidTheme {
-                val currentValue = preference.value
-                val isSearchable = entries.size > 12
-                var searchQuery by remember { mutableStateOf("") }
-                val options = remember(entries, entryValues) {
-                    entries.indices.mapNotNull { idx ->
-                        val valStr = entryValues.getOrNull(idx)?.toString() ?: return@mapNotNull null
-                        entries[idx].toString() to valStr
-                    }
-                }
-                val filteredOptions = remember(options, searchQuery) {
-                    val q = searchQuery.trim()
-                    if (q.isEmpty()) {
-                        options
-                    } else {
-                        options.filter { (label, value) ->
-                            label.contains(q, ignoreCase = true) || value.contains(q, ignoreCase = true)
-                        }
-                    }
-                }
-
-                AlertDialog(
-                    onDismissRequest = { dialog.dismiss() },
-                    title = { Text(preference.dialogTitle?.toString() ?: preference.title?.toString().orEmpty()) },
-                    text = {
-                        Column(
-                            modifier = Modifier.fillMaxWidth(),
-                            verticalArrangement = Arrangement.spacedBy(8.dp)
-                        ) {
-                            if (isSearchable) {
-                                OutlinedTextField(
-                                    value = searchQuery,
-                                    onValueChange = { searchQuery = it },
-                                    singleLine = true,
-                                    placeholder = { Text(stringResource(R.string.action_search)) },
-                                    modifier = Modifier.fillMaxWidth()
-                                )
-                            }
-                            LazyColumn(
-                                modifier = Modifier
-                                    .fillMaxWidth()
-                                    .heightIn(max = 320.dp)
-                            ) {
-                                items(filteredOptions, key = { it.second }) { (entry, value) ->
-                                    val selected = value == currentValue
-                                    Row(
-                                        modifier = Modifier
-                                            .fillMaxWidth()
-                                            .clickable {
-                                                if (preference.callChangeListener(value)) {
-                                                    preference.value = value
-                                                }
-                                                dialog.dismiss()
-                                            }
-                                            .padding(vertical = 8.dp),
-                                        verticalAlignment = Alignment.CenterVertically,
-                                        horizontalArrangement = Arrangement.spacedBy(12.dp)
-                                    ) {
-                                        RadioButton(
-                                            selected = selected,
-                                            onClick = {
-                                                if (preference.callChangeListener(value)) {
-                                                    preference.value = value
-                                                }
-                                                dialog.dismiss()
-                                            }
-                                        )
-                                        Text(
-                                            text = entry,
-                                            style = MaterialTheme.typography.bodyLarge,
-                                            color = MaterialTheme.colorScheme.onSurface
-                                        )
-                                    }
-                                }
-                            }
-                        }
-                    },
-                    confirmButton = {
-                        TextButton(onClick = { dialog.dismiss() }) {
-                            Text(stringResource(android.R.string.cancel))
-                        }
-                    }
+                MaterialListPreferenceDialogContent(
+                    preference = preference,
+                    entries = entries,
+                    entryValues = entryValues,
+                    onDismiss = { dialog.dismiss() }
                 )
             }
         }
@@ -136,6 +61,93 @@ fun showMaterialListPreferenceDialog(context: Context, preference: ListPreferenc
 
     dialog.setContentView(composeView)
     dialog.show()
+}
+
+@Composable
+private fun MaterialListPreferenceDialogContent(
+    preference: ListPreference,
+    entries: Array<CharSequence>,
+    entryValues: Array<CharSequence>,
+    onDismiss: () -> Unit
+) {
+    val currentValue = preference.value
+    val isSearchable = entries.size > 12
+    var searchQuery by remember { mutableStateOf("") }
+    val options = remember(entries, entryValues) {
+        entries.indices.mapNotNull { idx ->
+            val valStr = entryValues.getOrNull(idx)?.toString() ?: return@mapNotNull null
+            entries[idx].toString() to valStr
+        }
+    }
+    val filteredOptions = remember(options, searchQuery) {
+        val q = searchQuery.trim()
+        if (q.isEmpty()) {
+            options
+        } else {
+            options.filter { (label, value) ->
+                label.contains(q, ignoreCase = true) || value.contains(q, ignoreCase = true)
+            }
+        }
+    }
+
+    val selectOption: (String) -> Unit = { value ->
+        if (preference.callChangeListener(value)) {
+            preference.value = value
+        }
+        onDismiss()
+    }
+
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        title = { Text(preference.dialogTitle?.toString() ?: preference.title?.toString().orEmpty()) },
+        text = {
+            Column(
+                modifier = Modifier.fillMaxWidth(),
+                verticalArrangement = Arrangement.spacedBy(8.dp)
+            ) {
+                if (isSearchable) {
+                    OutlinedTextField(
+                        value = searchQuery,
+                        onValueChange = { searchQuery = it },
+                        singleLine = true,
+                        placeholder = { Text(stringResource(R.string.action_search)) },
+                        modifier = Modifier.fillMaxWidth()
+                    )
+                }
+                LazyColumn(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .heightIn(max = 320.dp)
+                ) {
+                    items(filteredOptions, key = { it.second }) { (entry, value) ->
+                        Row(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .clickable { selectOption(value) }
+                                .padding(vertical = 8.dp),
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(12.dp)
+                        ) {
+                            RadioButton(
+                                selected = value == currentValue,
+                                onClick = { selectOption(value) }
+                            )
+                            Text(
+                                text = entry,
+                                style = MaterialTheme.typography.bodyLarge,
+                                color = MaterialTheme.colorScheme.onSurface
+                            )
+                        }
+                    }
+                }
+            }
+        },
+        confirmButton = {
+            TextButton(onClick = onDismiss) {
+                Text(stringResource(android.R.string.cancel))
+            }
+        }
+    )
 }
 
 fun showMaterialEditTextPreferenceDialog(context: Context, preference: EditTextPreference) {

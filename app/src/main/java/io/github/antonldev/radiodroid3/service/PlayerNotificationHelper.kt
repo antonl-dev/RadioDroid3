@@ -38,17 +38,17 @@ internal object PlayerNotificationHelper {
             addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
         }
 
-        val stopIntent = Intent(context, PlayerService::class.java).apply { action = PlayerService.ACTION_STOP }
-        val pendingIntentStop = PendingIntent.getService(context, 0, stopIntent, spec.pendingIntentFlag)
-
-        val nextIntent = Intent(context, PlayerService::class.java).apply { action = PlayerService.ACTION_SKIP_TO_NEXT }
-        val pendingIntentNext = PendingIntent.getService(context, 0, nextIntent, spec.pendingIntentFlag)
-
-        val previousIntent = Intent(context, PlayerService::class.java).apply {
-            action = PlayerService.ACTION_SKIP_TO_PREVIOUS
-        }
-        val pendingIntentPrevious = PendingIntent.getService(context, 0, previousIntent, spec.pendingIntentFlag)
-
+        val pendingIntentStop = serviceActionPendingIntent(context, PlayerService.ACTION_STOP, spec.pendingIntentFlag)
+        val pendingIntentNext = serviceActionPendingIntent(
+            context,
+            PlayerService.ACTION_SKIP_TO_NEXT,
+            spec.pendingIntentFlag
+        )
+        val pendingIntentPrevious = serviceActionPendingIntent(
+            context,
+            PlayerService.ACTION_SKIP_TO_PREVIOUS,
+            spec.pendingIntentFlag
+        )
         val contentIntent = PendingIntent.getActivity(
             context,
             0,
@@ -73,11 +73,12 @@ internal object PlayerNotificationHelper {
             )
 
         var actionIndex = 2
-
-        val rewindAvailable = spec.playState == PlayState.Playing && !spec.isHls
-        if (rewindAvailable) {
-            val rewindIntent = Intent(context, PlayerService::class.java).apply { action = PlayerService.ACTION_REWIND }
-            val pendingIntentRewind = PendingIntent.getService(context, 0, rewindIntent, spec.pendingIntentFlag)
+        if (spec.playState == PlayState.Playing && !spec.isHls) {
+            val pendingIntentRewind = serviceActionPendingIntent(
+                context,
+                PlayerService.ACTION_REWIND,
+                spec.pendingIntentFlag
+            )
             notificationBuilder.addAction(
                 R.drawable.ic_replay_15_white_24dp,
                 context.getString(R.string.description_btn_rewind),
@@ -86,29 +87,8 @@ internal object PlayerNotificationHelper {
             actionIndex++
         }
 
-        val playPauseIndex = actionIndex
-        if (spec.playState == PlayState.Playing || spec.playState == PlayState.PrePlaying) {
-            val pauseIntent = Intent(context, PlayerService::class.java).apply { action = PlayerService.ACTION_PAUSE }
-            val pendingIntentPause = PendingIntent.getService(context, 0, pauseIntent, spec.pendingIntentFlag)
-            notificationBuilder.addAction(
-                R.drawable.ic_pause_white_24dp,
-                context.getString(R.string.action_pause),
-                pendingIntentPause
-            )
-            notificationBuilder.setUsesChronometer(true).setOngoing(true)
-        } else if (spec.playState == PlayState.Paused || spec.playState == PlayState.Idle) {
-            val resumeIntent = Intent(context, PlayerService::class.java).apply { action = PlayerService.ACTION_RESUME }
-            val pendingIntentResume = PendingIntent.getService(context, 0, resumeIntent, spec.pendingIntentFlag)
-            notificationBuilder.addAction(
-                R.drawable.ic_play_arrow_white_24dp,
-                context.getString(R.string.action_resume),
-                pendingIntentResume
-            )
-            notificationBuilder.setUsesChronometer(false)
-                .setDeleteIntent(pendingIntentStop)
-                .setOngoing(false)
-        }
-        val nextIndex = playPauseIndex + 1
+        addPlayPauseAction(notificationBuilder, context, spec, pendingIntentStop)
+        val nextIndex = actionIndex + 1
 
         notificationBuilder
             .addAction(
@@ -119,11 +99,51 @@ internal object PlayerNotificationHelper {
             .setStyle(
                 MediaStyle()
                     .setMediaSession(spec.mediaSessionToken)
-                    .setShowActionsInCompactView(playPauseIndex - 1, playPauseIndex, nextIndex)
+                    .setShowActionsInCompactView(actionIndex - 1, actionIndex, nextIndex)
                     .setCancelButtonIntent(pendingIntentStop)
                     .setShowCancelButton(true)
             )
 
         return notificationBuilder.build()
+    }
+
+    private fun serviceActionPendingIntent(context: Context, action: String, flag: Int): PendingIntent {
+        val intent = Intent(context, PlayerService::class.java).apply { this.action = action }
+        return PendingIntent.getService(context, 0, intent, flag)
+    }
+
+    private fun addPlayPauseAction(
+        builder: NotificationCompat.Builder,
+        context: Context,
+        spec: PlaybackNotificationSpec,
+        pendingIntentStop: PendingIntent
+    ) {
+        if (spec.playState == PlayState.Playing || spec.playState == PlayState.PrePlaying) {
+            val pendingIntentPause = serviceActionPendingIntent(
+                context,
+                PlayerService.ACTION_PAUSE,
+                spec.pendingIntentFlag
+            )
+            builder.addAction(
+                R.drawable.ic_pause_white_24dp,
+                context.getString(R.string.action_pause),
+                pendingIntentPause
+            )
+            builder.setUsesChronometer(true).setOngoing(true)
+        } else if (spec.playState == PlayState.Paused || spec.playState == PlayState.Idle) {
+            val pendingIntentResume = serviceActionPendingIntent(
+                context,
+                PlayerService.ACTION_RESUME,
+                spec.pendingIntentFlag
+            )
+            builder.addAction(
+                R.drawable.ic_play_arrow_white_24dp,
+                context.getString(R.string.action_resume),
+                pendingIntentResume
+            )
+            builder.setUsesChronometer(false)
+                .setDeleteIntent(pendingIntentStop)
+                .setOngoing(false)
+        }
     }
 }
