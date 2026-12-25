@@ -66,4 +66,18 @@ class StationSaveManagerTest {
         assertEquals(3, manager.size())
         assertEquals(listOf("a", "b", "c"), manager.getList().map { it.StationUuid })
     }
+
+    @Test
+    fun favouriteManagerAddMultipleAndLoad_deduplicateStationUuids() {
+        val store = InMemoryStationStore(
+            listOf(station("a", "A1"), station("a", "A2"), station("b", "B"))
+        )
+        val manager = FavouriteManager(ContextWrapper(null), store)
+        assertEquals(listOf("a", "b"), manager.getList().map { it.StationUuid })
+
+        manager.addMultiple(
+            listOf(station("b", "B dup"), station("c", "C1"), station("c", "C2"))
+        )
+        assertEquals(listOf("a", "b", "c"), manager.getList().map { it.StationUuid })
+    }
 }

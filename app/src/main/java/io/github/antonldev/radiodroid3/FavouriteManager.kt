@@ -9,11 +9,25 @@ import android.os.Build
 import io.github.antonldev.radiodroid3.station.DataRadioStation
 import kotlin.math.min
 
-class FavouriteManager(ctx: Context) : StationSaveManager(ctx, PreferencesStationStore(ctx, "favourites")) {
+class FavouriteManager(
+    ctx: Context,
+    store: StationStore = PreferencesStationStore(ctx, "favourites")
+) : StationSaveManager(ctx, store) {
 
     override fun add(station: DataRadioStation) {
         if (!has(station.StationUuid)) {
             super.add(station)
+        }
+    }
+
+    override fun addMultiple(stations: List<DataRadioStation>) {
+        val seen = HashSet<String>()
+        val unique = stations.filter { station ->
+            val uuid = station.StationUuid
+            uuid.isBlank() || (!has(uuid) && seen.add(uuid))
+        }
+        if (unique.isNotEmpty()) {
+            super.addMultiple(unique)
         }
     }
 
@@ -25,6 +39,16 @@ class FavouriteManager(ctx: Context) : StationSaveManager(ctx, PreferencesStatio
 
     override fun load() {
         super.load()
+        val seen = HashSet<String>()
+        val before = listStations.size
+        listStations.removeAll { station ->
+            val uuid = station.StationUuid
+            uuid.isNotBlank() && !seen.add(uuid)
+        }
+        if (listStations.size != before) {
+            save()
+            notifyStationsChanged()
+        }
         updateShortcuts()
     }
 

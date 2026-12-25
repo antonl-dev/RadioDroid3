@@ -63,7 +63,7 @@ open class StationSaveManager(
         stationStatusListener?.onStationStatusChanged(station, true)
     }
 
-    fun addMultiple(stations: List<DataRadioStation>) {
+    open fun addMultiple(stations: List<DataRadioStation>) {
         for (station in stations) {
             if (station.queue == null) {
                 station.queue = this
