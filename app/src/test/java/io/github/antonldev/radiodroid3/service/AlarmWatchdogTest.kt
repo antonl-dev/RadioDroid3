@@ -11,6 +11,7 @@ class AlarmWatchdogTest {
     private var pending: Runnable? = null
     private var pendingDelayMs = 0L
     private var fallbacks = 0
+    private var playerReportsPlaying = false
 
     private val scheduler = object : AlarmWatchdog.Scheduler {
         override fun schedule(delayMs: Long, task: Runnable) {
@@ -23,7 +24,7 @@ class AlarmWatchdogTest {
         }
     }
 
-    private val watchdog = AlarmWatchdog(GRACE_MS, scheduler) { fallbacks++ }
+    private val watchdog = AlarmWatchdog(GRACE_MS, scheduler, isPlaying = { playerReportsPlaying }) { fallbacks++ }
 
     private fun elapseGrace() {
         val task = pending ?: error("no check scheduled")
@@ -91,6 +92,31 @@ class AlarmWatchdogTest {
         watchdog.onBuffering()
 
         assertTrue(first === pending)
+    }
+
+    @Test
+    fun checkWhileThePlayerReportsPlaying_doesNotRing() {
+        // A missed "playing" event must not ring the fallback over a station that plays.
+        watchdog.arm()
+        playerReportsPlaying = true
+
+        elapseGrace()
+
+        assertEquals(0, fallbacks)
+        assertTrue(watchdog.isArmed)
+    }
+
+    @Test
+    fun afterAFalseAlarmCheck_aLaterDropIsStillCaught() {
+        watchdog.arm()
+        playerReportsPlaying = true
+        elapseGrace()
+
+        playerReportsPlaying = false
+        watchdog.onBuffering()
+        elapseGrace()
+
+        assertEquals(1, fallbacks)
     }
 
     @Test

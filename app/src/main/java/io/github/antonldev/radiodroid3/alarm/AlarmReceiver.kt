@@ -183,13 +183,11 @@ class AlarmReceiver : BroadcastReceiver() {
                         null
                     }
                     if (link == null && !isCustom) {
-                        repeat(CONNECTION_WAIT_ATTEMPTS) {
-                            link = Utils.getRealStationLink(httpClient, context, stationId)
-                            if (link != null) {
-                                return@repeat
-                            }
-                            delay(CONNECTION_POLL_DELAY_MS)
-                        }
+                        // Stop at the first stream address found: a later failed try must not erase it.
+                        link = firstNonNull(
+                            attempts = CONNECTION_WAIT_ATTEMPTS,
+                            pause = { delay(CONNECTION_POLL_DELAY_MS) }
+                        ) { Utils.getRealStationLink(httpClient, context, stationId) }
                     }
                     link
                 }

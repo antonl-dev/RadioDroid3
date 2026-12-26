@@ -321,6 +321,7 @@ class PlayerService : JobIntentService(), RadioPlayer.PlayerListener {
 
             override fun cancel(task: Runnable) = handler.removeCallbacks(task)
         },
+        isPlaying = { radioPlayer?.getPlayState() == PlayState.Playing },
         // Posted so the fallback never runs in the middle of pause() or a state change.
         onFallback = { handler.post(::onAlarmNotHeard) }
     )
