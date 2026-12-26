@@ -18,6 +18,8 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 
 ### Fixed
 
+- Radio alarms play again on recent Android versions: the system refused audio focus to the app woken by the alarm, so the station never started and the alarm stayed silent; the alarm now asks for focus as an alarm, and still plays if focus is refused
+- Radio alarms: when the station cannot be heard (no network, server down, stream stuck buffering, player error, stream dropping for more than 30 seconds, or headphones disconnecting), a local alarm sound now rings and repeats until you stop it, for up to the alarm duration; before, the alarm stayed silent unless the stream address itself could not be fetched, and the fallback sound played only once (see [docs/alarms.md](docs/alarms.md))
 - Turning "Show station icons" off now hides icons everywhere right away; before, the first screen to ask still showed icons and the change only fully applied after restarting the app
 - Playback no longer stays stuck on "buffering" after an unrecoverable player error (for example an audio decoder failure, or a stream that keeps failing after the retry timeout); it now stops and shows "Unable to play stream", including in Android Auto
 - Android Auto: stations that are only in Favourites now play when picked in the car; previously only stations also present in History started, because the station cache only kept the last tab Android Auto loaded

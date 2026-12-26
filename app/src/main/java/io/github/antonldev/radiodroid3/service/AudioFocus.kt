@@ -35,24 +35,36 @@ class AudioFocus(
     private val listener: AudioManager.OnAudioFocusChangeListener
 ) {
     private var request: AudioFocusRequest? = null
+    private var requestUsage = AudioAttributes.USAGE_MEDIA
 
-    /** Returns true when focus was granted. */
-    fun request(): Boolean {
+    /**
+     * Returns true when focus was granted. An alarm asks with the alarm usage, which it
+     * also plays with.
+     */
+    fun request(forAlarm: Boolean = false): Boolean {
         val result = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
-            val req = request ?: AudioFocusRequest.Builder(AudioManager.AUDIOFOCUS_GAIN)
+            val usage = if (forAlarm) AudioAttributes.USAGE_ALARM else AudioAttributes.USAGE_MEDIA
+            if (request != null && requestUsage != usage) abandon()
+            val cached = request?.takeIf { requestUsage == usage }
+            val req = cached ?: AudioFocusRequest.Builder(AudioManager.AUDIOFOCUS_GAIN)
                 .setAudioAttributes(
                     AudioAttributes.Builder()
-                        .setUsage(AudioAttributes.USAGE_MEDIA)
+                        .setUsage(usage)
                         .setContentType(AudioAttributes.CONTENT_TYPE_MUSIC)
                         .build()
                 )
                 .setOnAudioFocusChangeListener(listener)
                 .build()
-                .also { request = it }
+                .also {
+                    request = it
+                    requestUsage = usage
+                }
             audioManager.requestAudioFocus(req)
         } else {
             @Suppress("DEPRECATION")
-            audioManager.requestAudioFocus(listener, AudioManager.STREAM_MUSIC, AudioManager.AUDIOFOCUS_GAIN)
+            val stream = if (forAlarm) AudioManager.STREAM_ALARM else AudioManager.STREAM_MUSIC
+            @Suppress("DEPRECATION")
+            audioManager.requestAudioFocus(listener, stream, AudioManager.AUDIOFOCUS_GAIN)
         }
         return result == AudioManager.AUDIOFOCUS_REQUEST_GRANTED
     }

@@ -118,6 +118,10 @@
         </receiver>
 
         <receiver
+            android:name="io.github.antonldev.radiodroid3.alarm.AlarmBuzzer$StopReceiver"
+            android:exported="false" />
+
+        <receiver
             android:name="androidx.media.session.MediaButtonReceiver"
             android:exported="true">
             <intent-filter>
