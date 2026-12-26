@@ -12,6 +12,7 @@ import android.os.Build
 import android.os.Bundle
 import android.os.Handler
 import android.os.Looper
+import android.util.LruCache
 import android.util.SizeF
 import android.view.View
 import android.widget.RemoteViews
@@ -114,6 +115,7 @@ class RadioWidgetProvider : AppWidgetProvider() {
 
         private const val ICON_SIZE_DP = 48
         private const val ICON_CORNER_DP = 8
+        private const val BITMAP_CACHE_SIZE = 16
         private const val COMPACT_WIDTH_DP = 180f
         private const val COMPACT_HEIGHT_DP = 56f
         private const val EXPANDED_HEIGHT_DP = 120f
@@ -157,6 +159,8 @@ class RadioWidgetProvider : AppWidgetProvider() {
             R.id.widget_fav_name_6,
             R.id.widget_fav_name_7
         )
+
+        private val bitmapCache = LruCache<String, Bitmap>(BITMAP_CACHE_SIZE)
 
         fun updateAllWidgets(context: Context) {
             val manager = AppWidgetManager.getInstance(context)
@@ -211,20 +215,33 @@ class RadioWidgetProvider : AppWidgetProvider() {
         ): List<Pair<String, (Bitmap) -> Unit>> {
             val targets = mutableListOf<Pair<String, (Bitmap) -> Unit>>()
             currentStation?.takeIf { it.hasIcon() }?.iconUrl?.let { url ->
-                targets.add(url to { bmp ->
-                    tiers.forEach { it.setImageViewBitmap(R.id.widget_icon, bmp) }
-                })
+                val cached = bitmapCache.get(url)
+                if (cached != null && !cached.isRecycled) {
+                    tiers.forEach { it.setImageViewBitmap(R.id.widget_icon, cached) }
+                } else {
+                    targets.add(url to { bmp ->
+                        tiers.forEach { it.setImageViewBitmap(R.id.widget_icon, bmp) }
+                    })
+                }
             }
             val expandedViews = tiers[1]
             val largeViews = tiers[2]
             favorites.forEachIndexed { index, station ->
                 if (station.hasIcon()) {
-                    targets.add(station.iconUrl to { bmp ->
+                    val cached = bitmapCache.get(station.iconUrl)
+                    if (cached != null && !cached.isRecycled) {
                         if (index < EXPANDED_MAX_SLOTS) {
-                            expandedViews.setImageViewBitmap(FAV_ICON_IDS[index], bmp)
+                            expandedViews.setImageViewBitmap(FAV_ICON_IDS[index], cached)
                         }
-                        largeViews.setImageViewBitmap(FAV_ICON_IDS[index], bmp)
-                    })
+                        largeViews.setImageViewBitmap(FAV_ICON_IDS[index], cached)
+                    } else {
+                        targets.add(station.iconUrl to { bmp ->
+                            if (index < EXPANDED_MAX_SLOTS) {
+                                expandedViews.setImageViewBitmap(FAV_ICON_IDS[index], bmp)
+                            }
+                            largeViews.setImageViewBitmap(FAV_ICON_IDS[index], bmp)
+                        })
+                    }
                 }
             }
             return targets
@@ -385,6 +402,7 @@ class RadioWidgetProvider : AppWidgetProvider() {
                         .transform(RoundedCorners(cornerPx))
                         .into(object : CustomTarget<Bitmap>() {
                             override fun onResourceReady(resource: Bitmap, transition: Transition<in Bitmap>?) {
+                                bitmapCache.put(url, resource)
                                 applyBitmap(resource)
                                 onUpdated()
                             }
