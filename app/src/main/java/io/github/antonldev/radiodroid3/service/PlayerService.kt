@@ -326,6 +326,9 @@ class PlayerService : JobIntentService(), RadioPlayer.PlayerListener {
     )
 
     private fun onAlarmNotHeard() {
+        if (radioPlayer?.getPlayState() == PlayState.Playing) {
+            return
+        }
         Log.w(TAG, "Alarm station is not playing, switching to the fallback alarm sound")
         stop()
         AlarmBuzzer.ring(itsContext)

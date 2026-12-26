@@ -62,10 +62,7 @@ object AlarmBuzzer {
             @Suppress("DEPRECATION")
             builder.setSound(sound, AudioManager.STREAM_ALARM)
         }
-        val notification = builder.build().apply {
-            // Repeat the sound until the notification is stopped, opened or times out.
-            flags = flags or Notification.FLAG_INSISTENT
-        }
+        val notification = builder.build()
         try {
             manager.notify(NOTIFICATION_ID, notification)
         } catch (e: SecurityException) {
