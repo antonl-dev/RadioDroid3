@@ -178,6 +178,57 @@ class ActivityMain : AppCompatActivity(),
         setupBackPressedCallback()
         setupStartUpFragment()
         io.github.antonldev.radiodroid3.database.StationDirectorySyncManager.syncIfNeededAsync(applicationContext)
+        checkForUpdatesOnStartup()
+    }
+
+    private fun checkForUpdatesOnStartup() {
+        val prefs = PreferenceManager.getDefaultSharedPreferences(this)
+        val enabled = prefs.getBoolean(
+            io.github.antonldev.radiodroid3.utils.UpdateChecker.PREF_AUTO_CHECK_UPDATES,
+            true
+        )
+        val lastCheckMs = prefs.getLong(
+            io.github.antonldev.radiodroid3.utils.UpdateChecker.PREF_LAST_UPDATE_CHECK_MS,
+            0L
+        )
+        val nowMs = System.currentTimeMillis()
+        val app = application as? RadioDroidApp
+        val canCheck = io.github.antonldev.radiodroid3.utils.UpdateChecker.shouldAutoCheck(
+            enabled,
+            lastCheckMs,
+            nowMs
+        ) && Utils.hasAnyConnection(this) && app != null
+        if (!canCheck) return
+        prefs.edit()
+            .putLong(io.github.antonldev.radiodroid3.utils.UpdateChecker.PREF_LAST_UPDATE_CHECK_MS, nowMs)
+            .apply()
+        lifecycleScope.launch {
+            val release = try {
+                io.github.antonldev.radiodroid3.utils.UpdateChecker.fetchLatestRelease(app.httpClient)
+            } catch (_: Exception) {
+                null
+            } ?: return@launch
+            if (isFinishing || isDestroyed) return@launch
+            if (!io.github.antonldev.radiodroid3.utils.UpdateChecker.isNewerVersion(
+                    release.tagName,
+                    BuildConfig.VERSION_NAME
+                )
+            ) {
+                return@launch
+            }
+            io.github.antonldev.radiodroid3.utils.UpdateChecker.showUpdateDialog(
+                context = this@ActivityMain,
+                release = release,
+                showDontShowAgain = true
+            ) {
+                prefs.edit()
+                    .putBoolean(
+                        io.github.antonldev.radiodroid3.utils.UpdateChecker.PREF_AUTO_CHECK_UPDATES,
+                        false
+                    )
+                    .apply()
+            }
+        }
     }
 
     private fun clearLegacyFilesDir(dir: File) {

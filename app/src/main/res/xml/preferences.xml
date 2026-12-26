@@ -434,6 +434,12 @@
             android:key="show_statistics"
             android:title="@string/settings_statistics" />
 
+        <SwitchPreferenceCompat
+            android:defaultValue="true"
+            android:key="auto_check_for_updates"
+            android:summary="@string/settings_auto_check_updates_summary"
+            android:title="@string/settings_auto_check_updates" />
+
         <Preference
             android:key="check_for_updates"
             android:title="@string/settings_check_for_updates"

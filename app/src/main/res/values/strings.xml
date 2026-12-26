@@ -363,6 +363,11 @@
     <string name="settings_statistics">Statistics</string>
     <string name="settings_check_for_updates">Check for updates</string>
     <string name="settings_check_for_updates_summary">Check GitHub Releases for newer versions</string>
+    <string name="settings_auto_check_updates">Check for updates on startup</string>
+    <string name="settings_auto_check_updates_summary">Notify when a new release is available</string>
+    <string name="update_available_title">Update available</string>
+    <string name="update_open_release">Open release</string>
+    <string name="update_dont_show_again">Don\'t show again</string>
     <string name="settings_about">About RadioDroid</string>
 
     <string name="description_btn_skip_to_next">Skip to next</string>

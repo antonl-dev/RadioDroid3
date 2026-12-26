@@ -46,4 +46,25 @@ class UpdateCheckerTest {
         assertNull(UpdateChecker.parseLatestRelease(draftJson))
         assertNull(UpdateChecker.parseLatestRelease("not json"))
     }
+
+    @Test
+    fun shouldAutoCheck_respectsEnabledFlagAnd24HourCooldown() {
+        val dayMs = 24L * 60L * 60L * 1000L
+        assertFalse(UpdateChecker.shouldAutoCheck(autoCheckEnabled = false, lastCheckMs = 0L, nowMs = dayMs))
+        assertTrue(UpdateChecker.shouldAutoCheck(autoCheckEnabled = true, lastCheckMs = 0L, nowMs = dayMs))
+        assertFalse(
+            UpdateChecker.shouldAutoCheck(
+                autoCheckEnabled = true,
+                lastCheckMs = dayMs,
+                nowMs = dayMs + dayMs - 1L
+            )
+        )
+        assertTrue(
+            UpdateChecker.shouldAutoCheck(
+                autoCheckEnabled = true,
+                lastCheckMs = dayMs,
+                nowMs = dayMs + dayMs
+            )
+        )
+    }
 }

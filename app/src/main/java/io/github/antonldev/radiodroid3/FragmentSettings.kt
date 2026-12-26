@@ -523,21 +523,7 @@ class FragmentSettings : PreferenceFragmentCompat(),
                 ).show()
                 return@launch
             }
-            val rawMessage = if (release.notes.isNotEmpty()) {
-                "New version ${release.tagName} is available.\n\n${release.notes}"
-            } else {
-                "New version ${release.tagName} is available."
-            }
-            val dialog = com.google.android.material.dialog.MaterialAlertDialogBuilder(currentCtx)
-                .setTitle("Update available")
-                .setMessage(SimpleMarkdown.toSpanned(rawMessage))
-                .setPositiveButton("Open release") { _, _ ->
-                    startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(release.htmlUrl)))
-                }
-                .setNegativeButton(R.string.action_cancel, null)
-                .show()
-            dialog.findViewById<TextView>(android.R.id.message)?.movementMethod =
-                LinkMovementMethod.getInstance()
+            UpdateChecker.showUpdateDialog(currentCtx, release, showDontShowAgain = false)
         }
     }
 
