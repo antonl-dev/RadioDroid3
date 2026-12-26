@@ -40,10 +40,19 @@ jobs:
         run: |
           ./gradlew testFreeDebugUnitTest testPlayDebugUnitTest assembleFreeRelease assemblePlayRelease assembleFreeDebug assemblePlayDebug --stacktrace
 
+      - name: Resolve release notes from fastlane changelog
+        run: |
+          VERSION_CODE=$(grep -E '^\s*versionCode\s+' app/build.gradle | head -n 1 | awk '{print $2}')
+          CHANGELOG="fastlane/metadata/android/en-US/changelogs/${VERSION_CODE}.txt"
+          if [ -f "$CHANGELOG" ]; then
+            echo "RELEASE_BODY_PATH=$CHANGELOG" >> "$GITHUB_ENV"
+          fi
+
       - name: Publish GitHub Release
         uses: softprops/action-gh-release@v2
         with:
-          generate_release_notes: true
+          body_path: ${{ env.RELEASE_BODY_PATH }}
+          generate_release_notes: ${{ env.RELEASE_BODY_PATH == '' }}
           files: |
             app/build/outputs/apk/free/release/RadioDroid3-*.apk
             app/build/outputs/apk/play/release/RadioDroid3-*.apk
