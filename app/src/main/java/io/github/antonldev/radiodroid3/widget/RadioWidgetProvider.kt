@@ -9,6 +9,7 @@ import android.content.Intent
 import android.os.Build
 import android.os.Handler
 import android.os.Looper
+import android.view.View
 import android.widget.RemoteViews
 import com.bumptech.glide.Glide
 import com.bumptech.glide.load.resource.bitmap.RoundedCorners
@@ -17,6 +18,7 @@ import io.github.antonldev.radiodroid3.ActivityMain
 import io.github.antonldev.radiodroid3.R
 import io.github.antonldev.radiodroid3.RadioDroidApp
 import io.github.antonldev.radiodroid3.Utils
+import io.github.antonldev.radiodroid3.players.PlayState
 import io.github.antonldev.radiodroid3.players.selector.PlayerType
 import io.github.antonldev.radiodroid3.service.PauseReason
 import io.github.antonldev.radiodroid3.service.PlayerServiceUtil
@@ -102,11 +104,14 @@ class RadioWidgetProvider : AppWidgetProvider() {
         ) {
             val app = context.applicationContext as? RadioDroidApp
             val currentStation = PlayerServiceUtil.getCurrentStation() ?: app?.historyManager?.getFirst()
-            val isPlaying = PlayerServiceUtil.isPlaying()
+            val playerState = PlayerServiceUtil.getPlayerState()
+            val isBuffering = playerState == PlayState.PrePlaying
+            val isPlaying = playerState == PlayState.Playing
             val meta = PlayerServiceUtil.getMetadataLive()
 
             val stationName = currentStation?.name ?: context.getString(R.string.app_name)
             val trackSubtitle = when {
+                isBuffering -> context.getString(R.string.progress_loading)
                 isPlaying && meta.title.isNotBlank() -> meta.title
                 currentStation != null -> if (isPlaying) "Playing" else "Tap play to listen"
                 else -> "Tap to open RadioDroid"
@@ -115,6 +120,8 @@ class RadioWidgetProvider : AppWidgetProvider() {
             val views = RemoteViews(context.packageName, R.layout.widget_player).apply {
                 setTextViewText(R.id.widget_station_name, stationName)
                 setTextViewText(R.id.widget_track_info, trackSubtitle)
+                setViewVisibility(R.id.widget_loading, if (isBuffering) View.VISIBLE else View.GONE)
+                setViewVisibility(R.id.widget_play_pause, if (isBuffering) View.GONE else View.VISIBLE)
                 setImageViewResource(
                     R.id.widget_play_pause,
                     if (isPlaying) R.drawable.ic_widget_pause else R.drawable.ic_widget_play
