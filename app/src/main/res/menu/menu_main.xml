@@ -30,12 +30,14 @@
         android:icon="@drawable/ic_hourglass_empty_black_24dp"
         android:nextFocusUp="@+id/action_search"
         android:title="@string/nav_item_add_sleep"
+        app:iconTint="?attr/colorControlNormal"
         app:showAsAction="ifRoom" />
 
     <item
         android:id="@+id/action_mpd"
         android:title="@string/settings_mpd"
         android:icon="@drawable/ic_mpd_24dp"
+        app:iconTint="?attr/colorControlNormal"
         app:showAsAction="ifRoom" />
 
     <item
@@ -48,36 +50,42 @@
         android:id="@+id/action_save"
         android:icon="@drawable/ic_save_black_24dp"
         android:title="@string/nav_item_save_playlist"
+        app:iconTint="?attr/colorControlNormal"
         app:showAsAction="ifRoom"/>
 
     <item
         android:id="@+id/action_load"
         android:icon="@drawable/ic_load_playlist_24dp"
         android:title="@string/nav_item_load_playlist"
+        app:iconTint="?attr/colorControlNormal"
         app:showAsAction="ifRoom"/>
 
     <item
         android:id="@+id/action_add_alarm"
         android:title="@string/nav_item_alarm"
         android:icon="@drawable/ic_add_alarm_black_24dp"
+        app:iconTint="?attr/colorControlNormal"
         app:showAsAction="ifRoom" />
 
     <item
         android:id="@+id/action_delete"
         android:title="@string/action_delete"
         android:icon="@drawable/ic_delete_white_24dp"
+        app:iconTint="?attr/colorControlNormal"
         app:showAsAction="ifRoom" />
 
     <item
         android:id="@+id/action_open_alarm"
         android:title="@string/nav_item_alarm"
         android:icon="@drawable/ic_access_alarms_black_24dp"
+        app:iconTint="?attr/colorControlNormal"
         app:showAsAction="never" />
 
     <item
         android:id="@+id/action_driving_mode"
         android:title="@string/action_driving_mode"
         android:icon="@drawable/ic_directions_car_24dp"
+        app:iconTint="?attr/colorControlNormal"
         app:showAsAction="never" />
 
     <item
