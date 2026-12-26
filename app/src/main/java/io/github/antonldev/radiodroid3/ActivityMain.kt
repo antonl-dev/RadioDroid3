@@ -11,6 +11,7 @@ import android.content.res.Configuration
 import android.net.Uri
 import android.os.Build
 import android.os.Bundle
+import android.provider.AlarmClock
 import android.provider.OpenableColumns
 import android.util.Log
 import android.view.KeyEvent
@@ -508,7 +509,12 @@ class ActivityMain : AppCompatActivity(),
 
         val currentIntent = intent
         if (currentIntent != null) {
-            handleIntent(currentIntent)
+            if (currentIntent.action == AlarmClock.ACTION_SHOW_ALARMS) {
+                // Opened from the next alarm shown by the system (lock screen, quick settings).
+                openAlarmFragment()
+            } else {
+                handleIntent(currentIntent)
+            }
             setIntent(null)
         }
     }

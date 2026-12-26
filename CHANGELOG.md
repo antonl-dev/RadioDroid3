@@ -8,6 +8,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 ### Added
 
 - Android Auto: search stations by name from the car; results list matching favourites and history first, then radio-browser.info stations (see [docs/android-auto.md](docs/android-auto.md))
+- Radio alarms: while an alarm rings, a full-screen alarm screen shows over the lock screen with **Snooze** and **Stop**, also available from its notification; the snooze duration is set in **Settings > Alarm** (10 minutes by default) (see [docs/alarms.md](docs/alarms.md))
 
 ### Changed
 
@@ -32,6 +33,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 - Next and previous now work on stations restored from a backup, and on the bundled fallback stations, without restarting the app
 
 ## Development snapshot [0.86.905-morckx] - 2026-09-06
+- Radio alarms: tapping the next alarm on the lock screen or in the quick settings opens the Alarm tab; before, it set the alarm off right away
 
 ### Added
 

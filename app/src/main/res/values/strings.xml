@@ -399,6 +399,13 @@
     <string name="alarm_backup">Alternative Alarm</string>
     <string name="alarm_fallback_info">The radio station could not be played, so the alarm sound rings instead</string>
     <string name="alarm_back_desc">Alarm sound that rings when the radio station of an alarm cannot be played</string>
+    <string name="alarm_snooze">Snooze</string>
+    <string name="alarm_snooze_for">Snooze %1$d min</string>
+    <string name="alarm_snoozed_until">Alarm snoozed until %1$s</string>
+    <string name="alarm_ringing_channel">Ringing alarm</string>
+    <string name="alarm_ringing_channel_desc">Alarm screen with Snooze and Stop while a radio alarm rings</string>
+    <string name="settings_alarm_snooze">Snooze duration</string>
+    <string name="settings_alarm_snooze_desc">Ring again %1$s minutes after Snooze</string>
 
     <string name="context_menu_share">@string/detail_share</string>
     <string name="context_menu_visit_homepage">@string/action_station_visit_website</string>

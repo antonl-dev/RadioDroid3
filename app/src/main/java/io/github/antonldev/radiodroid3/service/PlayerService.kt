@@ -51,6 +51,7 @@ import io.github.antonldev.radiodroid3.R
 import io.github.antonldev.radiodroid3.RadioDroidApp
 import io.github.antonldev.radiodroid3.Utils
 import io.github.antonldev.radiodroid3.alarm.AlarmBuzzer
+import io.github.antonldev.radiodroid3.alarm.AlarmRinging
 import io.github.antonldev.radiodroid3.history.TrackHistoryEntry
 import io.github.antonldev.radiodroid3.history.TrackHistoryRepository
 import io.github.antonldev.radiodroid3.players.EqualizerManager
@@ -639,7 +640,11 @@ class PlayerService : JobIntentService(), RadioPlayer.PlayerListener {
 
     fun stop() {
         if (BuildConfig.DEBUG) Log.d(TAG, "stopping playback.")
-        onMainThread { alarmWatchdog.disarm() }
+        onMainThread {
+            // Stopping the station of a ringing alarm (user, or end of the alarm duration) ends the alarm.
+            if (alarmWatchdog.isArmed) AlarmRinging.dismiss(itsContext)
+            alarmWatchdog.disarm()
+        }
 
         this.pauseReason = PauseReason.NONE
         meteredWarningBypass.reset()
