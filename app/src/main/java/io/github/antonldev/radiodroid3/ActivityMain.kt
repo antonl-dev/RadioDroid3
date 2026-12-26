@@ -80,7 +80,6 @@ import io.github.antonldev.radiodroid3.station.StationActions
 import io.github.antonldev.radiodroid3.station.StationsFilter
 import io.github.antonldev.radiodroid3.ui.driving.DrivingModeActivity
 import io.github.antonldev.radiodroid3.ui.components.showAddCustomStationDialog
-import io.github.antonldev.radiodroid3.ui.components.showMaterialSleepTimerDialog
 import io.github.antonldev.radiodroid3.utils.TvNavigationHelper
 import java.io.File
 import java.io.IOException
@@ -826,7 +825,7 @@ class ActivityMain : AppCompatActivity(),
     }
 
     private fun changeTimer() {
-        MainActivityDialogs.showSleepTimerDialog(this, sharedPref)
+        MainActivityDialogs.showSleepTimerDialog(this)
     }
 
     private fun selectMPDServer() {

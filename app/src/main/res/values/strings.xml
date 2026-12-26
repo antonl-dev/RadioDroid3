@@ -75,6 +75,13 @@
     <string name="sleep_timer_title">Stop playing after the selected minute</string>
     <string name="sleep_timer_apply">Apply</string>
     <string name="sleep_timer_clear">Clear</string>
+    <string name="sleep_timer_title_end_time">Stop playing at the selected time</string>
+    <string name="sleep_timer_mode_duration">Duration</string>
+    <string name="sleep_timer_mode_end_time">End time</string>
+    <string name="sleep_timer_change_time">Change time</string>
+    <string name="sleep_timer_stops_at">Stops at %1$s</string>
+    <string name="sleep_timer_in">In %1$d h %2$02d min</string>
+    <string name="sleep_timer_set_duration">Sleep timer set for %1$d min</string>
     <string name="nav_item_add_sleep">Sleep timer</string>
 
     <string name="nav_item_save_playlist">Export favorites as playlist</string>

@@ -7,6 +7,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 
 ### Added
 
+- Sleep timer: stop playback at a time of day (for example 23:30) as well as after a duration; the dialog remembers the last choice and shows when playback stops, also on the Alarm tab card (see [docs/sleep-timer.md](docs/sleep-timer.md))
 - Android Auto: search stations by name from the car; results list matching favourites and history first, then radio-browser.info stations (see [docs/android-auto.md](docs/android-auto.md))
 
 ### Changed
