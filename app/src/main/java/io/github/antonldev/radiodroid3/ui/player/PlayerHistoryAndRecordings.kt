@@ -162,6 +162,9 @@ private fun PlayerHistoryEntryCard(entry: TrackHistoryEntry) {
         .filter { it.isNotBlank() }
         .joinToString(" - ")
     var menuExpanded by remember { mutableStateOf(false) }
+    val timeLabel = remember(entry.uid, entry.startTime.time) {
+        formatCompactTrackTimestamp(entry.startTime.time, System.currentTimeMillis())
+    }
 
     Box {
         ElevatedCard(
@@ -177,13 +180,28 @@ private fun PlayerHistoryEntryCard(entry: TrackHistoryEntry) {
                 )
         ) {
             Column(modifier = Modifier.padding(12.dp)) {
-                Text(
-                    text = primaryTrack,
-                    style = MaterialTheme.typography.titleSmall,
-                    color = MaterialTheme.colorScheme.onSurface,
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis
-                )
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(8.dp)
+                ) {
+                    Text(
+                        text = primaryTrack,
+                        style = MaterialTheme.typography.titleSmall,
+                        color = MaterialTheme.colorScheme.onSurface,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
+                        modifier = Modifier.weight(1f)
+                    )
+                    if (timeLabel.isNotEmpty()) {
+                        Text(
+                            text = timeLabel,
+                            style = MaterialTheme.typography.labelSmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            maxLines = 1
+                        )
+                    }
+                }
                 if (!entry.artist.isNullOrEmpty()) {
                     Text(
                         text = entry.artist,
@@ -200,23 +218,50 @@ private fun PlayerHistoryEntryCard(entry: TrackHistoryEntry) {
             expanded = menuExpanded,
             onDismissRequest = { menuExpanded = false }
         ) {
-            DropdownMenuItem(
-                text = { Text("Copy track") },
-                onClick = {
-                    menuExpanded = false
-                    copyToClipboard(context, trackText)
-                }
+            PlayerHistorySearchMenuItems(
+                trackText = trackText,
+                onDismiss = { menuExpanded = false }
             )
-            HISTORY_SEARCH_TARGETS.forEach { (id, label) ->
-                DropdownMenuItem(
-                    text = { Text(label) },
-                    onClick = {
-                        menuExpanded = false
-                        openMusicSearch(context, trackText, id)
-                    }
-                )
-            }
         }
+    }
+}
+
+@Composable
+private fun PlayerHistorySearchMenuItems(
+    trackText: String,
+    onDismiss: () -> Unit
+) {
+    val context = LocalContext.current
+    DropdownMenuItem(
+        text = { Text("Copy track") },
+        onClick = {
+            onDismiss()
+            copyToClipboard(context, trackText)
+        }
+    )
+    HISTORY_SEARCH_TARGETS.forEach { (id, label) ->
+        DropdownMenuItem(
+            text = { Text(label) },
+            onClick = {
+                onDismiss()
+                openMusicSearch(context, trackText, id)
+            }
+        )
+    }
+}
+
+private const val MINUTE_MS = 60_000L
+private const val HOUR_MS = 3_600_000L
+private const val DAY_MS = 86_400_000L
+
+internal fun formatCompactTrackTimestamp(startTimeMs: Long, nowMs: Long): String {
+    if (startTimeMs <= 0L) return ""
+    val elapsedMs = (nowMs - startTimeMs).coerceAtLeast(0L)
+    return when {
+        elapsedMs < MINUTE_MS -> "now"
+        elapsedMs < HOUR_MS -> "${elapsedMs / MINUTE_MS}m"
+        elapsedMs < DAY_MS -> "${elapsedMs / HOUR_MS}h"
+        else -> "${elapsedMs / DAY_MS}d"
     }
 }
 
