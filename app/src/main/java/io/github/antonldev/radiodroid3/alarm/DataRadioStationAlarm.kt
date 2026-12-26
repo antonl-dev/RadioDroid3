@@ -10,4 +10,15 @@ class DataRadioStationAlarm {
     @JvmField var repeating: Boolean = false
     @JvmField var weekDays: ArrayList<Int>? = null
     @JvmField var enabled: Boolean = false
+
+    /** Returns a shallow copy with a cloned [weekDays] list so StateFlow detects updates. */
+    fun copy(): DataRadioStationAlarm = DataRadioStationAlarm().also { copy ->
+        copy.station = station
+        copy.id = id
+        copy.hour = hour
+        copy.minute = minute
+        copy.repeating = repeating
+        copy.weekDays = weekDays?.let { ArrayList(it) }
+        copy.enabled = enabled
+    }
 }

@@ -164,18 +164,27 @@ class RadioAlarmManager(private val context: Context) {
     }
 
     fun setEnabled(alarmId: Int, enabled: Boolean) {
-        val alarm = getById(alarmId)
-        if (alarm != null && enabled != alarm.enabled) {
-            alarm.enabled = enabled
-            save()
-
-            if (enabled) {
-                start(alarmId)
-                showAlarmSetToast(alarm)
-            } else {
-                stop(alarmId)
-            }
+        val current = getById(alarmId)
+        if (current == null || enabled == current.enabled) return
+        val updated = updateAlarm(alarmId) { it.enabled = enabled } ?: return
+        if (enabled) {
+            start(alarmId)
+            showAlarmSetToast(updated)
+        } else {
+            stop(alarmId)
         }
+    }
+
+    private fun updateAlarm(
+        alarmId: Int,
+        transform: (DataRadioStationAlarm) -> Unit
+    ): DataRadioStationAlarm? {
+        val idx = list.indexOfFirst { it.id == alarmId }
+        if (idx < 0) return null
+        val updated = list[idx].copy().apply(transform)
+        list[idx] = updated
+        save()
+        return updated
     }
 
     internal fun getById(id: Int): DataRadioStationAlarm? {
@@ -269,17 +278,14 @@ class RadioAlarmManager(private val context: Context) {
     }
 
     fun changeTime(alarmId: Int, hourOfDay: Int, minute: Int) {
-        val alarm = getById(alarmId)
-        if (alarm != null) {
-            alarm.hour = hourOfDay
-            alarm.minute = minute
-            save()
-
-            if (alarm.enabled) {
-                stop(alarmId)
-                start(alarmId)
-                showAlarmSetToast(alarm)
-            }
+        val updated = updateAlarm(alarmId) {
+            it.hour = hourOfDay
+            it.minute = minute
+        } ?: return
+        if (updated.enabled) {
+            stop(alarmId)
+            start(alarmId)
+            showAlarmSetToast(updated)
         }
     }
 
@@ -292,21 +298,16 @@ class RadioAlarmManager(private val context: Context) {
     }
 
     fun changeWeekDays(alarmId: Int, weekday: Int) {
-        val alarm = getById(alarmId)
-        if (alarm != null) {
-            if (alarm.weekDays == null) {
-                alarm.weekDays = ArrayList()
-            }
-            val weekDays = alarm.weekDays!!
+        updateAlarm(alarmId) { alarm ->
+            val weekDays = alarm.weekDays ?: ArrayList<Int>().also { alarm.weekDays = it }
             val position = weekDays.indexOf(weekday)
             if (position == -1) {
                 weekDays.add(weekday)
             } else {
                 weekDays.removeAt(position)
             }
-            save()
-            start(alarmId)
-        }
+        } ?: return
+        start(alarmId)
     }
 
     fun remove(id: Int) {
@@ -334,12 +335,8 @@ class RadioAlarmManager(private val context: Context) {
     }
 
     fun toggleRepeating(id: Int) {
-        val alarm = getById(id)
-        if (alarm != null) {
-            alarm.repeating = !alarm.repeating
-            save()
-            start(id)
-        }
+        updateAlarm(id) { it.repeating = !it.repeating } ?: return
+        start(id)
     }
 
     companion object {
