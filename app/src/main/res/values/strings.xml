@@ -31,8 +31,8 @@
     <string name="action_search">Search</string>
     <string name="action_add_custom_station">Add custom station</string>
     <string name="action_delete">Delete</string>
-    <string name="action_delete_history">Delete history</string>
-    <string name="action_delete_favorites">Clear all favorites</string>
+    <string name="action_delete_history">Clear history</string>
+    <string name="action_delete_favorites">Clear all</string>
     <string name="action_delete_stream_history">Clear track history</string>
     <string name="action_ok">OK</string>
     <string name="action_cancel">Cancel</string>
@@ -77,9 +77,9 @@
     <string name="sleep_timer_clear">Clear</string>
     <string name="nav_item_add_sleep">Sleep timer</string>
 
-    <string name="nav_item_save_playlist">Export favorites as playlist</string>
-    <string name="nav_item_load_playlist">Import favorites from playlist</string>
-    <string name="nav_item_save_history_playlist">Export history as playlist</string>
+    <string name="nav_item_save_playlist">Export playlist</string>
+    <string name="nav_item_load_playlist">Import playlist</string>
+    <string name="nav_item_save_history_playlist">Export playlist</string>
     <string name="confirm_overwrite_file">Overwrite the file?</string>
     <string name="dialog_hint_file_name">Enter file name</string>
     <string name="error_empty_field">This field is required</string>
