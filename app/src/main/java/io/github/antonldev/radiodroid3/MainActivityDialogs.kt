@@ -1,13 +1,11 @@
 package io.github.antonldev.radiodroid3
 
-import android.content.SharedPreferences
 import android.net.Uri
 import android.provider.OpenableColumns
 import android.util.Log
 import android.widget.Toast
 import io.github.antonldev.radiodroid3.ui.components.showMaterialConfirmDialog
-import io.github.antonldev.radiodroid3.service.PlayerServiceUtil
-import io.github.antonldev.radiodroid3.ui.components.showMaterialSleepTimerDialog
+import io.github.antonldev.radiodroid3.ui.components.openSleepTimerDialog
 import java.io.IOException
 import java.io.InputStreamReader
 import java.io.OutputStreamWriter
@@ -121,29 +119,7 @@ internal object MainActivityDialogs {
         }
     }
 
-    private const val DEFAULT_SLEEP_TIMER_MINUTES = 10
-    private const val SECONDS_PER_MINUTE = 60
-
-    fun showSleepTimerDialog(activity: ActivityMain, sharedPref: SharedPreferences) {
-        val currentTimerSeconds = PlayerServiceUtil.getTimerSeconds()
-        val currentTimerMinutes = when {
-            currentTimerSeconds <= 0 -> sharedPref.getInt("sleep_timer_default_minutes", DEFAULT_SLEEP_TIMER_MINUTES)
-            currentTimerSeconds < SECONDS_PER_MINUTE -> 1
-            else -> (currentTimerSeconds / SECONDS_PER_MINUTE).toInt()
-        }
-
-        showMaterialSleepTimerDialog(
-            context = activity,
-            initialMinutes = currentTimerMinutes,
-            activeSeconds = currentTimerSeconds,
-            onApply = { minutes ->
-                PlayerServiceUtil.clearTimer()
-                PlayerServiceUtil.addTimer(minutes * SECONDS_PER_MINUTE)
-                sharedPref.edit().putInt("sleep_timer_default_minutes", minutes).apply()
-            },
-            onClear = {
-                PlayerServiceUtil.clearTimer()
-            }
-        )
+    fun showSleepTimerDialog(activity: ActivityMain) {
+        openSleepTimerDialog(activity)
     }
 }

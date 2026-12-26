@@ -70,6 +70,13 @@
     <string name="sleep_timer_title">Combien de minutes avant l\'arrêt?</string>
     <string name="sleep_timer_apply">Appliquer</string>
     <string name="sleep_timer_clear">Effacer</string>
+    <string name="sleep_timer_title_end_time">À quelle heure arrêter la lecture ?</string>
+    <string name="sleep_timer_mode_duration">Durée</string>
+    <string name="sleep_timer_mode_end_time">Heure d\'arrêt</string>
+    <string name="sleep_timer_change_time">Changer l\'heure</string>
+    <string name="sleep_timer_stops_at">Arrêt à %1$s</string>
+    <string name="sleep_timer_in">Dans %1$d h %2$02d min</string>
+    <string name="sleep_timer_set_duration">Minuterie réglée sur %1$d min</string>
     <string name="nav_item_add_sleep">Minuterie de sommeil</string>
 
     <string name="nav_item_save_playlist">Exporter les favoris comme liste de lecture</string>
