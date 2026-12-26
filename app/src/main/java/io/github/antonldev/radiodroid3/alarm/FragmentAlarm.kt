@@ -42,6 +42,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.ComposeView
 import androidx.compose.ui.platform.ViewCompositionStrategy
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringArrayResource
 import androidx.compose.ui.res.stringResource
@@ -53,14 +54,14 @@ import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.lifecycleScope
 import androidx.lifecycle.repeatOnLifecycle
-import androidx.preference.PreferenceManager
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.launch
 import io.github.antonldev.radiodroid3.R
 import io.github.antonldev.radiodroid3.RadioDroidApp
 import io.github.antonldev.radiodroid3.service.PlayerEvents
 import io.github.antonldev.radiodroid3.service.PlayerServiceUtil
-import io.github.antonldev.radiodroid3.ui.components.showMaterialSleepTimerDialog
+import io.github.antonldev.radiodroid3.ui.components.formatSleepTimerEnd
+import io.github.antonldev.radiodroid3.ui.components.openSleepTimerDialog
 import io.github.antonldev.radiodroid3.ui.theme.RadioDroidTheme
 import java.util.Locale
 
@@ -116,27 +117,7 @@ class FragmentAlarm : Fragment(), TimePickerDialog.OnTimeSetListener {
     }
 
     private fun openSleepTimerDialog() {
-        val ctx = context ?: return
-        val prefs = PreferenceManager.getDefaultSharedPreferences(ctx)
-        val currentSeconds = PlayerServiceUtil.getTimerSeconds()
-        val initialMinutes = when {
-            currentSeconds <= 0L -> prefs.getInt("sleep_timer_default_minutes", DEFAULT_SLEEP_TIMER_MINUTES)
-            currentSeconds < SECONDS_PER_MINUTE_LONG -> 1
-            else -> (currentSeconds / SECONDS_PER_MINUTE_LONG).toInt()
-        }
-        showMaterialSleepTimerDialog(
-            context = ctx,
-            initialMinutes = initialMinutes,
-            activeSeconds = currentSeconds,
-            onApply = { minutes ->
-                PlayerServiceUtil.clearTimer()
-                PlayerServiceUtil.addTimer(minutes * SECONDS_PER_MINUTE)
-                prefs.edit().putInt("sleep_timer_default_minutes", minutes).apply()
-            },
-            onClear = {
-                PlayerServiceUtil.clearTimer()
-            }
-        )
+        openSleepTimerDialog(context ?: return)
     }
 
     private fun clickOnItem(anObject: DataRadioStationAlarm) {
@@ -216,8 +197,6 @@ private fun AlarmsScreen(
     }
 }
 
-private const val DEFAULT_SLEEP_TIMER_MINUTES = 10
-private const val SECONDS_PER_MINUTE = 60
 private const val SECONDS_PER_MINUTE_LONG = 60L
 
 @Composable
@@ -226,6 +205,7 @@ private fun SleepTimerQuickCard(
     onSetClick: () -> Unit,
     onClearClick: () -> Unit
 ) {
+    val context = LocalContext.current
     val mins = timerSeconds / SECONDS_PER_MINUTE_LONG
     val secs = timerSeconds % SECONDS_PER_MINUTE_LONG
     ElevatedCard(
@@ -255,7 +235,8 @@ private fun SleepTimerQuickCard(
                 )
                 Text(
                     text = if (timerSeconds > 0L) {
-                        String.format(Locale.US, "%02d:%02d remaining", mins, secs)
+                        String.format(Locale.US, "%02d:%02d remaining", mins, secs) + " · " +
+                            stringResource(R.string.sleep_timer_stops_at, formatSleepTimerEnd(context, timerSeconds))
                     } else {
                         "Tap to stop playback automatically"
                     },
