@@ -5,12 +5,16 @@ package io.github.antonldev.radiodroid3.service
  * [graceMs]; if it never starts, stops playing for longer than that, or fails outright,
  * [onFallback] runs once so a local alarm sound can take over.
  *
+ * When the grace period ends, [isPlaying] (the player's actual state) has the last word,
+ * so a missed "playing" event never rings the fallback over a station that plays.
+ *
  * The watch ends without fallback when the user (or another app taking audio focus)
  * stops or pauses playback, or when the alarm's playing time is over ([disarm]).
  */
 class AlarmWatchdog(
     private val graceMs: Long,
     private val scheduler: Scheduler,
+    private val isPlaying: () -> Boolean = { false },
     private val onFallback: () -> Unit
 ) {
     interface Scheduler {
@@ -24,7 +28,7 @@ class AlarmWatchdog(
     private var checkPending = false
     private val check = Runnable {
         checkPending = false
-        if (isArmed) fire()
+        if (isArmed && !isPlaying()) fire()
     }
 
     /** An alarm has just asked the player to start. */
