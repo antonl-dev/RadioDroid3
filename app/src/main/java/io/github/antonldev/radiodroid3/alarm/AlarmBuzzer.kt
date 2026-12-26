@@ -123,7 +123,10 @@ object AlarmBuzzer {
     /** Handles the notification's Stop action. */
     class StopReceiver : BroadcastReceiver() {
         override fun onReceive(context: Context, intent: Intent) {
-            if (intent.action == ACTION_STOP) silence(context)
+            if (intent.action == ACTION_STOP) {
+                silence(context)
+                AlarmRinging.dismiss(context)
+            }
         }
     }
 }

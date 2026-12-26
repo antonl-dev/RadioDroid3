@@ -5,11 +5,13 @@ import android.app.PendingIntent
 import android.content.Context
 import android.content.Intent
 import android.os.Build
+import android.provider.AlarmClock
 import android.widget.Toast
 import androidx.preference.PreferenceManager
 import android.util.Log
 import com.google.gson.Gson
 import com.google.gson.reflect.TypeToken
+import io.github.antonldev.radiodroid3.ActivityMain
 import io.github.antonldev.radiodroid3.BuildConfig
 import io.github.antonldev.radiodroid3.R
 import io.github.antonldev.radiodroid3.station.DataRadioStation
@@ -248,7 +250,7 @@ class RadioAlarmManager(private val context: Context) {
                 Log.d("ALARM", "START setAlarmClock")
             }
             alarmMgr.setAlarmClock(
-                AlarmManager.AlarmClockInfo(calendar.timeInMillis, alarmIntent),
+                AlarmManager.AlarmClockInfo(calendar.timeInMillis, showAlarmsIntent()),
                 alarmIntent
             )
         } else if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.KITKAT) {
@@ -262,6 +264,37 @@ class RadioAlarmManager(private val context: Context) {
             }
             alarmMgr.set(AlarmManager.RTC_WAKEUP, calendar.timeInMillis, alarmIntent)
         }
+    }
+
+    /**
+     * What the system opens when the user taps the next alarm (lock screen, quick settings):
+     * the Alarm tab. It must not be the alarm's own broadcast, which would set the alarm off.
+     */
+    private fun showAlarmsIntent(): PendingIntent = PendingIntent.getActivity(
+        context,
+        REQUEST_CODE_SHOW_ALARMS,
+        Intent(context, ActivityMain::class.java)
+            .setAction(AlarmClock.ACTION_SHOW_ALARMS)
+            .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_SINGLE_TOP),
+        PendingIntent.FLAG_UPDATE_CURRENT or pendingIntentFlag
+    )
+
+    /** Rings alarm [alarmId] again in [minutes], once, without changing its regular schedule. */
+    fun snooze(alarmId: Int, minutes: Int): Long {
+        val triggerAtMs = AlarmSnooze.triggerAtMs(System.currentTimeMillis(), minutes)
+        val intent = Intent(context, AlarmReceiver::class.java).apply {
+            putExtra("id", alarmId)
+        }
+        val snoozeIntent = PendingIntent.getBroadcast(
+            context,
+            AlarmSnooze.requestCode(alarmId),
+            intent,
+            PendingIntent.FLAG_UPDATE_CURRENT or pendingIntentFlag
+        )
+        val alarmMgr = context.getSystemService(Context.ALARM_SERVICE) as AlarmManager
+        alarmMgr.setAlarmClock(AlarmManager.AlarmClockInfo(triggerAtMs, showAlarmsIntent()), snoozeIntent)
+        Log.d("ALARM", "snoozed:$alarmId for $minutes min")
+        return triggerAtMs
     }
 
     internal fun stop(alarmId: Int) {
@@ -340,6 +373,7 @@ class RadioAlarmManager(private val context: Context) {
     }
 
     companion object {
+        private const val REQUEST_CODE_SHOW_ALARMS = 99_999
         private const val ONE_DAY_IN_MILLIS = 24 * 60 * 60 * 1000
         private const val MIN_ALARM_LEAD_MS = 60
         private const val MAX_WEEKDAY_SEARCH_ITERATIONS = 6

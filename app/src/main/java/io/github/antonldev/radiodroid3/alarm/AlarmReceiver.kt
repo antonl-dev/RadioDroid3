@@ -95,6 +95,7 @@ class AlarmReceiver : BroadcastReceiver() {
             if (BuildConfig.DEBUG) {
                 Log.d(TAG, "radio id:$alarmId")
             }
+            AlarmRinging.start(context, alarmId, foundStation.name)
 
             val sharedPref = PreferenceManager.getDefaultSharedPreferences(radioDroidApp)
             val warnOnMetered = sharedPref.getBoolean("warn_no_wifi", false)
