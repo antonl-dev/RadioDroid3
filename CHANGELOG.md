@@ -18,6 +18,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 
 ### Fixed
 
+- Station search (by name, country, language or tag) returns results again when the offline station directory is synced; since 1.0.12 every station read from the directory came back empty, so searches showed no station
 - Turning "Show station icons" off now hides icons everywhere right away; before, the first screen to ask still showed icons and the change only fully applied after restarting the app
 - Playback no longer stays stuck on "buffering" after an unrecoverable player error (for example an audio decoder failure, or a stream that keeps failing after the retry timeout); it now stops and shows "Unable to play stream", including in Android Auto
 - Android Auto: stations that are only in Favourites now play when picked in the car; previously only stations also present in History started, because the station cache only kept the last tab Android Auto loaded
