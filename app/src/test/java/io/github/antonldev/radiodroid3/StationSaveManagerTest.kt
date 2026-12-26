@@ -115,4 +115,18 @@ class StationSaveManagerTest {
         assertEquals("https://example.com/custom.webp", manager.getById("a")?.iconUrl)
         assertEquals("https://server.example/b.png", manager.getById("b")?.iconUrl)
     }
+
+    @Test
+    fun move_reordersStationsAndPersistsToStore() {
+        val store = InMemoryStationStore()
+        val manager = StationSaveManager(ContextWrapper(null), store)
+        manager.add(station("a", "A"))
+        manager.add(station("b", "B"))
+        manager.add(station("c", "C"))
+
+        manager.move(2, 0)
+
+        assertEquals(listOf("c", "a", "b"), manager.getList().map { it.stationUuid })
+        assertEquals(listOf("c", "a", "b"), store.load()?.map { it.stationUuid })
+    }
 }

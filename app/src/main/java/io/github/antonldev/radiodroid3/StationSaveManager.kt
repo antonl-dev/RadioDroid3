@@ -147,7 +147,11 @@ open class StationSaveManager(
     }
 
     fun move(fromPos: Int, toPos: Int) {
+        if (fromPos !in listStations.indices || toPos !in listStations.indices || fromPos == toPos) {
+            return
+        }
         moveWithoutNotify(fromPos, toPos)
+        save()
         notifyStationsChanged()
     }
 

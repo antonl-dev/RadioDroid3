@@ -82,6 +82,13 @@
         app:showAsAction="never" />
 
     <item
+        android:id="@+id/action_reorder_favorites"
+        android:title="Reorder"
+        android:icon="@drawable/ic_expand_more_black_24dp"
+        app:iconTint="?attr/colorControlNormal"
+        app:showAsAction="never" />
+
+    <item
         android:id="@+id/action_driving_mode"
         android:title="@string/action_driving_mode"
         android:icon="@drawable/ic_directions_car_24dp"

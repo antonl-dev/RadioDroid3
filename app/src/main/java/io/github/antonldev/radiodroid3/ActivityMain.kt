@@ -640,6 +640,7 @@ class ActivityMain : AppCompatActivity(),
             R.id.action_set_sleep_timer to { changeTimer() },
             R.id.action_driving_mode to { DrivingModeActivity.launch(this) },
             R.id.action_open_alarm to { openAlarmFragment() },
+            R.id.action_reorder_favorites to { toggleStarredReorderMode() },
             R.id.action_search to { search(StationsFilter.SearchStyle.ByName, null) },
             R.id.action_mpd to { selectMPDServer() },
             R.id.action_delete to { confirmDeleteForSelectedTab() },
@@ -655,6 +656,11 @@ class ActivityMain : AppCompatActivity(),
                 }
             }
         )
+    }
+
+    private fun toggleStarredReorderMode() {
+        val starred = mFragmentManager.fragments.filterIsInstance<FragmentStarred>().firstOrNull()
+        starred?.toggleReorderMode()
     }
 
     override fun onOptionsItemSelected(menuItem: MenuItem): Boolean {

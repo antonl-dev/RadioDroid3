@@ -36,6 +36,7 @@ data class MainMenuItems(
     val iconsView: Boolean = false,
     @StringRes val deleteTitle: Int? = null,
     val addAlarm: Boolean = false,
+    val reorderFavorites: Boolean = false,
     val mpd: Boolean = false
 )
 
@@ -65,7 +66,8 @@ object MainMenu {
                 // Offer the layout that is not the current one.
                 listView = inputs.iconsOnlyFavouritesStyle,
                 iconsView = !inputs.iconsOnlyFavouritesStyle && inputs.loadIcons,
-                deleteTitle = R.string.action_delete_favorites.takeUnless { inputs.favouritesEmpty }
+                deleteTitle = R.string.action_delete_favorites.takeUnless { inputs.favouritesEmpty },
+                reorderFavorites = !inputs.favouritesEmpty
             )
             MainSection.HISTORY -> MainMenuItems(
                 title = R.string.nav_item_history,
@@ -82,6 +84,7 @@ object MainMenu {
     fun applyTo(menu: Menu, toolbar: Toolbar, items: MainMenuItems) {
         menu.findItem(R.id.action_set_sleep_timer)?.isVisible = items.sleepTimer
         menu.findItem(R.id.action_add_custom_station)?.isVisible = items.addCustomStation
+        menu.findItem(R.id.action_reorder_favorites)?.isVisible = items.reorderFavorites
         menu.findItem(R.id.action_load)?.isVisible = items.load
         menu.findItem(R.id.action_list_view)?.isVisible = items.listView
         menu.findItem(R.id.action_icons_view)?.isVisible = items.iconsView

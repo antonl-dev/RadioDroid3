@@ -17,6 +17,7 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxSize
@@ -89,6 +90,10 @@ import io.github.antonldev.radiodroid3.ui.components.rememberScrollHeaderVisibil
 import io.github.antonldev.radiodroid3.ui.components.CustomIconDialog
 import io.github.antonldev.radiodroid3.ui.components.applyCustomStationIcon
 import io.github.antonldev.radiodroid3.ui.components.EmptyStateView
+import io.github.antonldev.radiodroid3.ui.components.FolderAssignDialog
+import io.github.antonldev.radiodroid3.ui.components.FolderNameDialog
+import io.github.antonldev.radiodroid3.ui.components.ReorderStepControls
+import io.github.antonldev.radiodroid3.ui.components.StarredControlsBar
 import io.github.antonldev.radiodroid3.ui.components.StationArtworkBox
 import io.github.antonldev.radiodroid3.ui.components.SwipeableStationRowCard
 import io.github.antonldev.radiodroid3.ui.theme.RadioDroidTheme
@@ -99,12 +104,22 @@ class FragmentStarred : Fragment(), IAdapterRefreshable {
     private data class StarredUiState(
         val stations: List<DataRadioStation> = emptyList(),
         val isRefreshing: Boolean = false,
-        val iconsOnly: Boolean = false
+        val iconsOnly: Boolean = false,
+        val reorderMode: Boolean = false
     )
+
+    fun toggleReorderMode() {
+        uiState.update { it.copy(reorderMode = !it.reorderMode) }
+    }
+
+    fun exitReorderMode() {
+        uiState.update { it.copy(reorderMode = false) }
+    }
 
     private val uiState = MutableStateFlow(StarredUiState())
     private var refreshJob: Job? = null
     private lateinit var favouriteManager: FavouriteManager
+    private lateinit var favouriteFolders: FavouriteFolders
 
     internal fun onStationClick(theStation: DataRadioStation) {
         val act = activity ?: return
@@ -128,6 +143,7 @@ class FragmentStarred : Fragment(), IAdapterRefreshable {
         val act = requireActivity()
         val radioDroidApp = act.application as RadioDroidApp
         favouriteManager = radioDroidApp.favouriteManager
+        favouriteFolders = radioDroidApp.favouriteFolders
 
         val sharedPref = PreferenceManager.getDefaultSharedPreferences(requireContext())
         val iconsOnly = sharedPref.getBoolean("load_icons", false) &&
@@ -142,15 +158,21 @@ class FragmentStarred : Fragment(), IAdapterRefreshable {
                 RadioDroidTheme {
                     val state by uiState.collectAsStateWithLifecycle()
                     val stations by favouriteManager.stationsFlow.collectAsStateWithLifecycle()
+                    val foldersState by favouriteFolders.state.collectAsStateWithLifecycle()
                     StarredScreen(
                         stations = stations,
+                        foldersState = foldersState,
                         iconsOnly = state.iconsOnly,
                         isRefreshing = state.isRefreshing,
+                        reorderMode = state.reorderMode,
+                        onDoneReorder = { exitReorderMode() },
                         onRefresh = { refreshDownloadList() },
                         onStationClick = { onStationClick(it) },
                         onRemoveFavourite = { station ->
                             StationActions.removeFromFavourites(requireContext(), view, station)
                         },
+                        onMoveStation = { from, to -> favouriteManager.move(from, to) },
+                        favouriteFolders = favouriteFolders,
                         onAddCustomStation = { name, url, tags, iconUrl ->
                             val customStation = DataRadioStation.createCustom(name, url, tags, iconUrl)
                             StationActions.markAsFavourite(requireContext(), customStation)
@@ -249,84 +271,225 @@ private const val STARRED_STATE_LIST = 3
 @Composable
 private fun StarredScreen(
     stations: List<DataRadioStation>,
+    foldersState: FavouriteFoldersState,
     iconsOnly: Boolean,
     isRefreshing: Boolean,
+    reorderMode: Boolean,
+    onDoneReorder: () -> Unit,
     onRefresh: () -> Unit,
     onStationClick: (DataRadioStation) -> Unit,
     onRemoveFavourite: (DataRadioStation) -> Unit,
+    onMoveStation: (Int, Int) -> Unit,
+    favouriteFolders: FavouriteFolders,
     onAddCustomStation: (name: String, streamUrl: String, tags: String, iconUrl: String) -> Unit
 ) {
     var showAddDialog by remember { mutableStateOf(false) }
     var filterQuery by remember { mutableStateOf("") }
+    var selectedFolder by remember { mutableStateOf<String?>(null) }
+    var showCreateFolderDialog by remember { mutableStateOf(false) }
+    var editingFolder by remember { mutableStateOf<String?>(null) }
+
+    val activeFolder = selectedFolder?.takeIf { it in foldersState.folders }
+
     val listState = rememberLazyListState()
     val gridState = rememberLazyGridState()
     val listHeaderVisible = rememberScrollHeaderVisibility(listState)
     val gridHeaderVisible = rememberScrollHeaderVisibility(gridState)
     val scrollHeaderVisible = if (iconsOnly) gridHeaderVisible else listHeaderVisible
     val searchBarVisible = rememberLandscapeSearchBarVisible(scrollVisible = scrollHeaderVisible)
-    val filteredStations = remember(stations, filterQuery) {
-        io.github.antonldev.radiodroid3.station.StationFilterHelpers.filterLocalStations(stations, filterQuery)
+    val filteredStations = rememberFilteredStarredStations(
+        stations = stations,
+        filterQuery = filterQuery,
+        activeFolder = activeFolder,
+        assignments = foldersState.assignments
+    )
+    val canReorder = filteredStations.size > 1 && filterQuery.isBlank()
+    val effectiveReorder = reorderMode && canReorder
+    val starredState = when {
+        stations.isEmpty() -> 0
+        filteredStations.isEmpty() -> 1
+        iconsOnly -> STARRED_STATE_GRID
+        else -> STARRED_STATE_LIST
     }
+    StarredBody(
+        stationsCount = stations.size,
+        filterQuery = filterQuery,
+        onFilterQueryChange = { filterQuery = it },
+        searchBarVisible = searchBarVisible,
+        folders = foldersState.folders,
+        activeFolder = activeFolder,
+        effectiveReorder = effectiveReorder,
+        onSelectFolder = { selectedFolder = it },
+        onCreateFolder = { showCreateFolderDialog = true },
+        onFolderLongPress = { editingFolder = it },
+        onDoneReorder = onDoneReorder,
+        starredState = starredState,
+        isRefreshing = isRefreshing && stations.isNotEmpty(),
+        filteredStations = filteredStations,
+        listState = listState,
+        gridState = gridState,
+        onRefresh = onRefresh,
+        onStationClick = onStationClick,
+        onRemoveFavourite = onRemoveFavourite,
+        onMoveStation = { from, to ->
+            val fromUuid = filteredStations.getOrNull(from)?.stationUuid ?: return@StarredBody
+            val toUuid = filteredStations.getOrNull(to)?.stationUuid ?: return@StarredBody
+            val realFrom = stations.indexOfFirst { it.stationUuid == fromUuid }
+            val realTo = stations.indexOfFirst { it.stationUuid == toUuid }
+            if (realFrom >= 0 && realTo >= 0) onMoveStation(realFrom, realTo)
+        },
+        onOpenAddDialog = { showAddDialog = true }
+    )
+    StarredDialogs(
+        showAddDialog = showAddDialog,
+        showCreateFolderDialog = showCreateFolderDialog,
+        editingFolder = editingFolder,
+        favouriteFolders = favouriteFolders,
+        onDismissAdd = { showAddDialog = false },
+        onAddCustomStation = onAddCustomStation,
+        onDismissCreateFolder = { showCreateFolderDialog = false },
+        onDismissEditFolder = { editingFolder = null },
+        onFolderDeleted = { if (selectedFolder == it) selectedFolder = null }
+    )
+}
 
-    Surface(
-        modifier = Modifier.fillMaxSize(),
-        color = MaterialTheme.colorScheme.background
-    ) {
+@Suppress("LongParameterList")
+@Composable
+private fun StarredBody(
+    stationsCount: Int,
+    filterQuery: String,
+    onFilterQueryChange: (String) -> Unit,
+    searchBarVisible: Boolean,
+    folders: List<String>,
+    activeFolder: String?,
+    effectiveReorder: Boolean,
+    onSelectFolder: (String?) -> Unit,
+    onCreateFolder: () -> Unit,
+    onFolderLongPress: (String) -> Unit,
+    onDoneReorder: () -> Unit,
+    starredState: Int,
+    isRefreshing: Boolean,
+    filteredStations: List<DataRadioStation>,
+    listState: LazyListState,
+    gridState: LazyGridState,
+    onRefresh: () -> Unit,
+    onStationClick: (DataRadioStation) -> Unit,
+    onRemoveFavourite: (DataRadioStation) -> Unit,
+    onMoveStation: (Int, Int) -> Unit,
+    onOpenAddDialog: () -> Unit
+) {
+    val ctx = LocalContext.current
+    val isLowMemory = remember(ctx) { DevicePerformance.isLowMemoryDevice(ctx) }
+    val fadeEnabled = remember(ctx) { DevicePerformance.isFadeEnabled(ctx) }
+
+    Surface(modifier = Modifier.fillMaxSize(), color = MaterialTheme.colorScheme.background) {
         Box(modifier = Modifier.fillMaxSize()) {
             Column(modifier = Modifier.fillMaxSize()) {
-                if (stations.size > SEARCH_FILTER_MIN_STATIONS || filterQuery.isNotEmpty()) {
+                if (stationsCount > SEARCH_FILTER_MIN_STATIONS || filterQuery.isNotEmpty()) {
                     CollapsibleHeader(visible = searchBarVisible) {
-                        StarredFilterField(
-                            filterQuery = filterQuery,
-                            onFilterQueryChange = { filterQuery = it }
-                        )
+                        StarredFilterField(filterQuery = filterQuery, onFilterQueryChange = onFilterQueryChange)
                     }
                 }
-
-                val ctx = LocalContext.current
-                val isLowMemory = remember(ctx) { DevicePerformance.isLowMemoryDevice(ctx) }
-                val fadeEnabled = remember(ctx) { DevicePerformance.isFadeEnabled(ctx) }
-                val starredState = when {
-                    stations.isEmpty() -> 0
-                    filteredStations.isEmpty() -> 1
-                    iconsOnly -> STARRED_STATE_GRID
-                    else -> STARRED_STATE_LIST
+                if (stationsCount > 0 || folders.isNotEmpty()) {
+                    StarredControlsBar(
+                        folders = folders,
+                        selectedFolder = activeFolder,
+                        reorderMode = effectiveReorder,
+                        onSelectFolder = onSelectFolder,
+                        onCreateFolder = onCreateFolder,
+                        onFolderLongPress = onFolderLongPress,
+                        onDoneReorder = onDoneReorder
+                    )
                 }
                 StarredContentArea(
                     starredState = starredState,
-                    isRefreshing = isRefreshing && stations.isNotEmpty(),
+                    isRefreshing = isRefreshing,
                     fadeEnabled = fadeEnabled,
                     isLowMemory = isLowMemory,
                     filteredStations = filteredStations,
+                    reorderMode = effectiveReorder,
                     listState = listState,
                     gridState = gridState,
                     modifier = Modifier.weight(1f).fillMaxWidth().dismissFocusOnTapOutside(),
                     onRefresh = onRefresh,
                     onStationClick = onStationClick,
-                    onRemoveFavourite = onRemoveFavourite
+                    onRemoveFavourite = onRemoveFavourite,
+                    onMoveStation = onMoveStation
                 )
             }
-
             FloatingActionButton(
-                onClick = { showAddDialog = true },
-                modifier = Modifier
-                    .align(Alignment.BottomEnd)
-                    .padding(16.dp)
+                onClick = onOpenAddDialog,
+                modifier = Modifier.align(Alignment.BottomEnd).padding(16.dp)
             ) {
-                Icon(
-                    painter = painterResource(R.drawable.ic_add_24dp),
-                    contentDescription = "Add custom station"
-                )
+                Icon(painter = painterResource(R.drawable.ic_add_24dp), contentDescription = "Add custom station")
             }
         }
     }
+}
 
+@Composable
+private fun rememberFilteredStarredStations(
+    stations: List<DataRadioStation>,
+    filterQuery: String,
+    activeFolder: String?,
+    assignments: Map<String, String>
+): List<DataRadioStation> = remember(stations, filterQuery, activeFolder, assignments) {
+    val folderFiltered = if (activeFolder == null) {
+        stations
+    } else {
+        stations.filter { assignments[it.stationUuid] == activeFolder }
+    }
+    io.github.antonldev.radiodroid3.station.StationFilterHelpers.filterLocalStations(
+        folderFiltered,
+        filterQuery
+    )
+}
+
+@Composable
+private fun StarredDialogs(
+    showAddDialog: Boolean,
+    showCreateFolderDialog: Boolean,
+    editingFolder: String?,
+    favouriteFolders: FavouriteFolders,
+    onDismissAdd: () -> Unit,
+    onAddCustomStation: (name: String, streamUrl: String, tags: String, iconUrl: String) -> Unit,
+    onDismissCreateFolder: () -> Unit,
+    onDismissEditFolder: () -> Unit,
+    onFolderDeleted: (String) -> Unit
+) {
     if (showAddDialog) {
         AddCustomStationDialog(
-            onDismiss = { showAddDialog = false },
+            onDismiss = onDismissAdd,
             onAdd = { name, url, tags, iconUrl ->
                 onAddCustomStation(name, url, tags, iconUrl)
-                showAddDialog = false
+                onDismissAdd()
+            }
+        )
+    }
+    if (showCreateFolderDialog) {
+        FolderNameDialog(
+            title = "New folder",
+            confirmLabel = "Create",
+            onDismiss = onDismissCreateFolder,
+            onConfirm = { name ->
+                favouriteFolders.createFolder(name)
+                onDismissCreateFolder()
+            }
+        )
+    }
+    if (editingFolder != null) {
+        FolderNameDialog(
+            title = "Edit folder",
+            initialName = editingFolder,
+            onDismiss = onDismissEditFolder,
+            onConfirm = { newName ->
+                favouriteFolders.renameFolder(editingFolder, newName)
+                onDismissEditFolder()
+            },
+            onDelete = {
+                favouriteFolders.deleteFolder(editingFolder)
+                onFolderDeleted(editingFolder)
+                onDismissEditFolder()
             }
         )
     }
@@ -340,12 +503,14 @@ private fun StarredContentArea(
     fadeEnabled: Boolean,
     isLowMemory: Boolean,
     filteredStations: List<DataRadioStation>,
+    reorderMode: Boolean,
     listState: LazyListState,
     gridState: LazyGridState,
     modifier: Modifier = Modifier,
     onRefresh: () -> Unit,
     onStationClick: (DataRadioStation) -> Unit,
-    onRemoveFavourite: (DataRadioStation) -> Unit
+    onRemoveFavourite: (DataRadioStation) -> Unit,
+    onMoveStation: (Int, Int) -> Unit
 ) {
     PullToRefreshBox(
         isRefreshing = isRefreshing,
@@ -372,15 +537,19 @@ private fun StarredContentArea(
                     filteredStations = filteredStations,
                     gridState = gridState,
                     isLowMemory = isLowMemory,
+                    reorderMode = reorderMode,
                     onStationClick = onStationClick,
-                    onRemoveFavourite = onRemoveFavourite
+                    onRemoveFavourite = onRemoveFavourite,
+                    onMoveStation = onMoveStation
                 )
                 else -> StarredStationList(
                     filteredStations = filteredStations,
                     listState = listState,
                     isLowMemory = isLowMemory,
+                    reorderMode = reorderMode,
                     onStationClick = onStationClick,
-                    onRemoveFavourite = onRemoveFavourite
+                    onRemoveFavourite = onRemoveFavourite,
+                    onMoveStation = onMoveStation
                 )
             }
         }
@@ -422,8 +591,10 @@ private fun StarredIconsGrid(
     filteredStations: List<DataRadioStation>,
     gridState: LazyGridState,
     isLowMemory: Boolean,
+    reorderMode: Boolean,
     onStationClick: (DataRadioStation) -> Unit,
-    onRemoveFavourite: (DataRadioStation) -> Unit
+    onRemoveFavourite: (DataRadioStation) -> Unit,
+    onMoveStation: (Int, Int) -> Unit
 ) {
     LazyVerticalGrid(
         columns = GridCells.Adaptive(minSize = 104.dp),
@@ -436,10 +607,15 @@ private fun StarredIconsGrid(
         itemsIndexed(
             items = filteredStations,
             key = { index, item -> item.stationUuid.ifBlank { "custom_$index" } }
-        ) { _, station ->
+        ) { index, station ->
             StarredIconTile(
                 station = station,
                 modifier = if (isLowMemory) Modifier else Modifier.animateItem(),
+                reorderMode = reorderMode,
+                canMoveUp = index > 0,
+                canMoveDown = index < filteredStations.lastIndex,
+                onMoveUp = { onMoveStation(index, index - 1) },
+                onMoveDown = { onMoveStation(index, index + 1) },
                 onClick = { onStationClick(station) },
                 onRemove = { onRemoveFavourite(station) }
             )
@@ -452,8 +628,10 @@ private fun StarredStationList(
     filteredStations: List<DataRadioStation>,
     listState: LazyListState,
     isLowMemory: Boolean,
+    reorderMode: Boolean,
     onStationClick: (DataRadioStation) -> Unit,
-    onRemoveFavourite: (DataRadioStation) -> Unit
+    onRemoveFavourite: (DataRadioStation) -> Unit,
+    onMoveStation: (Int, Int) -> Unit
 ) {
     LazyColumn(
         state = listState,
@@ -464,14 +642,28 @@ private fun StarredStationList(
         itemsIndexed(
             items = filteredStations,
             key = { index, item -> item.stationUuid.ifBlank { "custom_$index" } }
-        ) { _, station ->
-            SwipeableStationRowCard(
-                station = station,
-                modifier = if (isLowMemory) Modifier else Modifier.animateItem(),
-                onClick = { onStationClick(station) },
-                onDismiss = { onRemoveFavourite(station) },
-                isFavourite = true
-            )
+        ) { index, station ->
+            Row(
+                modifier = if (isLowMemory) Modifier.fillMaxWidth() else Modifier.fillMaxWidth().animateItem(),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(4.dp)
+            ) {
+                if (reorderMode) {
+                    ReorderStepControls(
+                        canMoveUp = index > 0,
+                        canMoveDown = index < filteredStations.lastIndex,
+                        onMoveUp = { onMoveStation(index, index - 1) },
+                        onMoveDown = { onMoveStation(index, index + 1) }
+                    )
+                }
+                SwipeableStationRowCard(
+                    station = station,
+                    modifier = Modifier.weight(1f),
+                    onClick = { onStationClick(station) },
+                    onDismiss = { onRemoveFavourite(station) },
+                    isFavourite = true
+                )
+            }
         }
     }
 }
@@ -481,6 +673,11 @@ private fun StarredStationList(
 private fun StarredIconTile(
     station: DataRadioStation,
     modifier: Modifier = Modifier,
+    reorderMode: Boolean,
+    canMoveUp: Boolean,
+    canMoveDown: Boolean,
+    onMoveUp: () -> Unit,
+    onMoveDown: () -> Unit,
     onClick: () -> Unit,
     onRemove: () -> Unit
 ) {
@@ -488,23 +685,40 @@ private fun StarredIconTile(
     val app = context.applicationContext as? RadioDroidApp
     val favouriteManager = remember(app) { app?.favouriteManager }
     val historyManager = remember(app) { app?.historyManager }
+    val favouriteFolders = remember(app) { app?.favouriteFolders }
     var showMenu by remember { mutableStateOf(false) }
     var showCustomIconDialog by remember(station.stationUuid) { mutableStateOf(false) }
+    var showFolderDialog by remember(station.stationUuid) { mutableStateOf(false) }
 
     Box(modifier = modifier) {
-        StarredIconTileCard(
-            station = station,
-            onClick = onClick,
-            onOpenMenu = { showMenu = true }
-        )
+        Column(horizontalAlignment = Alignment.CenterHorizontally) {
+            StarredIconTileCard(
+                station = station,
+                onClick = onClick,
+                onOpenMenu = { showMenu = true }
+            )
+            if (reorderMode) {
+                ReorderStepControls(
+                    canMoveUp = canMoveUp,
+                    canMoveDown = canMoveDown,
+                    onMoveUp = onMoveUp,
+                    onMoveDown = onMoveDown
+                )
+            }
+        }
 
         StarredIconTileMenu(
             expanded = showMenu,
             canChangeIcon = favouriteManager != null,
+            canMoveFolder = favouriteFolders != null,
             onDismiss = { showMenu = false },
             onChangeIcon = {
                 showMenu = false
                 showCustomIconDialog = true
+            },
+            onMoveFolder = {
+                showMenu = false
+                showFolderDialog = true
             },
             onRemove = {
                 showMenu = false
@@ -526,6 +740,19 @@ private fun StarredIconTile(
                     historyManager = historyManager
                 )
                 showCustomIconDialog = false
+            }
+        )
+    }
+
+    if (showFolderDialog && favouriteFolders != null) {
+        val foldersState by favouriteFolders.state.collectAsStateWithLifecycle()
+        FolderAssignDialog(
+            folders = foldersState.folders,
+            currentFolder = foldersState.assignments[station.stationUuid],
+            onDismiss = { showFolderDialog = false },
+            onAssign = { folder ->
+                favouriteFolders.assignStation(station.stationUuid, folder)
+                showFolderDialog = false
             }
         )
     }
@@ -599,8 +826,10 @@ private fun StarredIconTileCard(
 private fun StarredIconTileMenu(
     expanded: Boolean,
     canChangeIcon: Boolean,
+    canMoveFolder: Boolean,
     onDismiss: () -> Unit,
     onChangeIcon: () -> Unit,
+    onMoveFolder: () -> Unit,
     onRemove: () -> Unit
 ) {
     DropdownMenu(expanded = expanded, onDismissRequest = onDismiss) {
@@ -608,6 +837,12 @@ private fun StarredIconTileMenu(
             DropdownMenuItem(
                 text = { Text(stringResource(R.string.context_menu_change_icon)) },
                 onClick = onChangeIcon
+            )
+        }
+        if (canMoveFolder) {
+            DropdownMenuItem(
+                text = { Text("Move to folder") },
+                onClick = onMoveFolder
             )
         }
         DropdownMenuItem(

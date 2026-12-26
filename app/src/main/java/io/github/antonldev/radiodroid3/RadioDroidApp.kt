@@ -40,6 +40,8 @@ class RadioDroidApp : Application() {
         private set
     lateinit var favouriteManager: FavouriteManager
         private set
+    lateinit var favouriteFolders: FavouriteFolders
+        private set
     lateinit var recordingsManager: RecordingsManager
         private set
     lateinit var fallbackStationsManager: FallbackStationsManager
@@ -107,6 +109,7 @@ class RadioDroidApp : Application() {
 
         historyManager = HistoryManager(this)
         favouriteManager = FavouriteManager(this)
+        favouriteFolders = FavouriteFolders(this)
         fallbackStationsManager = FallbackStationsManager(this)
         recordingsManager = RecordingsManager(this)
         alarmManager = RadioAlarmManager(this)

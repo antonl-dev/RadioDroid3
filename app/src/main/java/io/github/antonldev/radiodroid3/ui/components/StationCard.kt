@@ -93,6 +93,7 @@ fun StationRowCard(
     val app = context.applicationContext as? RadioDroidApp
     val favouriteManager = app?.favouriteManager
     val historyManager = app?.historyManager
+    val favouriteFolders = app?.favouriteFolders
     val prefs = remember(context) { PreferenceManager.getDefaultSharedPreferences(context.applicationContext) }
     val useCircularIcons = remember(prefs) { prefs.getBoolean("circular_icons", false) }
     val shouldLoadIcons = remember(context) { Utils.shouldLoadIcons(context) }
@@ -102,6 +103,7 @@ fun StationRowCard(
 
     var infoExpanded by remember(station.stationUuid) { mutableStateOf(false) }
     var showCustomIconDialog by remember(station.stationUuid) { mutableStateOf(false) }
+    var showFolderDialog by remember(station.stationUuid) { mutableStateOf(false) }
     val haptic = LocalHapticFeedback.current
     val favouriteUuids by favouriteManager?.stationUuidsFlow?.collectAsState()
         ?: remember { mutableStateOf(emptySet()) }
@@ -150,23 +152,62 @@ fun StationRowCard(
             onFavouriteToggled = onFavouriteToggled,
             onToggleInfo = { infoExpanded = !infoExpanded },
             onOpenCustomIcon = { showCustomIconDialog = true },
+            onOpenFolder = if (starred && favouriteFolders != null) ({ showFolderDialog = true }) else null,
             onSelectVariant = onSelectVariant
         )
     }
 
+    StationRowCardDialogs(
+        stationUuid = displayStation.stationUuid,
+        initialIconUrl = displayStation.iconUrl,
+        showCustomIconDialog = showCustomIconDialog,
+        showFolderDialog = showFolderDialog,
+        favouriteManager = favouriteManager,
+        historyManager = historyManager,
+        favouriteFolders = favouriteFolders,
+        onDismissCustomIcon = { showCustomIconDialog = false },
+        onDismissFolder = { showFolderDialog = false }
+    )
+}
+
+@Composable
+private fun StationRowCardDialogs(
+    stationUuid: String,
+    initialIconUrl: String,
+    showCustomIconDialog: Boolean,
+    showFolderDialog: Boolean,
+    favouriteManager: io.github.antonldev.radiodroid3.FavouriteManager?,
+    historyManager: io.github.antonldev.radiodroid3.HistoryManager?,
+    favouriteFolders: io.github.antonldev.radiodroid3.FavouriteFolders?,
+    onDismissCustomIcon: () -> Unit,
+    onDismissFolder: () -> Unit
+) {
     if (showCustomIconDialog && favouriteManager != null) {
         CustomIconDialog(
-            stationUuid = displayStation.stationUuid,
-            initialIconUrl = displayStation.iconUrl,
-            onDismiss = { showCustomIconDialog = false },
+            stationUuid = stationUuid,
+            initialIconUrl = initialIconUrl,
+            onDismiss = onDismissCustomIcon,
             onSave = { newIconUrl ->
                 applyCustomStationIcon(
                     favouriteManager = favouriteManager,
-                    stationUuid = displayStation.stationUuid,
+                    stationUuid = stationUuid,
                     newIconUrl = newIconUrl,
                     historyManager = historyManager
                 )
-                showCustomIconDialog = false
+                onDismissCustomIcon()
+            }
+        )
+    }
+
+    if (showFolderDialog && favouriteFolders != null) {
+        val foldersState by favouriteFolders.state.collectAsState()
+        FolderAssignDialog(
+            folders = foldersState.folders,
+            currentFolder = foldersState.assignments[stationUuid],
+            onDismiss = onDismissFolder,
+            onAssign = { folder ->
+                favouriteFolders.assignStation(stationUuid, folder)
+                onDismissFolder()
             }
         )
     }
@@ -209,6 +250,7 @@ private fun StationRowCardBody(
     onFavouriteToggled: (() -> Unit)?,
     onToggleInfo: () -> Unit,
     onOpenCustomIcon: () -> Unit,
+    onOpenFolder: (() -> Unit)?,
     onSelectVariant: ((DataRadioStation) -> Unit)?
 ) {
     Column(modifier = Modifier.fillMaxWidth()) {
@@ -238,7 +280,8 @@ private fun StationRowCardBody(
                 canChangeIcon = canChangeIcon,
                 onFavouriteToggled = onFavouriteToggled,
                 onToggleInfo = onToggleInfo,
-                onOpenCustomIcon = onOpenCustomIcon
+                onOpenCustomIcon = onOpenCustomIcon,
+                onOpenFolder = onOpenFolder
             )
         }
         StationExpandableDetails(
@@ -352,7 +395,8 @@ private fun StationOverflowMenu(
     canChangeIcon: Boolean,
     onFavouriteToggled: (() -> Unit)?,
     onToggleInfo: () -> Unit,
-    onOpenCustomIcon: () -> Unit
+    onOpenCustomIcon: () -> Unit,
+    onOpenFolder: (() -> Unit)?
 ) {
     val context = LocalContext.current
     var menuExpanded by remember { mutableStateOf(false) }
@@ -401,6 +445,12 @@ private fun StationOverflowMenu(
                 DropdownMenuItem(
                     text = { Text(stringResource(R.string.context_menu_change_icon)) },
                     onClick = dismissAnd(onOpenCustomIcon)
+                )
+            }
+            if (onOpenFolder != null) {
+                DropdownMenuItem(
+                    text = { Text("Move to folder") },
+                    onClick = dismissAnd(onOpenFolder)
                 )
             }
             if (activity != null) {
