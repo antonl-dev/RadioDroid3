@@ -36,27 +36,30 @@ data class DirectoryStationEntity(
     val hls: Boolean
 ) {
     fun toDataRadioStation(): DataRadioStation {
+        // Read through `entity`: inside apply, bare names would resolve to the
+        // DataRadioStation receiver and assign each field to itself.
+        val entity = this
         return DataRadioStation().apply {
-            this.stationUuid = stationUuid
-            this.changeUuid = changeUuid
-            this.name = name
-            this.streamUrl = streamUrl.ifBlank { streamUrlResolved }
-            this.streamUrlResolved = streamUrlResolved
-            this.homePageUrl = homePageUrl
-            this.iconUrl = iconUrl
-            this.country = country
-            this.countryCode = countryCode
-            this.state = state
-            this.tagsAll = tagsAll
-            this.language = language
-            this.votes = votes
-            this.clickCount = clickCount
-            this.clickTrend = clickTrend
-            this.bitrate = bitrate
-            this.codec = codec
-            this.working = working
-            this.sslError = sslError
-            this.hls = hls
+            stationUuid = entity.stationUuid
+            changeUuid = entity.changeUuid
+            name = entity.name
+            streamUrl = entity.streamUrl.ifBlank { entity.streamUrlResolved }
+            streamUrlResolved = entity.streamUrlResolved
+            homePageUrl = entity.homePageUrl
+            iconUrl = entity.iconUrl
+            country = entity.country
+            countryCode = entity.countryCode
+            state = entity.state
+            tagsAll = entity.tagsAll
+            language = entity.language
+            votes = entity.votes
+            clickCount = entity.clickCount
+            clickTrend = entity.clickTrend
+            bitrate = entity.bitrate
+            codec = entity.codec
+            working = entity.working
+            sslError = entity.sslError
+            hls = entity.hls
         }
     }
 }
