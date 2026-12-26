@@ -28,6 +28,7 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import io.github.antonldev.radiodroid3.FavouriteManager
+import io.github.antonldev.radiodroid3.HistoryManager
 import io.github.antonldev.radiodroid3.R
 import io.github.antonldev.radiodroid3.service.PlayerEvents
 import io.github.antonldev.radiodroid3.service.PlayerServiceUtil
@@ -36,9 +37,11 @@ import io.github.antonldev.radiodroid3.utils.CustomStationIconHelper
 internal fun applyCustomStationIcon(
     favouriteManager: FavouriteManager,
     stationUuid: String,
-    newIconUrl: String
+    newIconUrl: String,
+    historyManager: HistoryManager? = null
 ) {
     favouriteManager.updateStationIcon(stationUuid, newIconUrl)
+    historyManager?.updateStationIcon(stationUuid, newIconUrl)
     val playingStation = PlayerServiceUtil.getCurrentStation()
     if (playingStation?.stationUuid == stationUuid) {
         playingStation.iconUrl = newIconUrl

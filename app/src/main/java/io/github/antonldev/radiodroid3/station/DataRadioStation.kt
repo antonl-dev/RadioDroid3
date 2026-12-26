@@ -215,6 +215,19 @@ class DataRadioStation : Parcelable {
         working = station.working
     }
 
+    /** Returns a copy of this station with [iconUrl] replaced by [newIconUrl]. */
+    fun copyWithIconUrl(newIconUrl: String): DataRadioStation =
+        DataRadioStation().also { copy ->
+            copy.copyPropertiesFrom(this)
+            copy.sslError = sslError
+            copy.hls = hls
+            copy.deletedOnServer = deletedOnServer
+            copy.streamUrlResolved = streamUrlResolved
+            copy.playableUrl = playableUrl
+            copy.queue = queue
+            copy.iconUrl = newIconUrl.trim()
+        }
+
     override fun describeContents(): Int = 0
 
     override fun writeToParcel(dest: Parcel, flags: Int) {

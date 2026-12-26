@@ -92,6 +92,7 @@ fun StationRowCard(
     val activity = context as? FragmentActivity
     val app = context.applicationContext as? RadioDroidApp
     val favouriteManager = app?.favouriteManager
+    val historyManager = app?.historyManager
     val prefs = remember(context) { PreferenceManager.getDefaultSharedPreferences(context.applicationContext) }
     val useCircularIcons = remember(prefs) { prefs.getBoolean("circular_icons", false) }
     val shouldLoadIcons = remember(context) { Utils.shouldLoadIcons(context) }
@@ -105,6 +106,7 @@ fun StationRowCard(
     val favouriteUuids by favouriteManager?.stationUuidsFlow?.collectAsState()
         ?: remember { mutableStateOf(emptySet()) }
     val starred = isFavourite ?: (station.stationUuid in favouriteUuids)
+    val displayStation = rememberDisplayStation(station, starred, favouriteManager)
 
     val isLowMemory = remember(context) { DevicePerformance.isLowMemoryDevice(context) }
     val animationsEnabled = remember(context) { DevicePerformance.isFadeEnabled(context) }
@@ -135,7 +137,7 @@ fun StationRowCard(
         }
     ) {
         StationRowCardBody(
-            station = station,
+            station = displayStation,
             activity = activity,
             isCurrent = isCurrent,
             starred = starred,
@@ -154,14 +156,41 @@ fun StationRowCard(
 
     if (showCustomIconDialog && favouriteManager != null) {
         CustomIconDialog(
-            stationUuid = station.stationUuid,
-            initialIconUrl = station.iconUrl,
+            stationUuid = displayStation.stationUuid,
+            initialIconUrl = displayStation.iconUrl,
             onDismiss = { showCustomIconDialog = false },
             onSave = { newIconUrl ->
-                applyCustomStationIcon(favouriteManager, station.stationUuid, newIconUrl)
+                applyCustomStationIcon(
+                    favouriteManager = favouriteManager,
+                    stationUuid = displayStation.stationUuid,
+                    newIconUrl = newIconUrl,
+                    historyManager = historyManager
+                )
                 showCustomIconDialog = false
             }
         )
+    }
+}
+
+@Composable
+private fun rememberDisplayStation(
+    station: DataRadioStation,
+    starred: Boolean,
+    favouriteManager: io.github.antonldev.radiodroid3.FavouriteManager?
+): DataRadioStation {
+    val favouriteStations by favouriteManager?.stationsFlow?.collectAsState()
+        ?: remember { mutableStateOf(emptyList()) }
+    return remember(station, starred, favouriteStations) {
+        val favIconUrl = if (starred) {
+            favouriteStations.firstOrNull { it.stationUuid == station.stationUuid }?.iconUrl
+        } else {
+            null
+        }
+        if (favIconUrl != null && favIconUrl != station.iconUrl) {
+            station.copyWithIconUrl(favIconUrl)
+        } else {
+            station
+        }
     }
 }
 

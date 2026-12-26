@@ -4,6 +4,7 @@ import android.content.ContextWrapper
 import io.github.antonldev.radiodroid3.station.DataRadioStation
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertFalse
+import org.junit.jupiter.api.Assertions.assertNotSame
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
 
@@ -79,5 +80,39 @@ class StationSaveManagerTest {
             listOf(station("b", "B dup"), station("c", "C1"), station("c", "C2"))
         )
         assertEquals(listOf("a", "b", "c"), manager.getList().map { it.stationUuid })
+    }
+
+    @Test
+    fun updateStationIcon_emitsNewStationInstanceAndPersistsToStore() {
+        val store = InMemoryStationStore()
+        val manager = StationSaveManager(ContextWrapper(null), store)
+        val original = station("a", "Station A")
+        manager.add(original)
+
+        val beforeFlowList = manager.stationsFlow.value
+        assertTrue(manager.updateStationIcon("a", "  https://example.com/icon.webp  "))
+
+        val afterFlowList = manager.stationsFlow.value
+        assertNotSame(beforeFlowList[0], afterFlowList[0])
+        assertEquals("https://example.com/icon.webp", afterFlowList[0].iconUrl)
+        assertEquals("https://example.com/icon.webp", store.load()?.first()?.iconUrl)
+    }
+
+    @Test
+    fun replaceList_preservesExistingCustomIconUrl() {
+        val store = InMemoryStationStore()
+        val manager = StationSaveManager(ContextWrapper(null), store)
+        manager.add(station("a", "Station A").apply { iconUrl = "https://example.com/custom.webp" })
+        manager.add(station("b", "Station B"))
+
+        manager.replaceList(
+            listOf(
+                station("a", "Station A").apply { iconUrl = "" },
+                station("b", "Station B").apply { iconUrl = "https://server.example/b.png" }
+            )
+        )
+
+        assertEquals("https://example.com/custom.webp", manager.getById("a")?.iconUrl)
+        assertEquals("https://server.example/b.png", manager.getById("b")?.iconUrl)
     }
 }

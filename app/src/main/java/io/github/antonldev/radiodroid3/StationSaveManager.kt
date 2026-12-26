@@ -75,8 +75,9 @@ open class StationSaveManager(
     }
 
     fun updateStationIcon(stationUuid: String, iconUrl: String): Boolean {
-        val target = listStations.firstOrNull { it.stationUuid == stationUuid } ?: return false
-        target.iconUrl = iconUrl.trim()
+        val idx = listStations.indexOfFirst { it.stationUuid == stationUuid }
+        if (idx < 0) return false
+        listStations[idx] = listStations[idx].copyWithIconUrl(iconUrl)
         save()
         notifyStationsChanged()
         return true
@@ -84,11 +85,13 @@ open class StationSaveManager(
 
     fun replaceList(stationsNew: List<DataRadioStation>) {
         for (stationNew in stationsNew) {
-            for (i in listStations.indices) {
-                if (listStations[i].stationUuid == stationNew.stationUuid) {
-                    listStations[i] = stationNew
-                    break
-                }
+            val idx = listStations.indexOfFirst { it.stationUuid == stationNew.stationUuid }
+            if (idx < 0) continue
+            val existingIcon = listStations[idx].iconUrl
+            listStations[idx] = if (existingIcon.isNotBlank() && existingIcon != stationNew.iconUrl) {
+                stationNew.copyWithIconUrl(existingIcon)
+            } else {
+                stationNew
             }
         }
         save()

@@ -485,9 +485,9 @@ private fun StarredIconTile(
     onRemove: () -> Unit
 ) {
     val context = LocalContext.current
-    val favouriteManager = remember(context) {
-        (context.applicationContext as? RadioDroidApp)?.favouriteManager
-    }
+    val app = context.applicationContext as? RadioDroidApp
+    val favouriteManager = remember(app) { app?.favouriteManager }
+    val historyManager = remember(app) { app?.historyManager }
     var showMenu by remember { mutableStateOf(false) }
     var showCustomIconDialog by remember(station.stationUuid) { mutableStateOf(false) }
 
@@ -519,7 +519,12 @@ private fun StarredIconTile(
             initialIconUrl = station.iconUrl,
             onDismiss = { showCustomIconDialog = false },
             onSave = { newIconUrl ->
-                applyCustomStationIcon(favouriteManager, station.stationUuid, newIconUrl)
+                applyCustomStationIcon(
+                    favouriteManager = favouriteManager,
+                    stationUuid = station.stationUuid,
+                    newIconUrl = newIconUrl,
+                    historyManager = historyManager
+                )
                 showCustomIconDialog = false
             }
         )
