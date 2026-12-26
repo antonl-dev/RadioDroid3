@@ -50,6 +50,7 @@ import io.github.antonldev.radiodroid3.IPlayerService
 import io.github.antonldev.radiodroid3.R
 import io.github.antonldev.radiodroid3.RadioDroidApp
 import io.github.antonldev.radiodroid3.Utils
+import io.github.antonldev.radiodroid3.alarm.AlarmBuzzer
 import io.github.antonldev.radiodroid3.history.TrackHistoryEntry
 import io.github.antonldev.radiodroid3.history.TrackHistoryRepository
 import io.github.antonldev.radiodroid3.players.EqualizerManager
@@ -89,6 +90,7 @@ class PlayerService : JobIntentService(), RadioPlayer.PlayerListener {
     private val meteredWarningBypass = MeteredWarningBypass()
 
     private lateinit var sleepTimer: SleepTimer
+    private lateinit var alarmWatchdog: AlarmWatchdog
 
     private var liveInfo = StreamLiveInfo(null)
     private var streamInfo: ShoutcastInfo? = null
@@ -152,6 +154,8 @@ class PlayerService : JobIntentService(), RadioPlayer.PlayerListener {
 
         @Throws(RemoteException::class)
         override fun Play(isAlarm: Boolean) {
+            // An alarm starts the watch; any other play request comes from the user.
+            onMainThread { if (isAlarm) alarmWatchdog.arm() else alarmWatchdog.disarm() }
             this@PlayerService.playCurrentStation(isAlarm)
         }
 
@@ -308,6 +312,25 @@ class PlayerService : JobIntentService(), RadioPlayer.PlayerListener {
         onExpired = ::onSleepTimerExpired
     )
 
+    private fun createAlarmWatchdog() = AlarmWatchdog(
+        graceMs = ALARM_PLAYBACK_GRACE_MS,
+        scheduler = object : AlarmWatchdog.Scheduler {
+            override fun schedule(delayMs: Long, task: Runnable) {
+                handler.postDelayed(task, delayMs)
+            }
+
+            override fun cancel(task: Runnable) = handler.removeCallbacks(task)
+        },
+        // Posted so the fallback never runs in the middle of pause() or a state change.
+        onFallback = { handler.post(::onAlarmNotHeard) }
+    )
+
+    private fun onAlarmNotHeard() {
+        Log.w(TAG, "Alarm station is not playing, switching to the fallback alarm sound")
+        stop()
+        AlarmBuzzer.ring(itsContext)
+    }
+
     private fun onSleepTimerExpired() {
         stop()
         Toast.makeText(itsContext, R.string.notify_sleep_timer_stopped, Toast.LENGTH_SHORT).show()
@@ -347,6 +370,7 @@ class PlayerService : JobIntentService(), RadioPlayer.PlayerListener {
         handler = Handler(mainLooper)
         itsContext = this
         sleepTimer = createSleepTimer()
+        alarmWatchdog = createAlarmWatchdog()
         meteredConnectionHandler = MeteredConnectionHandler(
             context = this,
             handler = handler,
@@ -528,7 +552,10 @@ class PlayerService : JobIntentService(), RadioPlayer.PlayerListener {
             notificationController.downloadIcon(currentStation) { updateNotification() }
         }
 
-        if (acquireAudioFocus()) {
+        // Recent Android versions refuse media audio focus to an app woken in the background,
+        // so an alarm asks with the alarm usage, and plays even if focus is still refused:
+        // the alarm watchdog then checks that the station is really heard.
+        if (acquireAudioFocus(forAlarm = isAlarm) || isAlarm) {
             enableMediaSession()
             liveInfo = StreamLiveInfo(null)
             streamInfo = null
@@ -542,6 +569,7 @@ class PlayerService : JobIntentService(), RadioPlayer.PlayerListener {
             Log.d(TAG, "pausing playback, reason $pauseReason")
         }
 
+        onMainThread { alarmWatchdog.onPaused(pauseReason) }
         this.pauseReason = pauseReason
         volumeFader.cancel()
         meteredConnectionHandler.forceStopAudioWarning()
@@ -560,6 +588,7 @@ class PlayerService : JobIntentService(), RadioPlayer.PlayerListener {
     }
 
     fun next() {
+        onMainThread { alarmWatchdog.disarm() }
         val current = currentStation ?: return
         setMediaPlaybackState(PlaybackStateCompat.STATE_SKIPPING_TO_NEXT)
         val station = current.queue?.getNextById(current.stationUuid) ?: return
@@ -571,6 +600,7 @@ class PlayerService : JobIntentService(), RadioPlayer.PlayerListener {
     }
 
     fun previous() {
+        onMainThread { alarmWatchdog.disarm() }
         val current = currentStation ?: return
         val station = current.queue?.getPreviousById(current.stationUuid) ?: return
         if (radioPlayer?.isPlaying() == true) {
@@ -606,6 +636,7 @@ class PlayerService : JobIntentService(), RadioPlayer.PlayerListener {
 
     fun stop() {
         if (BuildConfig.DEBUG) Log.d(TAG, "stopping playback.")
+        onMainThread { alarmWatchdog.disarm() }
 
         this.pauseReason = PauseReason.NONE
         meteredWarningBypass.reset()
@@ -676,12 +707,12 @@ class PlayerService : JobIntentService(), RadioPlayer.PlayerListener {
         }
     }
 
-    private fun acquireAudioFocus(): Boolean {
+    private fun acquireAudioFocus(forAlarm: Boolean = false): Boolean {
         if (BuildConfig.DEBUG) Log.d(TAG, "acquiring audio focus.")
-        val granted = audioFocus.request()
+        val granted = audioFocus.request(forAlarm)
         if (!granted) {
             Log.e(TAG, "acquiring audio focus failed!")
-            toastOnUi(R.string.error_grant_audiofocus)
+            if (!forAlarm) toastOnUi(R.string.error_grant_audiofocus)
         }
         return granted
     }
@@ -730,6 +761,7 @@ class PlayerService : JobIntentService(), RadioPlayer.PlayerListener {
                 PlayState.Paused -> {
                 }
                 PlayState.Playing -> {
+                    alarmWatchdog.onPlaying()
                     enableMediaSession()
                     EqualizerManager.attachToSession(itsContext, audioSessionId)
                     if (!volumeFader.fadeInIfPlanned(FULL_VOLUME)) {
@@ -746,7 +778,9 @@ class PlayerService : JobIntentService(), RadioPlayer.PlayerListener {
                     itsContext.sendBroadcast(i)
                 }
                 else -> {
-                    if (status != PlayState.PrePlaying) {
+                    if (status == PlayState.PrePlaying) {
+                        alarmWatchdog.onBuffering()
+                    } else {
                         disableMediaSession()
                     }
                     if (audioSessionId > 0) {
@@ -760,6 +794,7 @@ class PlayerService : JobIntentService(), RadioPlayer.PlayerListener {
                         itsContext.sendBroadcast(i)
                     }
                     if (status == PlayState.Idle) {
+                        alarmWatchdog.onPlaybackFailed()
                         stop()
                     }
                 }
@@ -888,5 +923,8 @@ class PlayerService : JobIntentService(), RadioPlayer.PlayerListener {
         private const val FULL_VOLUME = AudioFocusPolicy.FULL_VOLUME
         private const val VOLUME_FADE_OUT_DURATION_MS = 220L
         private const val REPLAY_RESUME_DELAY_MS = 300L
+
+        /** How long an alarm station may take to start, or stay silent, before the fallback sound rings. */
+        private const val ALARM_PLAYBACK_GRACE_MS = 30_000L
     }
 }

@@ -329,8 +329,8 @@
     <string name="refresh">Rafraîchir</string>
 
     <string name="alarm_backup">Alarme alternative</string>
-    <string name="alarm_fallback_info">L\'alarme du système adoptée comme station radio sélectionnée n’a pas été chargée</string>
-    <string name="alarm_back_desc">Système d\'alarme alternatif adopté lorsque la station radio ne se charge pas</string>
+    <string name="alarm_fallback_info">La station de radio n’a pas pu être lue, la sonnerie d’alarme la remplace</string>
+    <string name="alarm_back_desc">Sonnerie qui retentit quand la station de radio d’un réveil ne peut pas être lue</string>
     
     <string name="context_menu_share">@string/detail_share</string>
     <string name="context_menu_visit_homepage">@string/action_station_visit_website</string>
