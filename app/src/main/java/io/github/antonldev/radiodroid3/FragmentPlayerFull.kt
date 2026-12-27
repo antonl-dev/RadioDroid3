@@ -460,7 +460,7 @@ class FragmentPlayerFull : Fragment() {
         val sharedPref = PreferenceManager.getDefaultSharedPreferences(radioDroidApp)
         val lastFMApiKey = sharedPref.getString("last_fm_api_key", "") ?: ""
 
-        if (liveInfo.artist.isNullOrEmpty() || liveInfo.track.isNullOrEmpty() || lastFMApiKey.isEmpty()) {
+        if (liveInfo.artist.isNullOrEmpty() || liveInfo.track.isNullOrEmpty()) {
             val artUrl = if (station.hasIcon()) station.iconUrl else null
             val fresh = forceAlbumArtRefresh
             forceAlbumArtRefresh = false
