@@ -408,7 +408,7 @@
         search:ignore="true"
         android:key="pref_category_other">
 
-        <androidx.preference.EditTextPreference
+        <io.github.antonldev.radiodroid3.views.LastFmApiKeyPreference
             android:key="last_fm_api_key"
             android:title="@string/settings_lastfm_api_key"
             android:summary="@string/settings_lastfm_api_key_desc"/>

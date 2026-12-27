@@ -30,8 +30,13 @@ import com.mikepenz.iconics.typeface.library.googlematerial.GoogleMaterial
 import io.github.antonldev.radiodroid3.ActivityMain.Companion.FRAGMENT_FROM_BACKSTACK
 import io.github.antonldev.radiodroid3.interfaces.IApplicationSelected
 import io.github.antonldev.radiodroid3.proxy.ProxySettingsDialog
+import io.github.antonldev.radiodroid3.station.live.metadata.lastfm.KeyCheckResult
+import io.github.antonldev.radiodroid3.station.live.metadata.lastfm.LfmApiKeyVerifier
+import io.github.antonldev.radiodroid3.station.live.metadata.lastfm.LfmKeyStatusCache
 import io.github.antonldev.radiodroid3.ui.components.showMaterialEditTextPreferenceDialog
 import io.github.antonldev.radiodroid3.ui.components.showMaterialListPreferenceDialog
+import io.github.antonldev.radiodroid3.views.LastFmApiKeyPreference
+import okhttp3.Call
 import io.github.antonldev.radiodroid3.utils.BackupManager
 import io.github.antonldev.radiodroid3.utils.LocalCountryHelper
 import android.text.method.LinkMovementMethod
@@ -312,7 +317,11 @@ class FragmentSettings : PreferenceFragmentCompat(),
         }
     }
 
+    private val handler = android.os.Handler(android.os.Looper.getMainLooper())
+    private var activeLastFmCall: Call? = null
+
     private fun setupOtherPreferences() {
+        setupLastFmApiKeyPreference()
         findPreference<Preference>("show_statistics")?.setOnPreferenceClickListener {
             (requireActivity() as ActivityMain).toolbar?.setTitle(R.string.settings_statistics)
             val f = FragmentServerInfo()
@@ -341,6 +350,67 @@ class FragmentSettings : PreferenceFragmentCompat(),
             false
         }
     }
+
+    private fun setupLastFmApiKeyPreference() {
+        val pref = findPreference<LastFmApiKeyPreference>("last_fm_api_key") ?: return
+        val prefs = preferenceManager.sharedPreferences ?: return
+        val currentKey = prefs.getString("last_fm_api_key", "")?.trim().orEmpty()
+
+        if (currentKey.isEmpty()) {
+            pref.verificationState = LastFmApiKeyPreference.VerificationState.Empty
+        } else {
+            val cached = LfmKeyStatusCache.load(prefs, currentKey)
+            if (cached != null) {
+                pref.verificationState = cached.toVerificationState()
+            } else {
+                verifyLastFmApiKey(pref, currentKey)
+            }
+        }
+
+        pref.onRefreshClick = {
+            val keyToCheck = preferenceManager.sharedPreferences
+                ?.getString("last_fm_api_key", "")?.trim().orEmpty()
+            if (keyToCheck.isEmpty()) {
+                LfmKeyStatusCache.clear(prefs)
+                pref.verificationState = LastFmApiKeyPreference.VerificationState.Empty
+            } else {
+                verifyLastFmApiKey(pref, keyToCheck)
+            }
+        }
+
+        pref.setOnPreferenceChangeListener { _, newValue ->
+            val newKey = (newValue as? String)?.trim().orEmpty()
+            if (newKey.isEmpty()) {
+                activeLastFmCall?.cancel()
+                LfmKeyStatusCache.clear(prefs)
+                pref.verificationState = LastFmApiKeyPreference.VerificationState.Empty
+            } else {
+                verifyLastFmApiKey(pref, newKey)
+            }
+            true
+        }
+    }
+
+    private fun verifyLastFmApiKey(pref: LastFmApiKeyPreference, apiKey: String) {
+        val app = requireActivity().application as? RadioDroidApp ?: return
+        val prefs = preferenceManager.sharedPreferences ?: return
+        activeLastFmCall?.cancel()
+        pref.verificationState = LastFmApiKeyPreference.VerificationState.Checking
+        activeLastFmCall = LfmApiKeyVerifier(app.httpClient).verifyAsync(apiKey) { result ->
+            LfmKeyStatusCache.save(prefs, apiKey, result)
+            handler.post {
+                if (!isAdded) return@post
+                pref.verificationState = result.toVerificationState()
+            }
+        }
+    }
+
+    private fun KeyCheckResult.toVerificationState(): LastFmApiKeyPreference.VerificationState =
+        when (this) {
+            KeyCheckResult.Valid -> LastFmApiKeyPreference.VerificationState.Valid
+            is KeyCheckResult.Invalid -> LastFmApiKeyPreference.VerificationState.Error(message)
+            is KeyCheckResult.NetworkError -> LastFmApiKeyPreference.VerificationState.Error(message)
+        }
 
     private fun setupUiPreferences() {
         if (isRunningOnTV()) {
@@ -452,6 +522,8 @@ class FragmentSettings : PreferenceFragmentCompat(),
     }
 
     override fun onPause() {
+        activeLastFmCall?.cancel()
+        activeLastFmCall = null
         preferenceManager.sharedPreferences?.unregisterOnSharedPreferenceChangeListener(this)
         super.onPause()
     }

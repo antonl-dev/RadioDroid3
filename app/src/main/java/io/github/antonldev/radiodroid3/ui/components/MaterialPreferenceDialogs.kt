@@ -29,9 +29,11 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.ComposeView
+import androidx.compose.ui.platform.LocalUriHandler
 import androidx.compose.ui.platform.ViewCompositionStrategy
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.input.KeyboardType
+import androidx.compose.ui.text.style.TextDecoration
 import androidx.compose.ui.unit.dp
 import androidx.preference.EditTextPreference
 import androidx.preference.ListPreference
@@ -156,6 +158,7 @@ fun showMaterialEditTextPreferenceDialog(context: Context, preference: EditTextP
     val dialog = ComponentDialog(context)
     dialog.window?.setBackgroundDrawable(ColorDrawable(Color.TRANSPARENT))
     val isNumeric = preference is IntEditTextPreference
+    val isLastFmKey = preference.key == "last_fm_api_key"
 
     val composeView = ComposeView(context).apply {
         setViewCompositionStrategy(ViewCompositionStrategy.DisposeOnDetachedFromWindow)
@@ -189,12 +192,25 @@ fun showMaterialEditTextPreferenceDialog(context: Context, preference: EditTextP
                                 },
                                 modifier = Modifier.fillMaxWidth()
                             )
+                            if (isLastFmKey) {
+                                val uriHandler = LocalUriHandler.current
+                                Text(
+                                    text = stringResource(R.string.settings_lastfm_get_key_hint),
+                                    style = MaterialTheme.typography.bodySmall,
+                                    color = MaterialTheme.colorScheme.primary,
+                                    textDecoration = TextDecoration.Underline,
+                                    modifier = Modifier.clickable {
+                                        uriHandler.openUri("https://www.last.fm/api/account/create")
+                                    }
+                                )
+                            }
                         }
                     },
                     confirmButton = {
                         Button(onClick = {
-                            if (preference.callChangeListener(textValue)) {
-                                preference.text = textValue
+                            val finalValue = if (isLastFmKey) textValue.trim() else textValue
+                            if (preference.callChangeListener(finalValue)) {
+                                preference.text = finalValue
                             }
                             dialog.dismiss()
                         }) {
