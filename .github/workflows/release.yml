@@ -40,13 +40,14 @@ jobs:
 
       - name: Regenerate Baseline Profile on emulator
         continue-on-error: true
+        timeout-minutes: 25
         uses: reactivecircus/android-emulator-runner@v2
         with:
           api-level: 34
           target: google_apis
           arch: x86_64
           profile: pixel_6
-          disable-animations: true
+          disable-animations: false
           emulator-options: -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -camera-back none -camera-front none
           script: |
             ./gradlew :app:generateFreeReleaseBaselineProfile --stacktrace
