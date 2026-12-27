@@ -5,8 +5,11 @@ import android.graphics.Color
 import android.graphics.drawable.ColorDrawable
 import androidx.activity.ComponentDialog
 import androidx.compose.foundation.Canvas
+import androidx.compose.foundation.Image
+import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -17,9 +20,11 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.rememberLazyListState
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
+import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.RadioButton
@@ -39,21 +44,25 @@ import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color as ComposeColor
 import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.ComposeView
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalUriHandler
 import androidx.compose.ui.platform.ViewCompositionStrategy
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.style.TextDecoration
 import androidx.compose.ui.unit.dp
 import androidx.preference.EditTextPreference
 import androidx.preference.ListPreference
+import io.github.antonldev.radiodroid3.CountryFlagsLoader
 import io.github.antonldev.radiodroid3.R
 import io.github.antonldev.radiodroid3.ui.theme.AccentColor
 import io.github.antonldev.radiodroid3.ui.theme.AccentColorConfig
 import io.github.antonldev.radiodroid3.ui.theme.RadioDroidTheme
 import io.github.antonldev.radiodroid3.ui.theme.accentSwatchColors
+import io.github.antonldev.radiodroid3.utils.LocalCountryHelper
 import io.github.antonldev.radiodroid3.views.IntEditTextPreference
 
 fun showMaterialListPreferenceDialog(context: Context, preference: ListPreference) {
@@ -90,7 +99,11 @@ private fun MaterialListPreferenceDialogContent(
     onDismiss: () -> Unit
 ) {
     val currentValue = preference.value
-    val isAccentColor = preference.key == AccentColorConfig.PREF_KEY
+    val listKind = when (preference.key) {
+        AccentColorConfig.PREF_KEY -> ListDialogKind.ACCENT_COLOR
+        LocalCountryHelper.PREF_KEY -> ListDialogKind.LOCAL_COUNTRY
+        else -> ListDialogKind.DEFAULT
+    }
     val isSearchable = entries.size > SEARCHABLE_LIST_MIN_ENTRIES
     var searchQuery by remember { mutableStateOf("") }
     val options = remember(entries, entryValues) {
@@ -137,7 +150,7 @@ private fun MaterialListPreferenceDialogContent(
                 PreferenceOptionsList(
                     options = filteredOptions,
                     currentValue = currentValue,
-                    isAccentColor = isAccentColor,
+                    listKind = listKind,
                     onSelect = selectOption
                 )
             }
@@ -150,11 +163,17 @@ private fun MaterialListPreferenceDialogContent(
     )
 }
 
+private enum class ListDialogKind {
+    DEFAULT,
+    ACCENT_COLOR,
+    LOCAL_COUNTRY
+}
+
 @Composable
 private fun PreferenceOptionsList(
     options: List<Pair<String, String>>,
     currentValue: String?,
-    isAccentColor: Boolean,
+    listKind: ListDialogKind,
     onSelect: (String) -> Unit
 ) {
     val listState = rememberLazyListState()
@@ -170,15 +189,20 @@ private fun PreferenceOptionsList(
             .padding(end = 6.dp)
     ) {
         items(options, key = { it.second }) { (entry, value) ->
-            if (isAccentColor) {
-                AccentColorOptionRow(
+            when (listKind) {
+                ListDialogKind.ACCENT_COLOR -> AccentColorOptionRow(
                     label = entry,
                     prefValue = value,
                     selected = value == currentValue,
                     onClick = { onSelect(value) }
                 )
-            } else {
-                DefaultListOptionRow(
+                ListDialogKind.LOCAL_COUNTRY -> CountryFlagOptionRow(
+                    label = entry,
+                    code = value,
+                    selected = value == currentValue,
+                    onClick = { onSelect(value) }
+                )
+                ListDialogKind.DEFAULT -> DefaultListOptionRow(
                     label = entry,
                     selected = value == currentValue,
                     onClick = { onSelect(value) }
@@ -210,6 +234,67 @@ private fun DefaultListOptionRow(
             text = label,
             style = MaterialTheme.typography.bodyLarge,
             color = MaterialTheme.colorScheme.onSurface
+        )
+    }
+}
+
+@Composable
+private fun CountryFlagOptionRow(
+    label: String,
+    code: String,
+    selected: Boolean,
+    onClick: () -> Unit
+) {
+    val context = LocalContext.current
+    val flagResId = remember(code, context) {
+        if (code == LocalCountryHelper.VALUE_AUTO || code == LocalCountryHelper.VALUE_NONE) {
+            0
+        } else {
+            CountryFlagsLoader.instance.getFlagResId(context, code)
+        }
+    }
+    val flagShape = RoundedCornerShape(4.dp)
+
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .clip(MaterialTheme.shapes.medium)
+            .clickable(onClick = onClick)
+            .padding(horizontal = 8.dp, vertical = 8.dp),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(12.dp)
+    ) {
+        Box(
+            modifier = Modifier.size(width = 28.dp, height = 20.dp),
+            contentAlignment = Alignment.Center
+        ) {
+            when {
+                code == LocalCountryHelper.VALUE_AUTO -> Icon(
+                    painter = painterResource(R.drawable.ic_public_24dp),
+                    contentDescription = null,
+                    tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                    modifier = Modifier.size(20.dp)
+                )
+                flagResId != 0 -> Image(
+                    painter = painterResource(flagResId),
+                    contentDescription = null,
+                    contentScale = ContentScale.Crop,
+                    modifier = Modifier
+                        .size(width = 28.dp, height = 20.dp)
+                        .clip(flagShape)
+                        .border(0.5.dp, MaterialTheme.colorScheme.outlineVariant, flagShape)
+                )
+            }
+        }
+        Text(
+            text = label,
+            style = MaterialTheme.typography.bodyLarge,
+            color = MaterialTheme.colorScheme.onSurface,
+            modifier = Modifier.weight(1f)
+        )
+        RadioButton(
+            selected = selected,
+            onClick = onClick
         )
     }
 }

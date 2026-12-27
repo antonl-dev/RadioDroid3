@@ -45,7 +45,7 @@
             android:key="bottom_navigation"
             android:title="@string/settings_bottom_navigation" />
 
-        <androidx.preference.ListPreference
+        <io.github.antonldev.radiodroid3.views.LocalCountryPreference
             android:defaultValue="AUTO"
             android:key="local_country_code"
             android:summary="%s"

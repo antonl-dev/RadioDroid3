@@ -6,20 +6,16 @@ import androidx.core.content.ContextCompat
 
 class CountryFlagsLoader private constructor() {
 
+    fun getFlagResId(context: Context, countryCode: String?): Int {
+        if (countryCode.isNullOrBlank()) return 0
+        val resources = context.resources
+        val resourceName = "flag_" + countryCode.lowercase()
+        return resources.getIdentifier(resourceName, "drawable", context.packageName)
+    }
+
     fun getFlag(context: Context, countryCode: String?): Drawable? {
-        if (countryCode != null) {
-            val resources = context.resources
-            val resourceName = "flag_" + countryCode.lowercase()
-            val resourceId = resources.getIdentifier(
-                resourceName,
-                "drawable",
-                context.packageName
-            )
-            if (resourceId != 0) {
-                return ContextCompat.getDrawable(context, resourceId)
-            }
-        }
-        return null
+        val resourceId = getFlagResId(context, countryCode)
+        return if (resourceId != 0) ContextCompat.getDrawable(context, resourceId) else null
     }
 
     companion object {
