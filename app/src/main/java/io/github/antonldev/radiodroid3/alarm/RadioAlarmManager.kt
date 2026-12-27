@@ -316,6 +316,7 @@ class RadioAlarmManager(private val context: Context) {
             stop(id)
             list.remove(alarm)
             save()
+            Toast.makeText(context, R.string.notify_alarm_deleted, Toast.LENGTH_SHORT).show()
         }
     }
 

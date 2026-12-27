@@ -129,6 +129,16 @@ class RecordingsManager(private val context: Context) {
             finalizeMediaStoreEntry(context, info, ::updateRecordingsList)
         }
 
+        if (info != null) {
+            android.os.Handler(android.os.Looper.getMainLooper()).post {
+                android.widget.Toast.makeText(
+                    context,
+                    io.github.antonldev.radiodroid3.R.string.notify_recording_saved,
+                    android.widget.Toast.LENGTH_SHORT
+                ).show()
+            }
+        }
+
         updateRecordingsList()
     }
 
