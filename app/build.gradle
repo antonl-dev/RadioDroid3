@@ -3,6 +3,7 @@ apply plugin: 'org.jetbrains.kotlin.plugin.compose'
 apply plugin: 'com.google.devtools.ksp'
 apply plugin: "de.undercouch.download"
 apply plugin: 'io.gitlab.arturbosch.detekt'
+apply plugin: 'androidx.baselineprofile'
 
 buildscript {
     repositories {
@@ -304,6 +305,7 @@ dependencies {
     androidTestImplementation("com.squareup.okhttp3:mockwebserver:5.5.1")
     androidTestImplementation("com.github.YarikSOffice:lingver:1.3.0")
     androidTestUtil 'androidx.test:orchestrator:1.5.1'
+    baselineProfile(project(':baselineprofile'))
 }
 
 
@@ -344,5 +346,9 @@ detekt {
     allRules = false
     config.setFrom(files("$rootDir/config/detekt/detekt.yml"))
     baseline = file("$rootDir/config/detekt/baseline.xml")
+}
+
+baselineProfile {
+    automaticGenerationDuringBuild = false
 }
 
