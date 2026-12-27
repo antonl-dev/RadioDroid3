@@ -19,7 +19,7 @@
             search:summary=""
             android:summary="%s"/>
 
-        <androidx.preference.ListPreference
+        <io.github.antonldev.radiodroid3.views.AccentColorPreference
             android:defaultValue="system"
             android:entries="@array/accent_color_entries"
             android:entryValues="@array/accent_color_values"

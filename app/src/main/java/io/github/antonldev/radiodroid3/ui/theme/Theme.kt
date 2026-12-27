@@ -1,5 +1,6 @@
 package io.github.antonldev.radiodroid3.ui.theme
 
+import android.content.Context
 import android.os.Build
 import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.material3.ColorScheme
@@ -117,6 +118,19 @@ private val accentPalettes: Map<AccentColor, AccentPalette> = mapOf(
         darkOnSecondaryContainer = Color(0xFFF4DCD8)
     )
 )
+
+fun accentSwatchColors(accent: AccentColor, context: Context): Pair<Color, Color> =
+    if (accent == AccentColor.SYSTEM) {
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
+            dynamicLightColorScheme(context).primary to dynamicDarkColorScheme(context).primary
+        } else {
+            val fallback = accentPalettes.getValue(AccentColor.BLUE)
+            fallback.lightPrimary to fallback.darkPrimary
+        }
+    } else {
+        val palette = accentPalettes.getValue(accent)
+        palette.lightPrimary to palette.darkPrimary
+    }
 
 private val LightSecondary = Color(0xFF535F70)
 private val LightOnSecondary = Color(0xFFFFFFFF)

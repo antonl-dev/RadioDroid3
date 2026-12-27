@@ -109,6 +109,7 @@
     <string name="theme_light">Light</string>
     <string name="theme_dark">Dark</string>
     <string name="settings_accent_color_title">Accent color</string>
+    <string name="accent_system_desc">Follows wallpaper colors</string>
     <string name="accent_system">System dynamic</string>
     <string name="accent_blue">Blue</string>
     <string name="accent_green">Green</string>

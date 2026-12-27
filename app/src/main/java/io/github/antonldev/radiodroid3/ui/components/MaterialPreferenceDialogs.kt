@@ -4,6 +4,7 @@ import android.content.Context
 import android.graphics.Color
 import android.graphics.drawable.ColorDrawable
 import androidx.activity.ComponentDialog
+import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -11,8 +12,11 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
@@ -28,7 +32,15 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.drawWithContent
+import androidx.compose.ui.geometry.CornerRadius
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.graphics.Color as ComposeColor
+import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.platform.ComposeView
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalUriHandler
 import androidx.compose.ui.platform.ViewCompositionStrategy
 import androidx.compose.ui.res.stringResource
@@ -38,7 +50,10 @@ import androidx.compose.ui.unit.dp
 import androidx.preference.EditTextPreference
 import androidx.preference.ListPreference
 import io.github.antonldev.radiodroid3.R
+import io.github.antonldev.radiodroid3.ui.theme.AccentColor
+import io.github.antonldev.radiodroid3.ui.theme.AccentColorConfig
 import io.github.antonldev.radiodroid3.ui.theme.RadioDroidTheme
+import io.github.antonldev.radiodroid3.ui.theme.accentSwatchColors
 import io.github.antonldev.radiodroid3.views.IntEditTextPreference
 
 fun showMaterialListPreferenceDialog(context: Context, preference: ListPreference) {
@@ -75,6 +90,7 @@ private fun MaterialListPreferenceDialogContent(
     onDismiss: () -> Unit
 ) {
     val currentValue = preference.value
+    val isAccentColor = preference.key == AccentColorConfig.PREF_KEY
     val isSearchable = entries.size > SEARCHABLE_LIST_MIN_ENTRIES
     var searchQuery by remember { mutableStateOf("") }
     val options = remember(entries, entryValues) {
@@ -118,32 +134,12 @@ private fun MaterialListPreferenceDialogContent(
                         modifier = Modifier.fillMaxWidth()
                     )
                 }
-                LazyColumn(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .heightIn(max = 320.dp)
-                ) {
-                    items(filteredOptions, key = { it.second }) { (entry, value) ->
-                        Row(
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .clickable { selectOption(value) }
-                                .padding(vertical = 8.dp),
-                            verticalAlignment = Alignment.CenterVertically,
-                            horizontalArrangement = Arrangement.spacedBy(12.dp)
-                        ) {
-                            RadioButton(
-                                selected = value == currentValue,
-                                onClick = { selectOption(value) }
-                            )
-                            Text(
-                                text = entry,
-                                style = MaterialTheme.typography.bodyLarge,
-                                color = MaterialTheme.colorScheme.onSurface
-                            )
-                        }
-                    }
-                }
+                PreferenceOptionsList(
+                    options = filteredOptions,
+                    currentValue = currentValue,
+                    isAccentColor = isAccentColor,
+                    onSelect = selectOption
+                )
             }
         },
         confirmButton = {
@@ -152,6 +148,188 @@ private fun MaterialListPreferenceDialogContent(
             }
         }
     )
+}
+
+@Composable
+private fun PreferenceOptionsList(
+    options: List<Pair<String, String>>,
+    currentValue: String?,
+    isAccentColor: Boolean,
+    onSelect: (String) -> Unit
+) {
+    val listState = rememberLazyListState()
+    LazyColumn(
+        state = listState,
+        modifier = Modifier
+            .fillMaxWidth()
+            .heightIn(max = 360.dp)
+            .verticalScrollbar(
+                listState,
+                MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = SCROLLBAR_ALPHA)
+            )
+            .padding(end = 6.dp)
+    ) {
+        items(options, key = { it.second }) { (entry, value) ->
+            if (isAccentColor) {
+                AccentColorOptionRow(
+                    label = entry,
+                    prefValue = value,
+                    selected = value == currentValue,
+                    onClick = { onSelect(value) }
+                )
+            } else {
+                DefaultListOptionRow(
+                    label = entry,
+                    selected = value == currentValue,
+                    onClick = { onSelect(value) }
+                )
+            }
+        }
+    }
+}
+
+@Composable
+private fun DefaultListOptionRow(
+    label: String,
+    selected: Boolean,
+    onClick: () -> Unit
+) {
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .clickable(onClick = onClick)
+            .padding(vertical = 8.dp),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(12.dp)
+    ) {
+        RadioButton(
+            selected = selected,
+            onClick = onClick
+        )
+        Text(
+            text = label,
+            style = MaterialTheme.typography.bodyLarge,
+            color = MaterialTheme.colorScheme.onSurface
+        )
+    }
+}
+
+@Composable
+private fun AccentColorOptionRow(
+    label: String,
+    prefValue: String,
+    selected: Boolean,
+    onClick: () -> Unit
+) {
+    val context = LocalContext.current
+    val accent = remember(prefValue) { AccentColorConfig.fromPrefValue(prefValue) }
+    val (lightPrimary, darkPrimary) = remember(accent, context) {
+        accentSwatchColors(accent, context)
+    }
+    val borderColor = if (selected) {
+        MaterialTheme.colorScheme.primary
+    } else {
+        MaterialTheme.colorScheme.outlineVariant
+    }
+
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .clip(MaterialTheme.shapes.medium)
+            .clickable(onClick = onClick)
+            .padding(horizontal = 8.dp, vertical = 10.dp),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(12.dp)
+    ) {
+        SplitAccentSwatch(
+            leftColor = lightPrimary,
+            rightColor = darkPrimary,
+            borderColor = borderColor
+        )
+        Column(modifier = Modifier.weight(1f)) {
+            Text(
+                text = label,
+                style = MaterialTheme.typography.bodyLarge,
+                color = MaterialTheme.colorScheme.onSurface
+            )
+            if (accent == AccentColor.SYSTEM) {
+                Text(
+                    text = stringResource(R.string.accent_system_desc),
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                )
+            }
+        }
+        RadioButton(
+            selected = selected,
+            onClick = onClick
+        )
+    }
+}
+
+private const val SWATCH_LEFT_START_ANGLE = 90f
+private const val SWATCH_RIGHT_START_ANGLE = -90f
+private const val SWATCH_HALF_SWEEP = 180f
+private const val SCROLLBAR_ALPHA = 0.45f
+private const val SCROLLBAR_WIDTH_DP = 3.5f
+
+private fun Modifier.verticalScrollbar(
+    state: LazyListState,
+    color: ComposeColor
+): Modifier = drawWithContent {
+    drawContent()
+    val layoutInfo = state.layoutInfo
+    val totalItems = layoutInfo.totalItemsCount
+    val visibleItems = layoutInfo.visibleItemsInfo
+    val canScroll = state.canScrollForward || state.canScrollBackward
+    if (visibleItems.isNotEmpty() && canScroll) {
+        val avgItemHeight = visibleItems.sumOf { it.size }.toFloat() / visibleItems.size
+        val estimatedTotalHeight = avgItemHeight * totalItems
+        val viewportHeight = size.height
+        if (estimatedTotalHeight > viewportHeight) {
+            val thumbHeight = (viewportHeight / estimatedTotalHeight * viewportHeight)
+                .coerceAtLeast(24.dp.toPx())
+            val firstIndex = state.firstVisibleItemIndex
+            val firstOffset = state.firstVisibleItemScrollOffset
+            val scrollProgress = ((firstIndex * avgItemHeight + firstOffset) /
+                (estimatedTotalHeight - viewportHeight)).coerceIn(0f, 1f)
+            val thumbY = scrollProgress * (viewportHeight - thumbHeight)
+            val widthPx = SCROLLBAR_WIDTH_DP.dp.toPx()
+            drawRoundRect(
+                color = color,
+                topLeft = Offset(size.width - widthPx, thumbY),
+                size = Size(widthPx, thumbHeight),
+                cornerRadius = CornerRadius(widthPx / 2f, widthPx / 2f)
+            )
+        }
+    }
+}
+
+@Composable
+private fun SplitAccentSwatch(
+    leftColor: ComposeColor,
+    rightColor: ComposeColor,
+    borderColor: ComposeColor
+) {
+    Canvas(modifier = Modifier.size(28.dp)) {
+        val strokeWidth = 1.5.dp.toPx()
+        drawArc(
+            color = leftColor,
+            startAngle = SWATCH_LEFT_START_ANGLE,
+            sweepAngle = SWATCH_HALF_SWEEP,
+            useCenter = true
+        )
+        drawArc(
+            color = rightColor,
+            startAngle = SWATCH_RIGHT_START_ANGLE,
+            sweepAngle = SWATCH_HALF_SWEEP,
+            useCenter = true
+        )
+        drawCircle(
+            color = borderColor,
+            style = Stroke(width = strokeWidth)
+        )
+    }
 }
 
 fun showMaterialEditTextPreferenceDialog(context: Context, preference: EditTextPreference) {
