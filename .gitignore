@@ -43,3 +43,7 @@ build/*
 .DS_Store
 
 *.aab
+
+# Generated baseline profiles (regenerated on release tags in CI)
+app/src/main/baseline-prof.txt
+app/src/*/generated/baselineProfiles/
