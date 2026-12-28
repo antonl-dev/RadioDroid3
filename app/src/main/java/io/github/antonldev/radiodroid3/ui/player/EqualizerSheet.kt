@@ -29,6 +29,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
@@ -36,6 +37,8 @@ import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import io.github.antonldev.radiodroid3.R
 import io.github.antonldev.radiodroid3.players.EqualizerManager
+import io.github.antonldev.radiodroid3.utils.HapticCategory
+import io.github.antonldev.radiodroid3.utils.HapticHelper
 import kotlin.math.roundToInt
 
 private const val HZ_PER_KHZ = 1000
@@ -60,22 +63,11 @@ internal fun EqualizerBottomSheet(
                 .padding(bottom = 28.dp),
             verticalArrangement = Arrangement.spacedBy(12.dp)
         ) {
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.SpaceBetween,
-                verticalAlignment = Alignment.CenterVertically
-            ) {
-                Text(
-                    text = stringResource(R.string.settings_equalizer),
-                    style = MaterialTheme.typography.titleLarge,
-                    fontWeight = FontWeight.SemiBold
-                )
-                Switch(
-                    checked = eqState.enabled,
-                    enabled = eqState.isAvailable,
-                    onCheckedChange = { EqualizerManager.setEnabled(context, it) }
-                )
-            }
+            EqualizerHeaderRow(
+                enabled = eqState.enabled,
+                isAvailable = eqState.isAvailable,
+                onCheckedChange = { EqualizerManager.setEnabled(context, it) }
+            )
 
             if (!eqState.isAvailable) {
                 Text(
@@ -214,6 +206,34 @@ private fun EqualizerBassBoostSection(
             onValueChange = { onStrengthChange(it.roundToInt()) },
             valueRange = 0f..1000f,
             enabled = enabled
+        )
+    }
+}
+
+@Composable
+private fun EqualizerHeaderRow(
+    enabled: Boolean,
+    isAvailable: Boolean,
+    onCheckedChange: (Boolean) -> Unit
+) {
+    val view = LocalView.current
+    Row(
+        modifier = Modifier.fillMaxWidth(),
+        horizontalArrangement = Arrangement.SpaceBetween,
+        verticalAlignment = Alignment.CenterVertically
+    ) {
+        Text(
+            text = stringResource(R.string.settings_equalizer),
+            style = MaterialTheme.typography.titleLarge,
+            fontWeight = FontWeight.SemiBold
+        )
+        Switch(
+            checked = enabled,
+            enabled = isAvailable,
+            onCheckedChange = {
+                HapticHelper.performToggle(view, HapticCategory.EQUALIZER, it)
+                onCheckedChange(it)
+            }
         )
     }
 }

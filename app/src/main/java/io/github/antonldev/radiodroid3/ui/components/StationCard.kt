@@ -65,6 +65,7 @@ import io.github.antonldev.radiodroid3.service.PlayerServiceUtil
 import io.github.antonldev.radiodroid3.station.DataRadioStation
 import io.github.antonldev.radiodroid3.station.StationActions
 import io.github.antonldev.radiodroid3.utils.DevicePerformance
+import io.github.antonldev.radiodroid3.utils.HapticHelper
 import io.github.antonldev.radiodroid3.utils.ImageLoader
 
 internal fun isStationOrVariantCurrent(
@@ -124,7 +125,9 @@ fun StationRowCard(
             .combinedClickable(
                 onClick = onClick,
                 onLongClick = {
-                    haptic.performHapticFeedback(HapticFeedbackType.LongPress)
+                    if (HapticHelper.isMasterEnabled(context)) {
+                        haptic.performHapticFeedback(HapticFeedbackType.LongPress)
+                    }
                     infoExpanded = !infoExpanded
                 }
             ),

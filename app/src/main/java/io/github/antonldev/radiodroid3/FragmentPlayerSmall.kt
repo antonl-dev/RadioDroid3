@@ -51,6 +51,7 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.ComposeView
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.platform.ViewCompositionStrategy
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
@@ -79,6 +80,8 @@ import io.github.antonldev.radiodroid3.ui.components.StationArtworkBox
 import io.github.antonldev.radiodroid3.ui.components.rememberShimmerBrush
 import io.github.antonldev.radiodroid3.ui.theme.RadioDroidTheme
 import io.github.antonldev.radiodroid3.utils.DevicePerformance
+import io.github.antonldev.radiodroid3.utils.HapticCategory
+import io.github.antonldev.radiodroid3.utils.HapticHelper
 
 class FragmentPlayerSmall : Fragment() {
     enum class Role {
@@ -384,7 +387,11 @@ private fun MiniPlayerBar(
                 }
 
                 if (role == FragmentPlayerSmall.Role.PLAYER) {
-                    FilledTonalIconButton(onClick = onPlayPause) {
+                    val view = LocalView.current
+                    FilledTonalIconButton(onClick = {
+                        HapticHelper.performClick(view, HapticCategory.PLAYER)
+                        onPlayPause()
+                    }) {
                         Icon(
                             painter = painterResource(
                                 if (isPlaying) R.drawable.ic_pause_circle else R.drawable.ic_play_circle

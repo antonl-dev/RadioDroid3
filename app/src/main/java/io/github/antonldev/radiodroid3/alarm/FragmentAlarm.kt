@@ -41,6 +41,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.ComposeView
+import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.platform.ViewCompositionStrategy
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringArrayResource
@@ -62,6 +63,8 @@ import io.github.antonldev.radiodroid3.service.PlayerEvents
 import io.github.antonldev.radiodroid3.service.PlayerServiceUtil
 import io.github.antonldev.radiodroid3.ui.components.showMaterialSleepTimerDialog
 import io.github.antonldev.radiodroid3.ui.theme.RadioDroidTheme
+import io.github.antonldev.radiodroid3.utils.HapticCategory
+import io.github.antonldev.radiodroid3.utils.HapticHelper
 import java.util.Locale
 
 class FragmentAlarm : Fragment(), TimePickerDialog.OnTimeSetListener {
@@ -93,13 +96,17 @@ class FragmentAlarm : Fragment(), TimePickerDialog.OnTimeSetListener {
                 RadioDroidTheme {
                     val alarms by ram.alarmsFlow.collectAsStateWithLifecycle()
                     val timerSeconds by timerSecondsState.collectAsStateWithLifecycle()
+                    val view = LocalView.current
                     AlarmsScreen(
                         alarms = alarms,
                         timerSeconds = timerSeconds,
                         onOpenSleepTimer = { openSleepTimerDialog() },
                         onClearSleepTimer = { PlayerServiceUtil.clearTimer() },
                         onAlarmClick = { clickOnItem(it) },
-                        onToggleEnabled = { alarm, enabled -> ram.setEnabled(alarm.id, enabled) },
+                        onToggleEnabled = { alarm, enabled ->
+                            HapticHelper.performToggle(view, HapticCategory.ALARMS, enabled)
+                            ram.setEnabled(alarm.id, enabled)
+                        },
                         onToggleRepeating = { alarm -> ram.toggleRepeating(alarm.id) },
                         onToggleWeekday = { alarm, day -> ram.changeWeekDays(alarm.id, day) },
                         onDeleteAlarm = { alarm -> ram.remove(alarm.id) }

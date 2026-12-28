@@ -32,12 +32,15 @@ import kotlinx.coroutines.delay
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.ComposeView
+import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.platform.ViewCompositionStrategy
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import io.github.antonldev.radiodroid3.R
 import io.github.antonldev.radiodroid3.ui.theme.RadioDroidTheme
+import io.github.antonldev.radiodroid3.utils.HapticCategory
+import io.github.antonldev.radiodroid3.utils.HapticHelper
 import kotlin.math.roundToInt
 
 private const val MAX_SLEEP_MINUTES = 120
@@ -79,7 +82,9 @@ private fun SleepTimerDialogContent(
             )
         },
         confirmButton = {
+            val view = LocalView.current
             Button(onClick = {
+                HapticHelper.performClick(view, HapticCategory.ALARMS)
                 onApply(rounded)
                 Toast.makeText(context, "Sleep timer set for $rounded min", Toast.LENGTH_SHORT).show()
                 onDismiss()
@@ -88,9 +93,11 @@ private fun SleepTimerDialogContent(
             }
         },
         dismissButton = {
+            val view = LocalView.current
             Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
                 if (remainingSeconds > 0L) {
                     TextButton(onClick = {
+                        HapticHelper.performClick(view, HapticCategory.ALARMS)
                         onClear()
                         Toast.makeText(context, "Sleep timer cancelled", Toast.LENGTH_SHORT).show()
                         onDismiss()

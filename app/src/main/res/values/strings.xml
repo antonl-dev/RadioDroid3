@@ -128,6 +128,18 @@
     <string name="settings_single_use_tags_desc_off">Rarely-used tags will not be shown</string>
     <string name="settings_single_use_tags_desc_on">Rarely-used tags will be shown</string>
 
+    <string name="settings_haptics_category">Haptic feedback</string>
+    <string name="settings_haptics_enabled">Haptic feedback</string>
+    <string name="settings_haptics_enabled_desc">Subtle touch feedback across controls</string>
+    <string name="settings_haptics_player">Player controls</string>
+    <string name="settings_haptics_player_desc">Play, pause, and skip buttons</string>
+    <string name="settings_haptics_favorite">Favorites &amp; reorder</string>
+    <string name="settings_haptics_favorite_desc">Favorite toggle and reorder arrows</string>
+    <string name="settings_haptics_alarms">Alarms &amp; sleep timer</string>
+    <string name="settings_haptics_alarms_desc">Alarm switches and sleep timer</string>
+    <string name="settings_haptics_equalizer">Equalizer</string>
+    <string name="settings_haptics_equalizer_desc">Equalizer switch and preset chips</string>
+
     <string name="settings_show_broken">Broken stations</string>
     <string name="settings_show_broken_on">Show broken stations in lists</string>
     <string name="settings_show_broken_off">Do not show broken stations in lists</string>

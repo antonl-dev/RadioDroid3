@@ -26,10 +26,13 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import io.github.antonldev.radiodroid3.R
+import io.github.antonldev.radiodroid3.utils.HapticCategory
+import io.github.antonldev.radiodroid3.utils.HapticHelper
 
 @OptIn(ExperimentalFoundationApi::class)
 @Composable
@@ -93,12 +96,20 @@ internal fun ReorderStepControls(
     onMoveDown: () -> Unit,
     modifier: Modifier = Modifier
 ) {
+    val view = LocalView.current
     Row(
         modifier = modifier,
         horizontalArrangement = Arrangement.spacedBy(2.dp),
         verticalAlignment = Alignment.CenterVertically
     ) {
-        IconButton(onClick = onMoveUp, enabled = canMoveUp, modifier = Modifier.size(36.dp)) {
+        IconButton(
+            onClick = {
+                HapticHelper.performTick(view, HapticCategory.FAVORITE)
+                onMoveUp()
+            },
+            enabled = canMoveUp,
+            modifier = Modifier.size(36.dp)
+        ) {
             Icon(
                 painter = painterResource(R.drawable.ic_expand_less_black_24dp),
                 contentDescription = "Move up",
@@ -109,7 +120,14 @@ internal fun ReorderStepControls(
                 }
             )
         }
-        IconButton(onClick = onMoveDown, enabled = canMoveDown, modifier = Modifier.size(36.dp)) {
+        IconButton(
+            onClick = {
+                HapticHelper.performTick(view, HapticCategory.FAVORITE)
+                onMoveDown()
+            },
+            enabled = canMoveDown,
+            modifier = Modifier.size(36.dp)
+        ) {
             Icon(
                 painter = painterResource(R.drawable.ic_expand_more_black_24dp),
                 contentDescription = "Move down",

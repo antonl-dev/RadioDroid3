@@ -48,6 +48,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
@@ -55,6 +56,8 @@ import androidx.compose.ui.viewinterop.AndroidView
 import androidx.preference.PreferenceManager
 import io.github.antonldev.radiodroid3.CountryFlagsLoader
 import io.github.antonldev.radiodroid3.R
+import io.github.antonldev.radiodroid3.utils.HapticCategory
+import io.github.antonldev.radiodroid3.utils.HapticHelper
 import io.github.antonldev.radiodroid3.ui.components.StationArtworkBox
 import io.github.antonldev.radiodroid3.ui.components.showMaterialConfirmDialog
 import io.github.antonldev.radiodroid3.ui.driving.DrivingModeActivity
@@ -191,12 +194,16 @@ internal fun FullPlayerPlaybackControls(
     onNext: () -> Unit,
     onToggleFavourite: () -> Unit
 ) {
+    val view = LocalView.current
     Row(
         modifier = Modifier.fillMaxWidth(),
         horizontalArrangement = Arrangement.SpaceEvenly,
         verticalAlignment = Alignment.CenterVertically
     ) {
-        FilledTonalIconButton(onClick = onPrev) {
+        FilledTonalIconButton(onClick = {
+            HapticHelper.performClick(view, HapticCategory.PLAYER)
+            onPrev()
+        }) {
             Icon(
                 painter = painterResource(R.drawable.ic_skip_previous_24dp),
                 contentDescription = stringResource(R.string.description_btn_skip_to_previous)
@@ -208,7 +215,10 @@ internal fun FullPlayerPlaybackControls(
         }
 
         FilledIconButton(
-            onClick = onPlayPause,
+            onClick = {
+                HapticHelper.performClick(view, HapticCategory.PLAYER)
+                onPlayPause()
+            },
             modifier = Modifier.size(64.dp),
             shape = CircleShape
         ) {
@@ -230,14 +240,20 @@ internal fun FullPlayerPlaybackControls(
             onRecord = onRecord
         )
 
-        FilledTonalIconButton(onClick = onNext) {
+        FilledTonalIconButton(onClick = {
+            HapticHelper.performClick(view, HapticCategory.PLAYER)
+            onNext()
+        }) {
             Icon(
                 painter = painterResource(R.drawable.ic_skip_next_24dp),
                 contentDescription = stringResource(R.string.description_btn_skip_to_next)
             )
         }
 
-        IconButton(onClick = onToggleFavourite) {
+        IconButton(onClick = {
+            HapticHelper.performTick(view, HapticCategory.FAVORITE)
+            onToggleFavourite()
+        }) {
             Icon(
                 painter = painterResource(
                     if (state.isFavourite) R.drawable.ic_star_24dp else R.drawable.ic_star_border_24dp

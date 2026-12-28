@@ -166,6 +166,42 @@
             android:summaryOn="@string/settings_single_use_tags_desc_on"
             android:title="@string/settings_single_use_tags" />
 
+        <PreferenceCategory android:title="@string/settings_haptics_category">
+            <CheckBoxPreference
+                android:defaultValue="true"
+                android:key="haptics_enabled"
+                android:summary="@string/settings_haptics_enabled_desc"
+                android:title="@string/settings_haptics_enabled" />
+
+            <CheckBoxPreference
+                android:defaultValue="true"
+                android:dependency="haptics_enabled"
+                android:key="haptics_player"
+                android:summary="@string/settings_haptics_player_desc"
+                android:title="@string/settings_haptics_player" />
+
+            <CheckBoxPreference
+                android:defaultValue="true"
+                android:dependency="haptics_enabled"
+                android:key="haptics_favorite"
+                android:summary="@string/settings_haptics_favorite_desc"
+                android:title="@string/settings_haptics_favorite" />
+
+            <CheckBoxPreference
+                android:defaultValue="true"
+                android:dependency="haptics_enabled"
+                android:key="haptics_alarms"
+                android:summary="@string/settings_haptics_alarms_desc"
+                android:title="@string/settings_haptics_alarms" />
+
+            <CheckBoxPreference
+                android:defaultValue="true"
+                android:dependency="haptics_enabled"
+                android:key="haptics_equalizer"
+                android:summary="@string/settings_haptics_equalizer_desc"
+                android:title="@string/settings_haptics_equalizer" />
+        </PreferenceCategory>
+
     </PreferenceScreen>
 
     <PreferenceScreen android:title="@string/settings_play"
