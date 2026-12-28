@@ -1,9 +1,12 @@
 package io.github.antonldev.radiodroid3.ui.player
 
+import android.app.SearchManager
+import android.content.ActivityNotFoundException
 import android.content.ClipData
 import android.content.ClipboardManager
 import android.content.Context
 import android.content.Intent
+import android.graphics.drawable.Drawable
 import android.net.Uri
 import android.widget.ImageView
 import android.widget.Toast
@@ -12,13 +15,18 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Checkbox
 import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -54,46 +62,29 @@ internal fun MusicSearchPickerDialog(
 ) {
     val context = LocalContext.current
     var setAsDefault by remember { mutableStateOf(false) }
+    var refreshKey by remember { mutableStateOf(0) }
+    var showAddCustomDialog by remember { mutableStateOf(false) }
 
-    val sortedProviders = remember(context) { loadInstalledMusicProviders(context) }
+    val sortedProviders = remember(context, refreshKey) {
+        loadInstalledMusicProviders(context)
+    }
 
     AlertDialog(
         onDismissRequest = onDismiss,
         title = { Text("Search track with…") },
         text = {
-            Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                Text(
-                    text = query,
-                    style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    maxLines = 2,
-                    overflow = TextOverflow.Ellipsis,
-                    modifier = Modifier.padding(bottom = 8.dp)
-                )
-                sortedProviders.forEach { (provider, appIcon) ->
-                    MusicSearchProviderRow(
-                        provider = provider,
-                        appIcon = appIcon,
-                        onClick = { onSelect(provider, setAsDefault) }
-                    )
-                }
-                Row(
-                    verticalAlignment = Alignment.CenterVertically,
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .padding(top = 8.dp)
-                        .clickable { setAsDefault = !setAsDefault }
-                ) {
-                    Checkbox(
-                        checked = setAsDefault,
-                        onCheckedChange = { setAsDefault = it }
-                    )
-                    Text(
-                        text = "Always use as default",
-                        style = MaterialTheme.typography.bodyMedium
-                    )
-                }
-            }
+            MusicSearchPickerContent(
+                query = query,
+                sortedProviders = sortedProviders,
+                setAsDefault = setAsDefault,
+                onToggleDefault = { setAsDefault = it },
+                onSelectProvider = { provider -> onSelect(provider, setAsDefault) },
+                onRemoveCustom = { providerId ->
+                    removeCustomMusicProvider(context, providerId)
+                    refreshKey++
+                },
+                onAddCustomClick = { showAddCustomDialog = true }
+            )
         },
         confirmButton = {},
         dismissButton = {
@@ -102,13 +93,97 @@ internal fun MusicSearchPickerDialog(
             }
         }
     )
+
+    if (showAddCustomDialog) {
+        AddCustomMusicAppDialog(
+            onDismiss = { showAddCustomDialog = false },
+            onSave = { customProvider ->
+                saveCustomMusicProvider(context, customProvider)
+                refreshKey++
+                showAddCustomDialog = false
+            }
+        )
+    }
+}
+
+@Composable
+private fun MusicSearchPickerContent(
+    query: String,
+    sortedProviders: List<Pair<MusicSearchProvider, Drawable?>>,
+    setAsDefault: Boolean,
+    onToggleDefault: (Boolean) -> Unit,
+    onSelectProvider: (MusicSearchProvider) -> Unit,
+    onRemoveCustom: (String) -> Unit,
+    onAddCustomClick: () -> Unit
+) {
+    Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+        Text(
+            text = query,
+            style = MaterialTheme.typography.bodySmall,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+            maxLines = 2,
+            overflow = TextOverflow.Ellipsis,
+            modifier = Modifier.padding(bottom = 8.dp)
+        )
+        Column(
+            verticalArrangement = Arrangement.spacedBy(4.dp),
+            modifier = Modifier
+                .heightIn(max = 280.dp)
+                .verticalScroll(rememberScrollState())
+        ) {
+            sortedProviders.forEach { (provider, appIcon) ->
+                MusicSearchProviderRow(
+                    provider = provider,
+                    appIcon = appIcon,
+                    onClick = { onSelectProvider(provider) },
+                    onRemove = if (provider.isCustom) {
+                        { onRemoveCustom(provider.id) }
+                    } else {
+                        null
+                    }
+                )
+            }
+        }
+        OutlinedButton(
+            onClick = onAddCustomClick,
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(top = 6.dp)
+        ) {
+            Icon(
+                painter = painterResource(R.drawable.ic_add_24dp),
+                contentDescription = null,
+                modifier = Modifier
+                    .size(18.dp)
+                    .padding(end = 4.dp)
+            )
+            Text("Add custom app")
+        }
+        Row(
+            verticalAlignment = Alignment.CenterVertically,
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(top = 4.dp)
+                .clickable { onToggleDefault(!setAsDefault) }
+        ) {
+            Checkbox(
+                checked = setAsDefault,
+                onCheckedChange = onToggleDefault
+            )
+            Text(
+                text = "Always use as default",
+                style = MaterialTheme.typography.bodyMedium
+            )
+        }
+    }
 }
 
 private fun loadInstalledMusicProviders(
     context: Context
-): List<Pair<MusicSearchProvider, android.graphics.drawable.Drawable?>> {
+): List<Pair<MusicSearchProvider, Drawable?>> {
     val pm = context.packageManager
-    val withIcons = MUSIC_SEARCH_PROVIDERS.map { provider ->
+    val allProviders = MUSIC_SEARCH_PROVIDERS + loadCustomMusicProviders(context)
+    val withIcons = allProviders.map { provider ->
         val appIcon = provider.packageName?.let { pkg ->
             if (pm.getLaunchIntentForPackage(pkg) != null) {
                 runCatching { pm.getApplicationIcon(pkg) }.getOrNull()
@@ -119,15 +194,16 @@ private fun loadInstalledMusicProviders(
         provider to appIcon
     }
     return withIcons
-        .filter { (p, icon) -> icon != null || p.id == "web" }
+        .filter { (p, icon) -> icon != null || p.id == "web" || p.isCustom }
         .sortedByDescending { it.second != null }
 }
 
 @Composable
 private fun MusicSearchProviderRow(
     provider: MusicSearchProvider,
-    appIcon: android.graphics.drawable.Drawable?,
-    onClick: () -> Unit
+    appIcon: Drawable?,
+    onClick: () -> Unit,
+    onRemove: (() -> Unit)? = null
 ) {
     val installed = appIcon != null
     Surface(
@@ -145,7 +221,8 @@ private fun MusicSearchProviderRow(
         ) {
             Row(
                 verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(12.dp)
+                horizontalArrangement = Arrangement.spacedBy(12.dp),
+                modifier = Modifier.weight(1f)
             ) {
                 if (appIcon != null) {
                     AndroidView(
@@ -173,15 +250,35 @@ private fun MusicSearchProviderRow(
                 }
                 Text(
                     text = provider.label,
-                    style = MaterialTheme.typography.bodyLarge
+                    style = MaterialTheme.typography.bodyLarge,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis
                 )
             }
-            if (installed) {
-                Text(
-                    text = "Installed",
-                    style = MaterialTheme.typography.labelSmall,
-                    color = MaterialTheme.colorScheme.primary
-                )
+            Row(
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(4.dp)
+            ) {
+                if (installed) {
+                    Text(
+                        text = "Installed",
+                        style = MaterialTheme.typography.labelSmall,
+                        color = MaterialTheme.colorScheme.primary
+                    )
+                }
+                if (onRemove != null) {
+                    IconButton(
+                        onClick = onRemove,
+                        modifier = Modifier.size(28.dp)
+                    ) {
+                        Icon(
+                            painter = painterResource(R.drawable.ic_delete_black_24dp),
+                            contentDescription = "Remove custom app",
+                            tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                            modifier = Modifier.size(16.dp)
+                        )
+                    }
+                }
             }
         }
     }
@@ -196,9 +293,10 @@ internal fun copyToClipboard(context: Context, text: String) {
 internal fun resolveDefaultMusicProvider(
     context: Context,
     providerId: String?
-): Pair<MusicSearchProvider, android.graphics.drawable.Drawable?> {
+): Pair<MusicSearchProvider, Drawable?> {
     val pm = context.packageManager
-    fun iconFor(provider: MusicSearchProvider): android.graphics.drawable.Drawable? =
+    val allProviders = MUSIC_SEARCH_PROVIDERS + loadCustomMusicProviders(context)
+    fun iconFor(provider: MusicSearchProvider): Drawable? =
         provider.packageName?.let { pkg ->
             if (pm.getLaunchIntentForPackage(pkg) != null) {
                 runCatching { pm.getApplicationIcon(pkg) }.getOrNull()
@@ -208,7 +306,7 @@ internal fun resolveDefaultMusicProvider(
         }
 
     val chosenMatch = if (!providerId.isNullOrEmpty() && providerId != "ask") {
-        val chosen = MUSIC_SEARCH_PROVIDERS.firstOrNull { it.id == providerId }
+        val chosen = allProviders.firstOrNull { it.id == providerId }
         when {
             chosen == null -> null
             chosen.packageName == null -> chosen to null
@@ -219,7 +317,7 @@ internal fun resolveDefaultMusicProvider(
     }
 
     return chosenMatch
-        ?: MUSIC_SEARCH_PROVIDERS
+        ?: allProviders
             .filter { it.packageName != null }
             .firstNotNullOfOrNull { provider -> iconFor(provider)?.let { provider to it } }
         ?: (MUSIC_SEARCH_PROVIDERS.last() to null)
@@ -230,16 +328,36 @@ internal fun openMusicSearch(
     queryText: String,
     providerOverride: String? = null
 ) {
-    val provider = providerOverride ?: PreferenceManager
+    val providerId = providerOverride ?: PreferenceManager
         .getDefaultSharedPreferences(context)
         .getString("music_search_provider", "ytmusic")
+    val allProviders = MUSIC_SEARCH_PROVIDERS + loadCustomMusicProviders(context)
+    val provider = allProviders.firstOrNull { it.id == providerId }
     val encoded = Uri.encode(queryText)
-    val url = when (provider) {
+    val url = provider?.searchTemplate?.replace("{query}", encoded) ?: when (providerId) {
         "spotify" -> "https://open.spotify.com/search/$encoded"
         "applemusic" -> "https://music.apple.com/search?term=$encoded"
         "soundcloud" -> "https://soundcloud.com/search?q=$encoded"
         "web" -> "https://www.google.com/search?q=$encoded"
         else -> "https://music.youtube.com/search?q=$encoded"
+    }
+    val targetPackage = provider?.packageName
+    if (targetPackage != null) {
+        val targetedIntent = Intent(Intent.ACTION_VIEW, Uri.parse(url)).setPackage(targetPackage)
+        try {
+            context.startActivity(targetedIntent)
+            return
+        } catch (_: ActivityNotFoundException) {
+            val searchIntent = Intent(Intent.ACTION_SEARCH)
+                .setPackage(targetPackage)
+                .putExtra(SearchManager.QUERY, queryText)
+            try {
+                context.startActivity(searchIntent)
+                return
+            } catch (_: ActivityNotFoundException) {
+                // Fall back to generic browser/app handler below.
+            }
+        }
     }
     context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(url)))
 }

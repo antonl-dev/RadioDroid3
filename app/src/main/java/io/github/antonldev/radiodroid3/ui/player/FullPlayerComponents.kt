@@ -383,16 +383,20 @@ private fun MusicSearchChip(
     var selectedProviderId by remember(prefs) {
         mutableStateOf(prefs.getString("music_search_provider", "ask"))
     }
+    var customProvidersVersion by remember(prefs) { mutableStateOf(0) }
     DisposableEffect(prefs) {
         val listener = android.content.SharedPreferences.OnSharedPreferenceChangeListener { _, key ->
             if (key == "music_search_provider") {
                 selectedProviderId = prefs.getString("music_search_provider", "ask")
+            } else if (key == PREF_CUSTOM_MUSIC_PROVIDERS) {
+                selectedProviderId = prefs.getString("music_search_provider", "ask")
+                customProvidersVersion++
             }
         }
         prefs.registerOnSharedPreferenceChangeListener(listener)
         onDispose { prefs.unregisterOnSharedPreferenceChangeListener(listener) }
     }
-    val resolvedProvider = remember(context, selectedProviderId) {
+    val resolvedProvider = remember(context, selectedProviderId, customProvidersVersion) {
         resolveDefaultMusicProvider(context, selectedProviderId)
     }
     Surface(
