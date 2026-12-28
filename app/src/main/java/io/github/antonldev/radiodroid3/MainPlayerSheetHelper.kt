@@ -144,7 +144,7 @@ internal object MainPlayerSheetHelper {
                 )
                 smallPlayer.setRole(FragmentPlayerSmall.Role.HEADER)
                 fragmentManager.findFragmentById(R.id.containerView)?.let { containerFragment ->
-                    fragmentManager.beginTransaction().hide(containerFragment).commit()
+                    fragmentManager.beginTransaction().hide(containerFragment).commitAllowingStateLoss()
                 }
             } else if (newState == BottomSheetBehavior.STATE_COLLAPSED) {
                 bottomSheet.setPadding(
@@ -155,18 +155,18 @@ internal object MainPlayerSheetHelper {
                 )
                 smallPlayer.setRole(FragmentPlayerSmall.Role.PLAYER)
                 fullPlayer.resetScroll()
-                fragmentManager.beginTransaction().hide(fullPlayer).commit()
+                fragmentManager.beginTransaction().hide(fullPlayer).commitAllowingStateLoss()
             }
 
             if (oldState == BottomSheetBehavior.STATE_EXPANDED && newState != BottomSheetBehavior.STATE_EXPANDED) {
                 fragmentManager.findFragmentById(R.id.containerView)?.let { containerFragment ->
-                    fragmentManager.beginTransaction().show(containerFragment).commit()
+                    fragmentManager.beginTransaction().show(containerFragment).commitAllowingStateLoss()
                 }
             }
 
             if (oldState == BottomSheetBehavior.STATE_COLLAPSED && newState != oldState) {
                 fullPlayer.init()
-                fragmentManager.beginTransaction().show(fullPlayer).commit()
+                fragmentManager.beginTransaction().show(fullPlayer).commitAllowingStateLoss()
             }
 
             oldState = newState
