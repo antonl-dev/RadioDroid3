@@ -450,14 +450,17 @@ class PlayerService : JobIntentService(), RadioPlayer.PlayerListener {
         }
 
         var showNotification = true
+        var stopAfterAction = false
         if (intent != null) {
-            if (handleStartAction(intent)) return START_NOT_STICKY
-            mediaSession?.let { MediaButtonReceiver.handleIntent(it, intent) }
             showNotification = !intent.getBooleanExtra(PLAYER_SERVICE_NO_NOTIFICATION_EXTRA, false)
+            stopAfterAction = handleStartAction(intent)
+            if (!stopAfterAction) {
+                mediaSession?.let { MediaButtonReceiver.handleIntent(it, intent) }
+            }
         }
 
-        if (showNotification && !notificationController.isActive) {
-            notificationController.ensureNotificationForStart(currentStation) {
+        if ((showNotification || stopAfterAction) && !notificationController.isForeground) {
+            notificationController.ensureNotificationForStart(if (stopAfterAction) null else currentStation) {
                 updateNotification(PlayState.Paused)
             }
         }

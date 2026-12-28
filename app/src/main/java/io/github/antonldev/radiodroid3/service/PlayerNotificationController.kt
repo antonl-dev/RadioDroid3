@@ -37,6 +37,8 @@ internal class PlayerNotificationController(
     private val onPlaybackState: (Int) -> Unit
 ) {
     var isActive: Boolean = false
+    var isForeground: Boolean = false
+        private set
 
     private var radioIcon: BitmapDrawable? =
         ResourcesCompat.getDrawable(service.resources, R.drawable.ic_launcher, null) as? BitmapDrawable
@@ -85,11 +87,13 @@ internal class PlayerNotificationController(
         (service.getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager)
             .createNotificationChannel(channel)
         val notification = NotificationCompat.Builder(service, NOTIFICATION_CHANNEL_ID)
+            .setSmallIcon(io.github.antonldev.radiodroid3.R.drawable.ic_play_arrow_white_24dp)
             .setContentTitle("")
             .setContentText("")
             .build()
         service.startForeground(PlayerService.NOTIFY_ID, notification)
-        ServiceCompat.stopForeground(service, ServiceCompat.STOP_FOREGROUND_REMOVE)
+        isForeground = false
+        service.stopSelf()
     }
 
     fun update(ctx: PlaybackContext) {
@@ -239,9 +243,11 @@ internal class PlayerNotificationController(
         )
         service.startForeground(PlayerService.NOTIFY_ID, notification)
         isActive = true
+        isForeground = true
 
         if (currentPlayerState == PlayState.Paused || currentPlayerState == PlayState.Idle) {
             ServiceCompat.stopForeground(service, ServiceCompat.STOP_FOREGROUND_DETACH)
+            isForeground = false
         }
     }
 
