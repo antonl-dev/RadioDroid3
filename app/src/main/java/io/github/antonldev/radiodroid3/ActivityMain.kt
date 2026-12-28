@@ -63,6 +63,7 @@ import com.rustamg.filedialogs.FileDialog
 import com.rustamg.filedialogs.OpenFileDialog
 import com.rustamg.filedialogs.SaveFileDialog
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import io.github.antonldev.radiodroid3.alarm.FragmentAlarm
@@ -904,7 +905,13 @@ class ActivityMain : AppCompatActivity(),
         result.closeSearchPage(this)
         supportFragmentManager.popBackStack()
         val f = FragmentSettings.openNewSettingsSubFragment(this, result.screen)
-        result.highlight(f)
+        val key = result.key ?: return
+        f.lifecycleScope.launch {
+            delay(SETTINGS_SEARCH_SCROLL_DELAY_MS)
+            if (f.isAdded && f.context != null && f.view != null) {
+                f.scrollToPreference(key)
+            }
+        }
     }
 
     override fun invalidateOptionsMenuForCast() {
@@ -952,6 +959,7 @@ class ActivityMain : AppCompatActivity(),
 
     companion object {
         private const val LOADING_FADE_DURATION_MS = 180L
+        private const val SETTINGS_SEARCH_SCROLL_DELAY_MS = 250L
         const val EXTRA_SEARCH_TAG = "search_tag"
         const val LAUNCH_EQUALIZER_REQUEST = 1
         const val MAX_DYNAMIC_LAUNCHER_SHORTCUTS = 4
