@@ -47,6 +47,7 @@ object EqualizerManager {
     val state: StateFlow<EqualizerUiState> = _state.asStateFlow()
 
     @Synchronized
+    @Suppress("TooGenericExceptionCaught")
     fun attachToSession(context: Context, audioSessionId: Int) {
         if (audioSessionId <= 0) return
         if (attachedSessionId == audioSessionId && equalizer != null) {
@@ -62,24 +63,12 @@ object EqualizerManager {
             equalizer = eq
             bassBoost = try {
                 BassBoost(0, audioSessionId)
-            } catch (e: IllegalStateException) {
-                Log.w(TAG, "BassBoost unavailable: ${e.message}")
-                null
-            } catch (e: UnsupportedOperationException) {
-                Log.w(TAG, "BassBoost unavailable: ${e.message}")
-                null
-            } catch (e: IllegalArgumentException) {
+            } catch (e: RuntimeException) {
                 Log.w(TAG, "BassBoost unavailable: ${e.message}")
                 null
             }
             applyFromPrefs(context)
-        } catch (e: IllegalStateException) {
-            Log.w(TAG, "Equalizer unavailable for session $audioSessionId: ${e.message}")
-            release()
-        } catch (e: UnsupportedOperationException) {
-            Log.w(TAG, "Equalizer unavailable for session $audioSessionId: ${e.message}")
-            release()
-        } catch (e: IllegalArgumentException) {
+        } catch (e: RuntimeException) {
             Log.w(TAG, "Equalizer unavailable for session $audioSessionId: ${e.message}")
             release()
         }
@@ -89,11 +78,11 @@ object EqualizerManager {
     fun release() {
         try {
             equalizer?.release()
-        } catch (_: IllegalStateException) {
+        } catch (_: RuntimeException) {
         }
         try {
             bassBoost?.release()
-        } catch (_: IllegalStateException) {
+        } catch (_: RuntimeException) {
         }
         equalizer = null
         bassBoost = null
