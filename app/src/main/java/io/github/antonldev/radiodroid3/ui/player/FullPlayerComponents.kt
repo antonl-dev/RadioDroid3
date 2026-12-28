@@ -395,7 +395,6 @@ private fun MusicSearchChip(
     val resolvedProvider = remember(context, selectedProviderId) {
         resolveDefaultMusicProvider(context, selectedProviderId)
     }
-    val cancelLabel = stringResource(android.R.string.cancel)
     Surface(
         shape = RoundedCornerShape(8.dp),
         border = BorderStroke(1.dp, MaterialTheme.colorScheme.outline),
@@ -407,16 +406,7 @@ private fun MusicSearchChip(
                     openMusicSearch(context, title, resolvedProvider.first.id)
                 },
                 onLongClick = {
-                    showMaterialConfirmDialog(
-                        context = context,
-                        title = "Change music search app?",
-                        message = "Currently using ${resolvedProvider.first.label}. " +
-                            "Choose another app?",
-                        confirmText = "Change",
-                        cancelText = cancelLabel
-                    ) {
-                        onOpenSearchPicker(title)
-                    }
+                    onOpenSearchPicker(title)
                 }
             )
     ) {
