@@ -27,4 +27,18 @@ class AlarmSettingsTest {
             assertEquals(10, AlarmSettings.timeoutMinutes(prefs), bad)
         }
     }
+
+    @Test
+    fun snoozeMinutes_defaultsToTen() {
+        assertEquals(10, AlarmSettings.snoozeMinutes(prefs))
+    }
+
+    @Test
+    fun snoozeMinutes_readsTheStoredListValueAndIgnoresInvalidOnes() {
+        prefs.edit().putString("alarm_snooze_minutes", "5").apply()
+        assertEquals(5, AlarmSettings.snoozeMinutes(prefs))
+
+        prefs.edit().putString("alarm_snooze_minutes", "x").apply()
+        assertEquals(10, AlarmSettings.snoozeMinutes(prefs))
+    }
 }

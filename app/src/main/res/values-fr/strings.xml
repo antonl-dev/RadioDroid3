@@ -331,6 +331,13 @@
     <string name="alarm_backup">Alarme alternative</string>
     <string name="alarm_fallback_info">La station de radio n’a pas pu être lue, la sonnerie d’alarme la remplace</string>
     <string name="alarm_back_desc">Sonnerie qui retentit quand la station de radio d’un réveil ne peut pas être lue</string>
+    <string name="alarm_snooze">Répéter</string>
+    <string name="alarm_snooze_for">Répéter dans %1$d min</string>
+    <string name="alarm_snoozed_until">Réveil reporté à %1$s</string>
+    <string name="alarm_ringing_channel">Réveil en cours</string>
+    <string name="alarm_ringing_channel_desc">Écran de réveil avec Répéter et Arrêter pendant qu\'un réveil radio sonne</string>
+    <string name="settings_alarm_snooze">Durée de répétition</string>
+    <string name="settings_alarm_snooze_desc">Sonner de nouveau %1$s minutes après Répéter</string>
     
     <string name="context_menu_share">@string/detail_share</string>
     <string name="context_menu_visit_homepage">@string/action_station_visit_website</string>

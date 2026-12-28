@@ -8,6 +8,21 @@ RadioDroid3 can wake you up with a radio station. Alarms are set in the **Alarm*
 - The station plays on the **alarm** volume, not the media volume. With **Increasing alarm volume** on, it starts quietly and gets louder.
 - The station stops by itself after the alarm duration: 10 minutes by default, or the **Sleep timer** value under **Settings > Alarm**.
 
+## Stopping or snoozing an alarm
+
+While an alarm rings, an alarm screen opens, even over the lock screen. It shows the time and the station, with two buttons:
+
+- **Snooze**: stops the alarm now and rings it again after the snooze duration (10 minutes by default, set with **Snooze duration** under **Settings > Alarm**). The regular schedule of the alarm does not change.
+- **Stop**: stops the station, or the fallback sound below.
+
+The same two buttons are in the alarm's notification. The alarm screen closes by itself when the alarm duration is over, or when you stop the station another way.
+
+If the alarm screen does not open over the lock screen, allow **full-screen notifications** for RadioDroid3 in Android's settings. The alarm still rings and its notification still shows the buttons.
+
+Tapping the next alarm on the lock screen or in the quick settings opens the Alarm tab.
+
+![Alarm screen with Snooze and Stop](screenshots/alarm-ringing.png)
+
 ## Fallback alarm sound
 
 A radio alarm needs the network and a working stream. When the station cannot be heard, RadioDroid3 rings a local alarm sound instead. That sound needs no network.
