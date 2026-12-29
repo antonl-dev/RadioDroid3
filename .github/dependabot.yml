@@ -27,6 +27,12 @@ updates:
       okhttp:
         patterns:
           - "com.squareup.okhttp3:*"
+    ignore:
+      # Keep minSdk 23 (Android 6.0) support: these bumps require minSdk 24+
+      - dependency-name: "androidx.mediarouter:mediarouter"
+        versions: [">= 1.9.0"]
+      - dependency-name: "com.google.android.gms:play-services-cast-framework"
+        versions: [">= 23.0.0"]
 
   - package-ecosystem: "github-actions"
     directory: "/"
