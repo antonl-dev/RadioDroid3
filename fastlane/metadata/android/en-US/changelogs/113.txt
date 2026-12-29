@@ -1,0 +1,5 @@
+- Organize favourites into folders and reorder stations
+- Add MusicBrainz, Deezer, and iTunes album art fallback plus Last.fm key check
+- Support custom music search apps and configurable haptic feedback
+- Upgrade widgets with artwork, prev/next controls, buffering spinner, and 4x2/4x3 favorite tiles
+- Add two-tone accent picker, country flags, update checker, and multiple stability/alarm fixes
