@@ -30,7 +30,9 @@ class MainMenuTest {
                 title = R.string.nav_item_stations,
                 sleepTimer = true,
                 search = true,
-                addCustomStation = true
+                addCustomStation = true,
+                openAlarm = true,
+                drivingMode = true
             ),
             MainMenu.itemsFor(MainSection.STATIONS, nothingSaved)
         )
@@ -43,7 +45,9 @@ class MainMenuTest {
                 title = R.string.nav_item_starred,
                 sleepTimer = true,
                 saveTitle = R.string.nav_item_save_playlist,
-                load = true
+                load = true,
+                openAlarm = true,
+                drivingMode = true
             ),
             MainMenu.itemsFor(MainSection.FAVOURITES, nothingSaved)
         )
@@ -74,7 +78,9 @@ class MainMenuTest {
             MainMenuItems(
                 title = R.string.nav_item_history,
                 sleepTimer = true,
-                saveTitle = R.string.nav_item_save_history_playlist
+                saveTitle = R.string.nav_item_save_history_playlist,
+                openAlarm = true,
+                drivingMode = true
             ),
             MainMenu.itemsFor(MainSection.HISTORY, nothingSaved)
         )
@@ -87,7 +93,7 @@ class MainMenuTest {
     @Test
     fun alarms_offerAddAlarm() {
         assertEquals(
-            MainMenuItems(title = R.string.nav_item_alarm, addAlarm = true),
+            MainMenuItems(title = R.string.nav_item_alarm, addAlarm = true, drivingMode = true),
             MainMenu.itemsFor(MainSection.ALARMS, nothingSaved)
         )
     }

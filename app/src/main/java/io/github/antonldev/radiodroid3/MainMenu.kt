@@ -36,6 +36,8 @@ data class MainMenuItems(
     val iconsView: Boolean = false,
     @StringRes val deleteTitle: Int? = null,
     val addAlarm: Boolean = false,
+    val openAlarm: Boolean = false,
+    val drivingMode: Boolean = false,
     val reorderFavorites: Boolean = false,
     val mpd: Boolean = false
 )
@@ -56,7 +58,9 @@ object MainMenu {
                 title = R.string.nav_item_stations,
                 sleepTimer = true,
                 search = true,
-                addCustomStation = true
+                addCustomStation = true,
+                openAlarm = true,
+                drivingMode = true
             )
             MainSection.FAVOURITES -> MainMenuItems(
                 title = R.string.nav_item_starred,
@@ -67,15 +71,23 @@ object MainMenu {
                 listView = inputs.iconsOnlyFavouritesStyle,
                 iconsView = !inputs.iconsOnlyFavouritesStyle && inputs.loadIcons,
                 deleteTitle = R.string.action_delete_favorites.takeUnless { inputs.favouritesEmpty },
+                openAlarm = true,
+                drivingMode = true,
                 reorderFavorites = !inputs.favouritesEmpty
             )
             MainSection.HISTORY -> MainMenuItems(
                 title = R.string.nav_item_history,
                 sleepTimer = true,
                 saveTitle = R.string.nav_item_save_history_playlist,
-                deleteTitle = R.string.action_delete_history.takeUnless { inputs.historyEmpty }
+                deleteTitle = R.string.action_delete_history.takeUnless { inputs.historyEmpty },
+                openAlarm = true,
+                drivingMode = true
             )
-            MainSection.ALARMS -> MainMenuItems(title = R.string.nav_item_alarm, addAlarm = true)
+            MainSection.ALARMS -> MainMenuItems(
+                title = R.string.nav_item_alarm,
+                addAlarm = true,
+                drivingMode = true
+            )
             MainSection.OTHER -> MainMenuItems()
         }
         return items.copy(mpd = inputs.hasMpdServers)
@@ -89,6 +101,8 @@ object MainMenu {
         menu.findItem(R.id.action_list_view)?.isVisible = items.listView
         menu.findItem(R.id.action_icons_view)?.isVisible = items.iconsView
         menu.findItem(R.id.action_add_alarm)?.isVisible = items.addAlarm
+        menu.findItem(R.id.action_open_alarm)?.isVisible = items.openAlarm
+        menu.findItem(R.id.action_driving_mode)?.isVisible = items.drivingMode
         menu.findItem(R.id.action_mpd)?.isVisible = items.mpd
         menu.findItem(R.id.action_save)?.let { save ->
             save.isVisible = items.saveTitle != null
