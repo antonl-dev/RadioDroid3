@@ -46,9 +46,6 @@ import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.lifecycleScope
 import androidx.lifecycle.repeatOnLifecycle
 import androidx.preference.PreferenceManager
-import com.bytehamster.lib.preferencesearch.SearchPreferenceFragment
-import com.bytehamster.lib.preferencesearch.SearchPreferenceResult
-import com.bytehamster.lib.preferencesearch.SearchPreferenceResultListener
 import com.google.android.material.appbar.AppBarLayout
 import com.google.android.material.bottomnavigation.BottomNavigationView
 import com.google.android.material.bottomsheet.BottomSheetBehavior
@@ -63,7 +60,6 @@ import com.rustamg.filedialogs.FileDialog
 import com.rustamg.filedialogs.OpenFileDialog
 import com.rustamg.filedialogs.SaveFileDialog
 import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import io.github.antonldev.radiodroid3.alarm.FragmentAlarm
@@ -95,7 +91,6 @@ class ActivityMain : AppCompatActivity(),
     NavigationBarView.OnItemSelectedListener,
     FileDialog.OnFileSelectedListener,
     TimePickerDialog.OnTimeSetListener,
-    SearchPreferenceResultListener,
     CastAwareActivity {
 
     private lateinit var mDrawerLayout: DrawerLayout
@@ -136,7 +131,6 @@ class ActivityMain : AppCompatActivity(),
 
         super.onCreate(savedInstanceState)
 
-        PreferenceManager.setDefaultValues(this, R.xml.preferences, false)
         sharedPref = PreferenceManager.getDefaultSharedPreferences(this)
         setTheme(Utils.getThemeResId(this))
         val selectedAccent = AccentColorConfig.getSelected(this)
@@ -273,26 +267,6 @@ class ActivityMain : AppCompatActivity(),
     private fun setupPlayerFragments() {
         val existingSmall = mFragmentManager.findFragmentById(R.id.fragment_player_small) as? FragmentPlayerSmall
         val existingFull = mFragmentManager.findFragmentById(R.id.fragment_player_full) as? FragmentPlayerFull
-
-        mFragmentManager.registerFragmentLifecycleCallbacks(object : FragmentManager.FragmentLifecycleCallbacks() {
-            override fun onFragmentViewCreated(
-                fm: FragmentManager,
-                f: Fragment,
-                v: View,
-                savedInstanceState: Bundle?
-            ) {
-                if (f is SearchPreferenceFragment) {
-                    ViewCompat.setOnApplyWindowInsetsListener(v) { view, insets ->
-                        val bars = insets.getInsets(
-                            WindowInsetsCompat.Type.systemBars() or WindowInsetsCompat.Type.ime()
-                        )
-                        view.setPadding(bars.left, bars.top, bars.right, bars.bottom)
-                        insets
-                    }
-                    ViewCompat.requestApplyInsets(v)
-                }
-            }
-        }, false)
 
         if (existingSmall == null || existingFull == null) {
             smallPlayerFragment = FragmentPlayerSmall()
@@ -901,19 +875,6 @@ class ActivityMain : AppCompatActivity(),
     val toolbar: Toolbar?
         get() = findViewById(R.id.my_awesome_toolbar)
 
-    override fun onSearchResultClicked(result: SearchPreferenceResult) {
-        result.closeSearchPage(this)
-        supportFragmentManager.popBackStack()
-        val f = FragmentSettings.openNewSettingsSubFragment(this, result.screen)
-        val key = result.key ?: return
-        f.lifecycleScope.launch {
-            delay(SETTINGS_SEARCH_SCROLL_DELAY_MS)
-            if (f.isAdded && f.context != null && f.view != null) {
-                f.scrollToPreference(key)
-            }
-        }
-    }
-
     override fun invalidateOptionsMenuForCast() {
         invalidateOptionsMenu()
     }
@@ -959,7 +920,6 @@ class ActivityMain : AppCompatActivity(),
 
     companion object {
         private const val LOADING_FADE_DURATION_MS = 180L
-        private const val SETTINGS_SEARCH_SCROLL_DELAY_MS = 250L
         const val EXTRA_SEARCH_TAG = "search_tag"
         const val LAUNCH_EQUALIZER_REQUEST = 1
         const val MAX_DYNAMIC_LAUNCHER_SHORTCUTS = 4
