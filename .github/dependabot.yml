@@ -33,6 +33,11 @@ updates:
         versions: [">= 1.9.0"]
       - dependency-name: "com.google.android.gms:play-services-cast-framework"
         versions: [">= 23.0.0"]
+      - dependency-name: "com.google.android.gms:play-services-cast"
+        versions: [">= 23.0.0"]
+      # 5.0.45.1-kotlin is the last version containing icons used by the app
+      - dependency-name: "com.mikepenz:community-material-typeface"
+        versions: [">= 6.0.0"]
 
   - package-ecosystem: "github-actions"
     directory: "/"
