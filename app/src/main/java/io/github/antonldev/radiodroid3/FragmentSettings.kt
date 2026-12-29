@@ -4,51 +4,74 @@ import android.app.UiModeManager
 import android.content.Context
 import android.content.Intent
 import android.content.SharedPreferences
-import android.net.Uri
 import android.content.res.Configuration
 import android.media.audiofx.AudioEffect
 import android.os.Build
 import android.os.Bundle
+import android.os.Handler
+import android.os.Looper
 import android.os.PowerManager
 import android.provider.Settings
+import android.text.format.DateUtils
 import android.util.Log
+import android.view.LayoutInflater
+import android.view.View
+import android.view.ViewGroup
 import android.widget.Toast
+import androidx.activity.compose.BackHandler
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.annotation.RequiresApi
-import androidx.appcompat.app.AppCompatActivity
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.platform.ComposeView
+import androidx.compose.ui.platform.ViewCompositionStrategy
+import androidx.fragment.app.Fragment
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.ViewModelProvider
 import androidx.lifecycle.lifecycleScope
 import androidx.lifecycle.repeatOnLifecycle
-import androidx.preference.EditTextPreference
-import androidx.preference.ListPreference
-import androidx.preference.Preference
-import androidx.preference.PreferenceFragmentCompat
-import androidx.preference.PreferenceScreen
-import kotlinx.coroutines.launch
-import com.bytehamster.lib.preferencesearch.SearchPreference
-import com.mikepenz.iconics.typeface.library.community.material.CommunityMaterial
-import com.mikepenz.iconics.typeface.library.googlematerial.GoogleMaterial
+import androidx.preference.PreferenceManager
 import io.github.antonldev.radiodroid3.ActivityMain.Companion.FRAGMENT_FROM_BACKSTACK
+import io.github.antonldev.radiodroid3.database.StationDirectorySyncManager
 import io.github.antonldev.radiodroid3.interfaces.IApplicationSelected
+import io.github.antonldev.radiodroid3.players.ExternalPlayerHelper
 import io.github.antonldev.radiodroid3.proxy.ProxySettingsDialog
-import io.github.antonldev.radiodroid3.station.live.metadata.lastfm.KeyCheckResult
+import io.github.antonldev.radiodroid3.station.SearchViewModel
 import io.github.antonldev.radiodroid3.station.live.metadata.lastfm.LfmApiKeyVerifier
 import io.github.antonldev.radiodroid3.station.live.metadata.lastfm.LfmKeyStatusCache
-import io.github.antonldev.radiodroid3.ui.components.showMaterialEditTextPreferenceDialog
-import io.github.antonldev.radiodroid3.ui.components.showMaterialListPreferenceDialog
-import io.github.antonldev.radiodroid3.views.LastFmApiKeyPreference
-import okhttp3.Call
+import io.github.antonldev.radiodroid3.ui.components.showCustomizeTabsDialog
+import io.github.antonldev.radiodroid3.ui.settings.LastFmUiState
+import io.github.antonldev.radiodroid3.ui.settings.SettingsEnvironment
+import io.github.antonldev.radiodroid3.ui.settings.SettingsRuntimeState
+import io.github.antonldev.radiodroid3.ui.settings.SettingsScreen
+import io.github.antonldev.radiodroid3.ui.settings.buildSettingsCategories
+import io.github.antonldev.radiodroid3.ui.theme.RadioDroidTheme
 import io.github.antonldev.radiodroid3.utils.BackupManager
-import io.github.antonldev.radiodroid3.utils.LocalCountryHelper
-import android.text.method.LinkMovementMethod
-import android.widget.TextView
-import io.github.antonldev.radiodroid3.utils.DevicePerformance
-import io.github.antonldev.radiodroid3.utils.SimpleMarkdown
 import io.github.antonldev.radiodroid3.utils.UpdateChecker
+import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.launch
+import okhttp3.Call
 
-class FragmentSettings : PreferenceFragmentCompat(),
+class FragmentSettings : Fragment(),
     SharedPreferences.OnSharedPreferenceChangeListener,
-    IApplicationSelected,
-    PreferenceFragmentCompat.OnPreferenceStartScreenCallback {
+    IApplicationSelected {
+
+    private var initialCategoryKey: String? = null
+    private var categoryKey by mutableStateOf<String?>(null)
+    private var highlightKey: String? by mutableStateOf(null)
+    private var runtimeState by mutableStateOf(
+        SettingsRuntimeState(
+            externalPlayerLabel = "No compatible external audio player found",
+            externalPlayerPackage = null,
+            alarmAppPackage = "",
+            syncSummary = "Not synced yet (using live API)",
+            isBatteryOptimizationIgnored = false,
+            lastFmState = LastFmUiState.Empty
+        )
+    )
+    private val handler = Handler(Looper.getMainLooper())
+    private var activeLastFmCall: Call? = null
 
     private val exportBackupLauncher =
         registerForActivityResult(ActivityResultContracts.CreateDocument("application/json")) { uri ->
@@ -84,64 +107,106 @@ class FragmentSettings : PreferenceFragmentCompat(),
                 }
         }
 
-    override fun onPreferenceStartScreen(
-        preferenceFragmentCompat: PreferenceFragmentCompat,
-        preferenceScreen: PreferenceScreen
-    ): Boolean {
-        openNewSettingsSubFragment(requireActivity() as ActivityMain, preferenceScreen.key)
-        return true
+    override fun onCreate(savedInstanceState: Bundle?) {
+        super.onCreate(savedInstanceState)
+        initialCategoryKey = arguments?.getString(ARG_CATEGORY_KEY)
+            ?: arguments?.getString(LEGACY_PREFERENCE_ROOT)
+        categoryKey = savedInstanceState?.getString(ARG_CATEGORY_KEY) ?: initialCategoryKey
     }
 
-    override fun onDisplayPreferenceDialog(preference: Preference) {
-        val ctx = context ?: return super.onDisplayPreferenceDialog(preference)
-        when (preference) {
-            is ListPreference -> showMaterialListPreferenceDialog(ctx, preference)
-            is EditTextPreference -> showMaterialEditTextPreferenceDialog(ctx, preference)
-            else -> super.onDisplayPreferenceDialog(preference)
+    override fun onSaveInstanceState(outState: Bundle) {
+        super.onSaveInstanceState(outState)
+        categoryKey?.let { outState.putString(ARG_CATEGORY_KEY, it) }
+    }
+
+    override fun onCreateView(
+        inflater: LayoutInflater,
+        container: ViewGroup?,
+        savedInstanceState: Bundle?
+    ): View {
+        val ctx = requireContext()
+        val prefs = PreferenceManager.getDefaultSharedPreferences(ctx)
+        val env = SettingsEnvironment(
+            isTv = isRunningOnTV(),
+            isPlayFlavor = BuildConfig.FLAVOR == "play",
+            sdkInt = Build.VERSION.SDK_INT
+        )
+        return ComposeView(ctx).apply {
+            setViewCompositionStrategy(ViewCompositionStrategy.DisposeOnViewTreeLifecycleDestroyed)
+            setContent {
+                RadioDroidTheme {
+                    BackHandler(enabled = categoryKey != null && initialCategoryKey == null) {
+                        navigateBackToRoot()
+                    }
+                    SettingsScreen(
+                        categoryKey = categoryKey,
+                        highlightKey = highlightKey,
+                        prefs = prefs,
+                        environment = env,
+                        runtimeState = runtimeState,
+                        onOpenCategory = { key ->
+                            categoryKey = key
+                            highlightKey = null
+                            refreshToolbar()
+                        },
+                        onActionClick = ::handleActionClick,
+                        onRefreshLastFmKey = ::refreshLastFmKey,
+                        onLastFmKeyChanged = ::handleLastFmKeyChanged
+                    )
+                }
+            }
         }
     }
 
-    private fun isToplevel(): Boolean {
-        return preferenceScreen == null || preferenceScreen.key == "pref_toplevel"
+    override fun onViewCreated(view: View, savedInstanceState: Bundle?) {
+        super.onViewCreated(view, savedInstanceState)
+        refreshToolbar()
+        refreshRuntimeState()
+        observeSyncProgress()
     }
 
-    private fun refreshToplevelIcons() {
+    override fun onResume() {
+        super.onResume()
         val ctx = context ?: return
-        val prefs = preferenceManager.sharedPreferences
-        findPreference<Preference>("shareapp_package")?.summary = prefs?.getString("shareapp_package", "")
-        findPreference<Preference>("pref_category_ui")?.icon =
-            Utils.iconicsIcon(ctx, CommunityMaterial.Icon2.cmd_monitor)
-        findPreference<Preference>("pref_category_startup")?.icon =
-            Utils.iconicsIcon(ctx, GoogleMaterial.Icon.gmd_flight_takeoff)
-        findPreference<Preference>("pref_category_interaction")?.icon =
-            Utils.iconicsIcon(ctx, CommunityMaterial.Icon.cmd_gesture_tap)
-        findPreference<Preference>("pref_category_player")?.icon =
-            Utils.iconicsIcon(ctx, CommunityMaterial.Icon2.cmd_play)
-        findPreference<Preference>("pref_category_alarm")?.icon =
-            Utils.iconicsIcon(ctx, CommunityMaterial.Icon.cmd_clock_outline)
-        findPreference<Preference>("pref_category_connectivity")?.icon =
-            Utils.iconicsIcon(ctx, GoogleMaterial.Icon.gmd_import_export)
-        findPreference<Preference>("pref_category_recordings")?.icon =
-            Utils.iconicsIcon(ctx, CommunityMaterial.Icon2.cmd_record_rec)
-        findPreference<Preference>("pref_category_mpd")?.icon =
-            Utils.iconicsIcon(ctx, CommunityMaterial.Icon2.cmd_speaker_wireless)
-        findPreference<Preference>("pref_category_other")?.icon =
-            Utils.iconicsIcon(ctx, CommunityMaterial.Icon2.cmd_information_outline)
+        PreferenceManager.getDefaultSharedPreferences(ctx)
+            .registerOnSharedPreferenceChangeListener(this)
+        refreshToolbar()
+        refreshRuntimeState()
+    }
+
+    override fun onPause() {
+        activeLastFmCall?.cancel()
+        activeLastFmCall = null
+        context?.let {
+            PreferenceManager.getDefaultSharedPreferences(it)
+                .unregisterOnSharedPreferenceChangeListener(this)
+        }
+        super.onPause()
+    }
+
+    fun scrollToPreference(key: String) {
+        highlightKey = key
+    }
+
+    private fun isToplevel(): Boolean = categoryKey == null || categoryKey == "pref_toplevel"
+
+    private fun navigateBackToRoot() {
+        categoryKey = null
+        highlightKey = null
+        refreshToolbar()
     }
 
     private fun refreshToolbar() {
         val activity = activity as? ActivityMain ?: return
-        val myToolbar = activity.toolbar
-
-        if (myToolbar == null || preferenceScreen == null) return
-
-        myToolbar.title = preferenceScreen.title
+        val myToolbar = activity.toolbar ?: return
+        val categoryTitle = categoryKey?.let { key ->
+            buildSettingsCategories(activity).firstOrNull { it.key == key }?.title
+        }
+        myToolbar.title = categoryTitle ?: getString(R.string.nav_item_settings)
 
         if (Utils.bottomNavigationEnabled(activity)) {
-            // On Android TV, always keep the home button enabled for drawer access
-            val isTV = activity.isRunningOnTV
-
-            if (isToplevel() && !isTV) {
+            val isTv = activity.isRunningOnTV
+            if (isToplevel() && !isTv) {
                 activity.supportActionBar?.setDisplayHomeAsUpEnabled(false)
                 activity.supportActionBar?.setDisplayShowHomeEnabled(false)
                 @Suppress("DEPRECATION")
@@ -149,147 +214,82 @@ class FragmentSettings : PreferenceFragmentCompat(),
             } else {
                 activity.supportActionBar?.setDisplayHomeAsUpEnabled(true)
                 activity.supportActionBar?.setDisplayShowHomeEnabled(true)
-
-                // On Android TV, don't override the navigation click listener
-                // Let the default drawer toggle behavior handle it
-                if (!isTV) {
-                    @Suppress("DEPRECATION")
-                    myToolbar.setNavigationOnClickListener { activity.onBackPressed() }
-                }
-                // For TV, the ActivityMain's ActionBarDrawerToggle will handle navigation clicks
-            }
-        }
-    }
-
-    override fun onCreatePreferences(bundle: Bundle?, s: String?) {
-        setPreferencesFromResource(R.xml.preferences, s)
-        refreshToolbar()
-        when (s) {
-            null -> setupRootPreferences()
-            "pref_category_player" -> setupPlayerPreferences()
-            "pref_category_connectivity" -> setupConnectivityPreferences()
-            "pref_category_mpd" -> setupMpdPreferences()
-            "pref_category_other" -> setupOtherPreferences()
-            "pref_category_ui" -> setupUiPreferences()
-        }
-        setupBatteryAndBackupPreferences()
-    }
-
-    private fun setupRootPreferences() {
-        refreshToplevelIcons()
-        val searchPreference = findPreference<SearchPreference>("searchPreference")
-        val config = searchPreference?.searchConfiguration
-        config?.setActivity(activity as AppCompatActivity)
-        config?.index(R.xml.preferences)
-    }
-
-    private fun setupPlayerPreferences() {
-        val externalPref = findPreference<Preference>("external_player_package")
-        val refreshExternalPref: () -> Unit = {
-            val ctx = context
-            if (ctx != null && externalPref != null) {
-                val selected = io.github.antonldev.radiodroid3.players.ExternalPlayerHelper
-                    .resolveOrPickDefaultPlayer(ctx)
-                if (selected != null) {
-                    externalPref.summary = selected.label
-                    externalPref.icon = io.github.antonldev.radiodroid3.players.ExternalPlayerHelper
-                        .loadAppIcon(ctx, selected.packageName)
-                } else {
-                    externalPref.summary = "No compatible external audio player found"
-                    externalPref.icon = null
-                }
-            }
-        }
-        refreshExternalPref()
-        externalPref?.setOnPreferenceClickListener {
-            val picker = ApplicationSelectorDialog()
-            picker.setCallback(object : IApplicationSelected {
-                override fun onAppSelected(packageName: String, activityName: String) {
-                    context?.let { ctx ->
-                        io.github.antonldev.radiodroid3.players.ExternalPlayerHelper
-                            .saveSelectedPlayer(ctx, packageName, activityName)
-                        refreshExternalPref()
+                if (!isTv) {
+                    myToolbar.setNavigationOnClickListener {
+                        if (categoryKey != null && initialCategoryKey == null) {
+                            navigateBackToRoot()
+                        } else {
+                            @Suppress("DEPRECATION")
+                            activity.onBackPressed()
+                        }
                     }
                 }
-            })
-            picker.show(requireActivity().supportFragmentManager, "externalPlayerPicker")
-            true
-        }
-
-        findPreference<Preference>("equalizer")?.setOnPreferenceClickListener {
-            val intent = Intent(AudioEffect.ACTION_DISPLAY_AUDIO_EFFECT_CONTROL_PANEL)
-            val ctx = requireContext()
-            if (ctx.packageManager.resolveActivity(intent, 0) == null) {
-                Toast.makeText(ctx, R.string.error_no_equalizer_found, Toast.LENGTH_SHORT).show()
-            } else {
-                intent.putExtra(AudioEffect.EXTRA_CONTENT_TYPE, AudioEffect.CONTENT_TYPE_MUSIC)
-                @Suppress("DEPRECATION")
-                startActivityForResult(intent, ActivityMain.LAUNCH_EQUALIZER_REQUEST)
             }
-            false
         }
     }
 
-    private fun setupConnectivityPreferences() {
-        findPreference<Preference>("settings_proxy")?.setOnPreferenceClickListener {
-            val proxySettingsDialog = ProxySettingsDialog()
-            proxySettingsDialog.isCancelable = true
-            proxySettingsDialog.show(parentFragmentManager, "")
-            false
-        }
-
-        // Hide Radio Browser server check preference on API <= 24
-        if (Build.VERSION.SDK_INT <= Build.VERSION_CODES.N) {
-            findPreference<Preference>("settings_check_radio_browser_server")?.isVisible = false
-        }
-
-        val syncNowPref = findPreference<Preference>("directory_sync_now")
-        val updateSyncSummary: (Boolean, Int) -> Unit = { syncing, progress ->
-            syncNowPref?.summary = formatDirectorySyncSummary(syncing, progress)
-        }
-        updateSyncSummary(
-            io.github.antonldev.radiodroid3.database.StationDirectorySyncManager.isSyncing.value,
-            io.github.antonldev.radiodroid3.database.StationDirectorySyncManager.syncProgressCount.value
-        )
-        lifecycleScope.launch {
-            repeatOnLifecycle(androidx.lifecycle.Lifecycle.State.STARTED) {
-                kotlinx.coroutines.flow.combine(
-                    io.github.antonldev.radiodroid3.database.StationDirectorySyncManager.isSyncing,
-                    io.github.antonldev.radiodroid3.database.StationDirectorySyncManager.syncProgressCount
+    private fun observeSyncProgress() {
+        viewLifecycleOwner.lifecycleScope.launch {
+            viewLifecycleOwner.repeatOnLifecycle(Lifecycle.State.STARTED) {
+                combine(
+                    StationDirectorySyncManager.isSyncing,
+                    StationDirectorySyncManager.syncProgressCount
                 ) { syncing, progress -> syncing to progress }
                     .collect { (syncing, progress) ->
-                        updateSyncSummary(syncing, progress)
+                        runtimeState = runtimeState.copy(
+                            syncSummary = formatDirectorySyncSummary(syncing, progress)
+                        )
                     }
             }
         }
-        syncNowPref?.setOnPreferenceClickListener {
-            val ctx = context ?: return@setOnPreferenceClickListener true
-            io.github.antonldev.radiodroid3.database.StationDirectorySyncManager.syncIfNeededAsync(
-                context = ctx,
-                force = true
-            ) { success, count ->
-                activity?.runOnUiThread {
-                    if (isAdded) {
-                        updateSyncSummary(false, count)
-                        val msg = if (success) "Synced $count stations" else "Directory sync failed"
-                        android.widget.Toast.makeText(ctx, msg, android.widget.Toast.LENGTH_SHORT).show()
-                    }
+    }
+
+    private fun refreshRuntimeState() {
+        val ctx = context ?: return
+        val prefs = PreferenceManager.getDefaultSharedPreferences(ctx)
+        val externalPlayer = ExternalPlayerHelper.resolveOrPickDefaultPlayer(ctx)
+        val batteryIgnored = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.M) {
+            isBatteryOptimizationIgnored(ctx)
+        } else {
+            false
+        }
+        val currentKey = prefs.getString("last_fm_api_key", "")?.trim().orEmpty()
+        val lastFmState = when {
+            currentKey.isEmpty() -> LastFmUiState.Empty
+            else -> {
+                val cached = LfmKeyStatusCache.load(prefs, currentKey)
+                if (cached != null) {
+                    LastFmUiState.from(cached)
+                } else {
+                    verifyLastFmApiKey(currentKey)
+                    LastFmUiState.Checking
                 }
             }
-            true
         }
+        runtimeState = SettingsRuntimeState(
+            externalPlayerLabel = externalPlayer?.label ?: "No compatible external audio player found",
+            externalPlayerPackage = externalPlayer?.packageName,
+            alarmAppPackage = prefs.getString("shareapp_package", "").orEmpty(),
+            syncSummary = formatDirectorySyncSummary(
+                StationDirectorySyncManager.isSyncing.value,
+                StationDirectorySyncManager.syncProgressCount.value
+            ),
+            isBatteryOptimizationIgnored = batteryIgnored,
+            lastFmState = lastFmState
+        )
+    }
+
+    @RequiresApi(Build.VERSION_CODES.M)
+    private fun isBatteryOptimizationIgnored(ctx: Context): Boolean {
+        val pm = ctx.getSystemService(Context.POWER_SERVICE) as PowerManager
+        return pm.isIgnoringBatteryOptimizations(ctx.packageName)
     }
 
     private fun formatDirectorySyncSummary(syncing: Boolean, progress: Int): String {
-        val prefs = preferenceManager.sharedPreferences
-        val count = prefs?.getInt(
-            io.github.antonldev.radiodroid3.database.StationDirectorySyncManager.PREF_STATION_COUNT,
-            0
-        ) ?: 0
-        val lastMs = prefs?.getLong(
-            io.github.antonldev.radiodroid3.database.StationDirectorySyncManager.PREF_LAST_SYNC_MS,
-            0L
-        ) ?: 0L
+        val ctx = context ?: return ""
+        val prefs = PreferenceManager.getDefaultSharedPreferences(ctx)
+        val count = prefs.getInt(StationDirectorySyncManager.PREF_STATION_COUNT, 0)
+        val lastMs = prefs.getLong(StationDirectorySyncManager.PREF_LAST_SYNC_MS, 0L)
         return when {
             syncing && count > 0 && progress > 0 -> {
                 val pct = ((progress * PERCENT_MULTIPLIER) / count).coerceIn(0L, MAX_SYNC_PERCENT)
@@ -298,10 +298,10 @@ class FragmentSettings : PreferenceFragmentCompat(),
             syncing && progress > 0 -> "Syncing… $progress stations"
             syncing -> "Syncing…"
             count > 0 && lastMs > 0L -> {
-                val rel = android.text.format.DateUtils.getRelativeTimeSpanString(
+                val rel = DateUtils.getRelativeTimeSpanString(
                     lastMs,
                     System.currentTimeMillis(),
-                    android.text.format.DateUtils.MINUTE_IN_MILLIS
+                    DateUtils.MINUTE_IN_MILLIS
                 )
                 "$count stations • Updated $rel"
             }
@@ -309,191 +309,126 @@ class FragmentSettings : PreferenceFragmentCompat(),
         }
     }
 
-    private fun setupMpdPreferences() {
-        findPreference<Preference>("mpd_servers_viewer")?.setOnPreferenceClickListener {
-            val radioDroidApp = requireActivity().application as RadioDroidApp
-            Utils.showMpdServersDialog(radioDroidApp, requireActivity().supportFragmentManager, null)
-            false
+    private fun handleActionClick(key: String) {
+        val ctx = context ?: return
+        if (handleMediaAndNetworkAction(ctx, key)) return
+        when (key) {
+            "customize_stations_tabs" -> showCustomizeTabsDialog(
+                ctx,
+                PreferenceManager.getDefaultSharedPreferences(ctx)
+            ) {
+                ViewModelProvider(requireActivity())[SearchViewModel::class.java].selectedTabIndex = -1
+            }
+            getString(R.string.key_ignore_battery_optimization) -> {
+                if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.M) {
+                    startActivity(Intent(Settings.ACTION_IGNORE_BATTERY_OPTIMIZATION_SETTINGS))
+                }
+            }
+            "backup_export" -> exportBackupLauncher.launch("radiodroid-backup.json")
+            "backup_import" -> importBackupLauncher.launch(arrayOf("application/json", "*/*"))
+            "show_statistics" -> openSimpleFragment(FragmentServerInfo(), R.string.settings_statistics)
+            "check_for_updates" -> checkForAppUpdates()
+            "show_about" -> openSimpleFragment(FragmentAbout(), R.string.settings_about)
         }
     }
 
-    private val handler = android.os.Handler(android.os.Looper.getMainLooper())
-    private var activeLastFmCall: Call? = null
-
-    private fun setupOtherPreferences() {
-        setupLastFmApiKeyPreference()
-        findPreference<Preference>("show_statistics")?.setOnPreferenceClickListener {
-            (requireActivity() as ActivityMain).toolbar?.setTitle(R.string.settings_statistics)
-            val f = FragmentServerInfo()
-            parentFragmentManager.beginTransaction()
-                .replace(R.id.containerView, f)
-                .addToBackStack(FRAGMENT_FROM_BACKSTACK.toString())
-                .commit()
-            false
+    private fun handleMediaAndNetworkAction(ctx: Context, key: String): Boolean {
+        when (key) {
+            "external_player_package" -> {
+                val picker = ApplicationSelectorDialog()
+                picker.setCallback(object : IApplicationSelected {
+                    override fun onAppSelected(packageName: String, activityName: String) {
+                        context?.let { currentCtx ->
+                            ExternalPlayerHelper.saveSelectedPlayer(currentCtx, packageName, activityName)
+                            refreshRuntimeState()
+                        }
+                    }
+                })
+                picker.show(requireActivity().supportFragmentManager, "externalPlayerPicker")
+            }
+            "equalizer" -> launchEqualizer(ctx)
+            "settings_proxy" -> {
+                ProxySettingsDialog().apply { isCancelable = true }.show(parentFragmentManager, "")
+            }
+            "directory_sync_now" -> triggerDirectorySync(ctx)
+            "mpd_servers_viewer" -> {
+                val app = requireActivity().application as RadioDroidApp
+                Utils.showMpdServersDialog(app, requireActivity().supportFragmentManager, null)
+            }
+            else -> return false
         }
+        return true
+    }
 
-        findPreference<Preference>("check_for_updates")?.apply {
-            isVisible = BuildConfig.FLAVOR != "play"
-            setOnPreferenceClickListener {
-                checkForAppUpdates()
-                true
+    private fun triggerDirectorySync(ctx: Context) {
+        StationDirectorySyncManager.syncIfNeededAsync(ctx, force = true) { success, count ->
+            activity?.runOnUiThread {
+                if (isAdded) {
+                    runtimeState = runtimeState.copy(
+                        syncSummary = formatDirectorySyncSummary(false, count)
+                    )
+                    val msg = if (success) "Synced $count stations" else "Directory sync failed"
+                    Toast.makeText(ctx, msg, Toast.LENGTH_SHORT).show()
+                }
             }
         }
-
-        findPreference<Preference>("show_about")?.setOnPreferenceClickListener {
-            (requireActivity() as ActivityMain).toolbar?.setTitle(R.string.settings_about)
-            val f = FragmentAbout()
-            parentFragmentManager.beginTransaction()
-                .replace(R.id.containerView, f)
-                .addToBackStack(FRAGMENT_FROM_BACKSTACK.toString())
-                .commit()
-            false
-        }
     }
 
-    private fun setupLastFmApiKeyPreference() {
-        val pref = findPreference<LastFmApiKeyPreference>("last_fm_api_key") ?: return
-        val prefs = preferenceManager.sharedPreferences ?: return
-        val currentKey = prefs.getString("last_fm_api_key", "")?.trim().orEmpty()
-
-        if (currentKey.isEmpty()) {
-            pref.verificationState = LastFmApiKeyPreference.VerificationState.Empty
+    private fun launchEqualizer(ctx: Context) {
+        val intent = Intent(AudioEffect.ACTION_DISPLAY_AUDIO_EFFECT_CONTROL_PANEL)
+        if (ctx.packageManager.resolveActivity(intent, 0) == null) {
+            Toast.makeText(ctx, R.string.error_no_equalizer_found, Toast.LENGTH_SHORT).show()
         } else {
-            val cached = LfmKeyStatusCache.load(prefs, currentKey)
-            if (cached != null) {
-                pref.verificationState = cached.toVerificationState()
-            } else {
-                verifyLastFmApiKey(pref, currentKey)
-            }
-        }
-
-        pref.onRefreshClick = {
-            val keyToCheck = preferenceManager.sharedPreferences
-                ?.getString("last_fm_api_key", "")?.trim().orEmpty()
-            if (keyToCheck.isEmpty()) {
-                LfmKeyStatusCache.clear(prefs)
-                pref.verificationState = LastFmApiKeyPreference.VerificationState.Empty
-            } else {
-                verifyLastFmApiKey(pref, keyToCheck)
-            }
-        }
-
-        pref.setOnPreferenceChangeListener { _, newValue ->
-            val newKey = (newValue as? String)?.trim().orEmpty()
-            if (newKey.isEmpty()) {
-                activeLastFmCall?.cancel()
-                LfmKeyStatusCache.clear(prefs)
-                pref.verificationState = LastFmApiKeyPreference.VerificationState.Empty
-            } else {
-                verifyLastFmApiKey(pref, newKey)
-            }
-            true
+            intent.putExtra(AudioEffect.EXTRA_CONTENT_TYPE, AudioEffect.CONTENT_TYPE_MUSIC)
+            @Suppress("DEPRECATION")
+            startActivityForResult(intent, ActivityMain.LAUNCH_EQUALIZER_REQUEST)
         }
     }
 
-    private fun verifyLastFmApiKey(pref: LastFmApiKeyPreference, apiKey: String) {
-        val app = requireActivity().application as? RadioDroidApp ?: return
-        val prefs = preferenceManager.sharedPreferences ?: return
+    private fun openSimpleFragment(fragment: Fragment, titleRes: Int) {
+        val activity = requireActivity() as ActivityMain
+        activity.toolbar?.setTitle(titleRes)
+        parentFragmentManager.beginTransaction()
+            .replace(R.id.containerView, fragment)
+            .addToBackStack(FRAGMENT_FROM_BACKSTACK.toString())
+            .commit()
+    }
+
+    private fun refreshLastFmKey() {
+        val ctx = context ?: return
+        val prefs = PreferenceManager.getDefaultSharedPreferences(ctx)
+        val key = prefs.getString("last_fm_api_key", "")?.trim().orEmpty()
+        if (key.isEmpty()) {
+            LfmKeyStatusCache.clear(prefs)
+            runtimeState = runtimeState.copy(lastFmState = LastFmUiState.Empty)
+        } else {
+            verifyLastFmApiKey(key)
+        }
+    }
+
+    private fun handleLastFmKeyChanged(newKey: String) {
+        val ctx = context ?: return
+        val prefs = PreferenceManager.getDefaultSharedPreferences(ctx)
+        if (newKey.isEmpty()) {
+            activeLastFmCall?.cancel()
+            LfmKeyStatusCache.clear(prefs)
+            runtimeState = runtimeState.copy(lastFmState = LastFmUiState.Empty)
+        } else {
+            verifyLastFmApiKey(newKey)
+        }
+    }
+
+    private fun verifyLastFmApiKey(apiKey: String) {
+        val app = activity?.application as? RadioDroidApp ?: return
+        val prefs = PreferenceManager.getDefaultSharedPreferences(app)
         activeLastFmCall?.cancel()
-        pref.verificationState = LastFmApiKeyPreference.VerificationState.Checking
+        runtimeState = runtimeState.copy(lastFmState = LastFmUiState.Checking)
         activeLastFmCall = LfmApiKeyVerifier(app.httpClient).verifyAsync(apiKey) { result ->
             LfmKeyStatusCache.save(prefs, apiKey, result)
             handler.post {
                 if (!isAdded) return@post
-                pref.verificationState = result.toVerificationState()
+                runtimeState = runtimeState.copy(lastFmState = LastFmUiState.from(result))
             }
-        }
-    }
-
-    private fun KeyCheckResult.toVerificationState(): LastFmApiKeyPreference.VerificationState =
-        when (this) {
-            KeyCheckResult.Valid -> LastFmApiKeyPreference.VerificationState.Valid
-            is KeyCheckResult.Invalid -> LastFmApiKeyPreference.VerificationState.Error(message)
-            is KeyCheckResult.NetworkError -> LastFmApiKeyPreference.VerificationState.Error(message)
-        }
-
-    private fun setupUiPreferences() {
-        if (isRunningOnTV()) {
-            findPreference<Preference>("bottom_navigation")?.isVisible = false
-        }
-        findPreference<ListPreference>(LocalCountryHelper.PREF_KEY)?.let { countryPref ->
-            val (entries, values) = LocalCountryHelper.buildCountryOptions()
-            countryPref.entries = entries
-            countryPref.entryValues = values
-            if (countryPref.value == null) {
-                countryPref.value = LocalCountryHelper.VALUE_AUTO
-            }
-        }
-        val shimmerPref =
-            findPreference<androidx.preference.CheckBoxPreference>(DevicePerformance.PREF_SHIMMER_ENABLED)
-        val fadePref =
-            findPreference<androidx.preference.CheckBoxPreference>(DevicePerformance.PREF_FADE_ENABLED)
-        context?.let { ctx ->
-            shimmerPref?.isChecked = DevicePerformance.isShimmerEnabled(ctx)
-            fadePref?.isChecked = DevicePerformance.isFadeEnabled(ctx)
-        }
-        findPreference<ListPreference>(DevicePerformance.PREF_VISUAL_QUALITY)?.let { qualityPref ->
-            val ctx = context ?: return@let
-            val autoLabel = if (DevicePerformance.isHardwareLowMemory(ctx)) {
-                "Auto (Smooth detected)"
-            } else {
-                "Auto (Full quality detected)"
-            }
-            qualityPref.entries = arrayOf(autoLabel, "Smooth", "Full quality")
-            qualityPref.entryValues = arrayOf(
-                DevicePerformance.MODE_AUTO,
-                DevicePerformance.MODE_SMOOTH,
-                DevicePerformance.MODE_FULL
-            )
-            if (qualityPref.value == null) {
-                qualityPref.value = DevicePerformance.MODE_AUTO
-            }
-            qualityPref.summary = DevicePerformance.describeMode(ctx, qualityPref.value)
-            qualityPref.setOnPreferenceChangeListener { pref, newValue ->
-                val mode = newValue as? String
-                pref.summary = DevicePerformance.describeMode(ctx, mode)
-                DevicePerformance.applyQualityPreset(ctx, mode)
-                shimmerPref?.isChecked = DevicePerformance.isShimmerEnabled(ctx)
-                fadePref?.isChecked = DevicePerformance.isFadeEnabled(ctx)
-                true
-            }
-        }
-        findPreference<Preference>("customize_stations_tabs")?.setOnPreferenceClickListener {
-            val ctx = context ?: return@setOnPreferenceClickListener true
-            val prefs = preferenceManager.sharedPreferences ?: return@setOnPreferenceClickListener true
-            io.github.antonldev.radiodroid3.ui.components.showCustomizeTabsDialog(ctx, prefs) {
-                val searchVm = androidx.lifecycle.ViewModelProvider(requireActivity())[
-                    io.github.antonldev.radiodroid3.station.SearchViewModel::class.java
-                ]
-                searchVm.selectedTabIndex = -1
-            }
-            true
-        }
-    }
-
-    private fun setupBatteryAndBackupPreferences() {
-        val batPref = preferenceScreen?.findPreference<Preference>(getString(R.string.key_ignore_battery_optimization))
-        if (batPref != null) {
-            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.M) {
-                updateBatteryPrefDescription(batPref)
-                batPref.setOnPreferenceClickListener {
-                    val intent = Intent(Settings.ACTION_IGNORE_BATTERY_OPTIMIZATION_SETTINGS)
-                    startActivity(intent)
-                    updateBatteryPrefDescription(batPref)
-                    true
-                }
-            } else {
-                batPref.parent?.removePreference(batPref)
-            }
-        }
-
-        findPreference<Preference>("backup_export")?.setOnPreferenceClickListener {
-            exportBackupLauncher.launch("radiodroid-backup.json")
-            true
-        }
-        findPreference<Preference>("backup_import")?.setOnPreferenceClickListener {
-            importBackupLauncher.launch(arrayOf("application/json", "*/*"))
-            true
         }
     }
 
@@ -502,54 +437,14 @@ class FragmentSettings : PreferenceFragmentCompat(),
         return uiModeManager.currentModeType == Configuration.UI_MODE_TYPE_TELEVISION
     }
 
-    override fun onResume() {
-        super.onResume()
-        preferenceManager.sharedPreferences?.registerOnSharedPreferenceChangeListener(this)
-
-        refreshToolbar()
-
-        if (isToplevel()) {
-            refreshToplevelIcons()
-        }
-
-        findPreference<Preference>("shareapp_package")?.summary =
-            preferenceManager.sharedPreferences?.getString("shareapp_package", "")
-
-        val batPref = preferenceScreen?.findPreference<Preference>(getString(R.string.key_ignore_battery_optimization))
-        if (batPref != null && Build.VERSION.SDK_INT >= Build.VERSION_CODES.M) {
-            updateBatteryPrefDescription(batPref)
-        }
-    }
-
-    override fun onPause() {
-        activeLastFmCall?.cancel()
-        activeLastFmCall = null
-        preferenceManager.sharedPreferences?.unregisterOnSharedPreferenceChangeListener(this)
-        super.onPause()
-    }
-
-    @RequiresApi(23)
-    private fun updateBatteryPrefDescription(batPref: Preference) {
-        val ctx = requireContext()
-        val pm = ctx.getSystemService(Context.POWER_SERVICE) as PowerManager
-        if (pm.isIgnoringBatteryOptimizations(ctx.packageName)) {
-            batPref.setSummary(R.string.settings_ignore_battery_optimization_summary_on)
-        } else {
-            batPref.setSummary(R.string.settings_ignore_battery_optimization_summary_off)
-        }
-    }
-
     override fun onSharedPreferenceChanged(sharedPreferences: SharedPreferences, key: String?) {
         if (BuildConfig.DEBUG) {
             Log.d("AAA", "changed key:$key")
         }
-        if (key == "alarm_external") {
-            val active = sharedPreferences.getBoolean(key, false)
-            if (active) {
-                val newFragment = ApplicationSelectorDialog()
-                newFragment.setCallback(this)
-                newFragment.show(requireActivity().supportFragmentManager, "appPicker")
-            }
+        if (key == "alarm_external" && sharedPreferences.getBoolean(key, false)) {
+            val newFragment = ApplicationSelectorDialog()
+            newFragment.setCallback(this)
+            newFragment.show(requireActivity().supportFragmentManager, "appPicker")
         }
         if (key in setOf("theme_name", "accent_color", "circular_icons", "bottom_navigation")) {
             if (key == "circular_icons") {
@@ -560,16 +455,12 @@ class FragmentSettings : PreferenceFragmentCompat(),
     }
 
     override fun onAppSelected(packageName: String, activityName: String) {
-        if (BuildConfig.DEBUG) {
-            Log.d("SEL", "selected:$packageName/$activityName")
-        }
-        preferenceManager.sharedPreferences?.edit()?.apply {
-            putString("shareapp_package", packageName)
-            putString("shareapp_activity", activityName)
-            apply()
-        }
-
-        findPreference<Preference>("shareapp_package")?.summary = packageName
+        val ctx = context ?: return
+        PreferenceManager.getDefaultSharedPreferences(ctx).edit()
+            .putString("shareapp_package", packageName)
+            .putString("shareapp_activity", activityName)
+            .apply()
+        runtimeState = runtimeState.copy(alarmAppPackage = packageName)
     }
 
     private fun checkForAppUpdates() {
@@ -600,6 +491,8 @@ class FragmentSettings : PreferenceFragmentCompat(),
     }
 
     companion object {
+        private const val ARG_CATEGORY_KEY = "category_key"
+        private const val LEGACY_PREFERENCE_ROOT = "androidx.preference.PreferenceFragmentCompat.PREFERENCE_ROOT"
         private const val PERCENT_MULTIPLIER = 100L
         private const val MAX_SYNC_PERCENT = 99L
 
@@ -607,10 +500,10 @@ class FragmentSettings : PreferenceFragmentCompat(),
         fun openNewSettingsSubFragment(activity: ActivityMain, key: String?): FragmentSettings {
             val f = FragmentSettings()
             val args = Bundle()
-            args.putString(ARG_PREFERENCE_ROOT, key)
+            args.putString(ARG_CATEGORY_KEY, key)
             f.arguments = args
-            val fragmentTransaction = activity.supportFragmentManager.beginTransaction()
-            fragmentTransaction.replace(R.id.containerView, f)
+            activity.supportFragmentManager.beginTransaction()
+                .replace(R.id.containerView, f)
                 .addToBackStack(FRAGMENT_FROM_BACKSTACK.toString())
                 .commit()
             return f
