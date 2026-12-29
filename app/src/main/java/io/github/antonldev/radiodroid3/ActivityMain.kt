@@ -583,7 +583,7 @@ class ActivityMain : AppCompatActivity(),
             view.windowInsetsController?.show(WindowInsets.Type.ime())
         } else {
             val imm = getSystemService(Context.INPUT_METHOD_SERVICE) as InputMethodManager
-            imm.showSoftInput(view, InputMethodManager.SHOW_IMPLICIT)
+            imm.showSoftInput(view, 0)
         }
     }
 

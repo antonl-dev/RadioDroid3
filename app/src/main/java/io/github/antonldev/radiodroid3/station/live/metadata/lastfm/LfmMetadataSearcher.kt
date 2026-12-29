@@ -70,11 +70,6 @@ class LfmMetadataSearcher(private val httpClient: OkHttpClient) {
         override fun onResponse(call: Call, response: Response) {
             try {
                 val body = response.body
-                if (body == null) {
-                    trackMetadataCallback.onFailure(TrackMetadataCallback.FailureType.UNRECOVERABLE)
-                    return
-                }
-
                 val lfmTrackMetadata = gson.fromJson(body.charStream(), LfmTrackMetadata::class.java)
                 val trackData = lfmTrackMetadata?.track
 

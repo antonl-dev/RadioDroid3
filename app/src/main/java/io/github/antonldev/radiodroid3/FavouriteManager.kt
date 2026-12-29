@@ -73,8 +73,8 @@ class FavouriteManager(
     ) : DataRadioStation.ShortcutReadyListener {
         private val shortcuts = ArrayList<ShortcutInfo>(expectedNumber)
 
-        override fun onShortcutReadyListener(shortcut: ShortcutInfo) {
-            shortcuts.add(shortcut)
+        override fun onShortcutReadyListener(shortcutInfo: ShortcutInfo) {
+            shortcuts.add(shortcutInfo)
             if (shortcuts.size >= expectedNumber) {
                 val shortcutManager = context.applicationContext.getSystemService(ShortcutManager::class.java)
                 shortcutManager?.removeAllDynamicShortcuts()

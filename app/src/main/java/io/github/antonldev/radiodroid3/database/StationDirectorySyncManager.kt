@@ -198,7 +198,7 @@ object StationDirectorySyncManager {
         onBatch: (List<DirectoryStationEntity>) -> Unit
     ): Int {
         val jsonReader = JsonReader(reader)
-        jsonReader.isLenient = true
+        jsonReader.setStrictness(com.google.gson.Strictness.LENIENT)
         if (jsonReader.peek() != JsonToken.BEGIN_ARRAY) {
             return 0
         }

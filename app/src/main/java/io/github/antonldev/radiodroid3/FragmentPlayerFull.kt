@@ -569,7 +569,7 @@ class FragmentPlayerFull : Fragment() {
 
     private class TimedUpdateTask(obj: FragmentPlayerFull) :
         RefreshHandler.ObjectBoundRunnable<FragmentPlayerFull>(obj) {
-        override fun run(fragmentPlayerFull: FragmentPlayerFull) {
+        override fun run(obj: FragmentPlayerFull) {
             val shoutcastInfo = PlayerServiceUtil.getShoutcastInfo()
 
             if (PlayerServiceUtil.isPlaying()) {
@@ -583,17 +583,17 @@ class FragmentPlayerFull : Fragment() {
                 var deltaSeconds = if (startTime > 0) (now - startTime) / MS_PER_SECOND else 0L
                 deltaSeconds = max(deltaSeconds, 0L)
 
-                fragmentPlayerFull.uiState.update {
+                obj.uiState.update {
                     it.copy(
                         networkUsage = networkUsageInfo,
                         timePlayed = DateUtils.formatElapsedTime(deltaSeconds),
                         timeCached = DateUtils.formatElapsedTime(PlayerServiceUtil.getBufferedSeconds())
                     )
                 }
-                fragmentPlayerFull.updateRunningRecording()
+                obj.updateRunningRecording()
             }
 
-            fragmentPlayerFull.updatePlaybackButtons(PlayerServiceUtil.isPlaying(), PlayerServiceUtil.isRecording())
+            obj.updatePlaybackButtons(PlayerServiceUtil.isPlaying(), PlayerServiceUtil.isRecording())
         }
     }
 
