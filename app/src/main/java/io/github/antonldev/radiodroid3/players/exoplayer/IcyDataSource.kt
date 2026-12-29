@@ -1,6 +1,7 @@
 package io.github.antonldev.radiodroid3.players.exoplayer
 
 import android.net.Uri
+import androidx.media3.common.PlaybackException
 import androidx.media3.common.util.UnstableApi
 import androidx.media3.common.util.Util.closeQuietly
 import androidx.media3.datasource.DataSpec
@@ -84,6 +85,7 @@ class IcyDataSource(
             ?: throw HttpDataSourceException(
                 "Invalid URL: ${dataSpec.uri}",
                 dataSpec,
+                PlaybackException.ERROR_CODE_IO_UNSPECIFIED,
                 HttpDataSourceException.TYPE_OPEN
             )
 
@@ -106,6 +108,7 @@ class IcyDataSource(
                 "Unable to open ${dataSpec.uri}",
                 e,
                 dataSpec,
+                PlaybackException.ERROR_CODE_IO_NETWORK_CONNECTION_FAILED,
                 HttpDataSourceException.TYPE_OPEN
             )
         }
@@ -120,6 +123,7 @@ class IcyDataSource(
                 "Unable to connect to ${currentDataSpec.uri}",
                 e,
                 currentDataSpec,
+                PlaybackException.ERROR_CODE_IO_NETWORK_CONNECTION_FAILED,
                 HttpDataSourceException.TYPE_OPEN
             )
         }
@@ -261,6 +265,7 @@ class IcyDataSource(
         val currentDataSpec = dataSpec
         val body = responseBody ?: throw HttpDataSourceException(
             currentDataSpec!!,
+            PlaybackException.ERROR_CODE_IO_UNSPECIFIED,
             HttpDataSourceException.TYPE_READ
         )
 
@@ -268,7 +273,11 @@ class IcyDataSource(
         val bytesRead = try {
             stream.read(buffer, offset, readLength)
         } catch (e: IOException) {
-            throw HttpDataSourceException(e, currentDataSpec!!, HttpDataSourceException.TYPE_READ)
+            throw HttpDataSourceException.createForIOException(
+                e,
+                currentDataSpec!!,
+                HttpDataSourceException.TYPE_READ
+            )
         }
 
         sendToDataSourceListenersWithoutMetadata(buffer, offset, bytesRead)
