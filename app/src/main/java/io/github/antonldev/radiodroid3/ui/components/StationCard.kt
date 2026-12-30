@@ -57,15 +57,11 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.viewinterop.AndroidView
 import androidx.fragment.app.FragmentActivity
-import androidx.preference.PreferenceManager
 import io.github.antonldev.radiodroid3.R
 import io.github.antonldev.radiodroid3.RadioDroidApp
-import io.github.antonldev.radiodroid3.Utils
 import io.github.antonldev.radiodroid3.players.PlayStationTask
-import io.github.antonldev.radiodroid3.service.PlayerServiceUtil
 import io.github.antonldev.radiodroid3.station.DataRadioStation
 import io.github.antonldev.radiodroid3.station.StationActions
-import io.github.antonldev.radiodroid3.utils.DevicePerformance
 import io.github.antonldev.radiodroid3.utils.HapticHelper
 import io.github.antonldev.radiodroid3.utils.ImageLoader
 
@@ -96,25 +92,25 @@ fun StationRowCard(
     val favouriteManager = app?.favouriteManager
     val historyManager = app?.historyManager
     val favouriteFolders = app?.favouriteFolders
-    val prefs = remember(context) { PreferenceManager.getDefaultSharedPreferences(context.applicationContext) }
-    val useCircularIcons = remember(prefs) { prefs.getBoolean("circular_icons", false) }
-    val shouldLoadIcons = remember(context) { Utils.shouldLoadIcons(context) }
+    val listConfig = LocalStationRowListConfig.current ?: rememberStationRowListConfig()
 
-    val currentStationUuid by PlayerServiceUtil.currentStationUuidFlow.collectAsState()
-    val isCurrent = isStationOrVariantCurrent(currentStationUuid, station, variants)
+    val isCurrent = isStationOrVariantCurrent(listConfig.currentStationUuid, station, variants)
 
     var infoExpanded by remember(station.stationUuid) { mutableStateOf(false) }
     var showCustomIconDialog by remember(station.stationUuid) { mutableStateOf(false) }
     var showFolderDialog by remember(station.stationUuid) { mutableStateOf(false) }
     val haptic = LocalHapticFeedback.current
-    val favouriteUuids by favouriteManager?.stationUuidsFlow?.collectAsState()
-        ?: remember { mutableStateOf(emptySet()) }
-    val starred = isFavourite ?: (station.stationUuid in favouriteUuids)
-    val displayStation = rememberDisplayStation(station, starred, favouriteManager)
+    val starred = isFavourite ?: (station.stationUuid in listConfig.favouriteUuids)
+    val displayStation = remember(station, starred, listConfig.favouriteIconUrls) {
+        val favIconUrl = if (starred) listConfig.favouriteIconUrls[station.stationUuid] else null
+        if (favIconUrl != null && favIconUrl != station.iconUrl) {
+            station.copyWithIconUrl(favIconUrl)
+        } else {
+            station
+        }
+    }
 
-    val isLowMemory = remember(context) { DevicePerformance.isLowMemoryDevice(context) }
-    val animationsEnabled = remember(context) { DevicePerformance.isFadeEnabled(context) }
-    val cardElevation = if (isLowMemory) {
+    val cardElevation = if (listConfig.isLowMemory) {
         CardDefaults.elevatedCardElevation(defaultElevation = 0.dp)
     } else {
         CardDefaults.elevatedCardElevation()
@@ -148,9 +144,9 @@ fun StationRowCard(
             isCurrent = isCurrent,
             starred = starred,
             infoExpanded = infoExpanded,
-            shouldLoadIcons = shouldLoadIcons,
-            useCircularIcons = useCircularIcons,
-            animationsEnabled = animationsEnabled,
+            shouldLoadIcons = listConfig.shouldLoadIcons,
+            useCircularIcons = listConfig.useCircularIcons,
+            animationsEnabled = listConfig.animationsEnabled,
             canChangeIcon = starred && favouriteManager != null,
             variants = variants,
             onFavouriteToggled = onFavouriteToggled,
@@ -214,28 +210,6 @@ private fun StationRowCardDialogs(
                 onDismissFolder()
             }
         )
-    }
-}
-
-@Composable
-private fun rememberDisplayStation(
-    station: DataRadioStation,
-    starred: Boolean,
-    favouriteManager: io.github.antonldev.radiodroid3.FavouriteManager?
-): DataRadioStation {
-    val favouriteStations by favouriteManager?.stationsFlow?.collectAsState()
-        ?: remember { mutableStateOf(emptyList()) }
-    return remember(station, starred, favouriteStations) {
-        val favIconUrl = if (starred) {
-            favouriteStations.firstOrNull { it.stationUuid == station.stationUuid }?.iconUrl
-        } else {
-            null
-        }
-        if (favIconUrl != null && favIconUrl != station.iconUrl) {
-            station.copyWithIconUrl(favIconUrl)
-        } else {
-            station
-        }
     }
 }
 

@@ -52,6 +52,7 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.pulltorefresh.PullToRefreshBox
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -97,12 +98,14 @@ import io.github.antonldev.radiodroid3.ui.components.applyCustomStationIcon
 import io.github.antonldev.radiodroid3.ui.components.EmptyStateView
 import io.github.antonldev.radiodroid3.ui.components.FolderAssignDialog
 import io.github.antonldev.radiodroid3.ui.components.FolderNameDialog
+import io.github.antonldev.radiodroid3.ui.components.LocalStationRowListConfig
 import io.github.antonldev.radiodroid3.ui.components.ReorderDragHandle
 import io.github.antonldev.radiodroid3.ui.components.StarredControlsBar
 import io.github.antonldev.radiodroid3.ui.components.StationArtworkBox
 import io.github.antonldev.radiodroid3.ui.components.StationRowCard
 import io.github.antonldev.radiodroid3.ui.components.SwipeableStationRowCard
 import io.github.antonldev.radiodroid3.ui.components.TvAwarePullToRefreshBox
+import io.github.antonldev.radiodroid3.ui.components.rememberStationRowListConfig
 import io.github.antonldev.radiodroid3.ui.components.rememberTvSearchFieldState
 import io.github.antonldev.radiodroid3.ui.theme.RadioDroidTheme
 import io.github.antonldev.radiodroid3.utils.DevicePerformance
@@ -687,69 +690,72 @@ private fun StarredStationList(
     val reorderableState = rememberReorderableLazyListState(listState) { from, to ->
         onMoveStation(from.index, to.index)
     }
+    val rowListConfig = rememberStationRowListConfig()
 
-    LazyColumn(
-        state = listState,
-        modifier = Modifier.fillMaxSize(),
-        contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 8.dp, bottom = 88.dp),
-        verticalArrangement = Arrangement.spacedBy(10.dp)
-    ) {
-        itemsIndexed(
-            items = filteredStations,
-            key = { index, item -> item.stationUuid.ifBlank { "custom_$index" } }
-        ) { index, station ->
-            val itemKey = station.stationUuid.ifBlank { "custom_$index" }
-            ReorderableItem(reorderableState, key = itemKey) { isDragging ->
-                val rowModifier = Modifier
-                    .fillMaxWidth()
-                    .let { if (isLowMemory) it else it.animateItem() }
-                    .reorderDragGraphics(isDragging)
-                    .reorderAccessibilityActions(
-                        reorderMode = reorderMode,
-                        canMoveUp = index > 0,
-                        canMoveDown = index < filteredStations.lastIndex,
-                        onMoveUp = { onMoveStation(index, index - 1) },
-                        onMoveDown = { onMoveStation(index, index + 1) }
-                    )
-                Row(
-                    modifier = rowModifier,
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(4.dp)
-                ) {
-                    if (reorderMode) {
-                        StationRowCard(
-                            station = station,
-                            modifier = Modifier
-                                .weight(1f)
-                                .longPressDraggableHandle(
+    CompositionLocalProvider(LocalStationRowListConfig provides rowListConfig) {
+        LazyColumn(
+            state = listState,
+            modifier = Modifier.fillMaxSize(),
+            contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 8.dp, bottom = 88.dp),
+            verticalArrangement = Arrangement.spacedBy(10.dp)
+        ) {
+            itemsIndexed(
+                items = filteredStations,
+                key = { index, item -> item.stationUuid.ifBlank { "custom_$index" } }
+            ) { index, station ->
+                val itemKey = station.stationUuid.ifBlank { "custom_$index" }
+                ReorderableItem(reorderableState, key = itemKey) { isDragging ->
+                    val rowModifier = Modifier
+                        .fillMaxWidth()
+                        .let { if (isLowMemory) it else it.animateItem() }
+                        .reorderDragGraphics(isDragging)
+                        .reorderAccessibilityActions(
+                            reorderMode = reorderMode,
+                            canMoveUp = index > 0,
+                            canMoveDown = index < filteredStations.lastIndex,
+                            onMoveUp = { onMoveStation(index, index - 1) },
+                            onMoveDown = { onMoveStation(index, index + 1) }
+                        )
+                    Row(
+                        modifier = rowModifier,
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(4.dp)
+                    ) {
+                        if (reorderMode) {
+                            StationRowCard(
+                                station = station,
+                                modifier = Modifier
+                                    .weight(1f)
+                                    .longPressDraggableHandle(
+                                        onDragStarted = {
+                                            HapticHelper.performTick(view, HapticCategory.FAVORITE)
+                                        },
+                                        onDragStopped = {
+                                            HapticHelper.performTick(view, HapticCategory.FAVORITE)
+                                        }
+                                    ),
+                                onClick = { onStationClick(station) },
+                                isFavourite = true
+                            )
+                            ReorderDragHandle(
+                                modifier = Modifier.draggableHandle(
                                     onDragStarted = {
                                         HapticHelper.performTick(view, HapticCategory.FAVORITE)
                                     },
                                     onDragStopped = {
                                         HapticHelper.performTick(view, HapticCategory.FAVORITE)
                                     }
-                                ),
-                            onClick = { onStationClick(station) },
-                            isFavourite = true
-                        )
-                        ReorderDragHandle(
-                            modifier = Modifier.draggableHandle(
-                                onDragStarted = {
-                                    HapticHelper.performTick(view, HapticCategory.FAVORITE)
-                                },
-                                onDragStopped = {
-                                    HapticHelper.performTick(view, HapticCategory.FAVORITE)
-                                }
+                                )
                             )
-                        )
-                    } else {
-                        SwipeableStationRowCard(
-                            station = station,
-                            modifier = Modifier.weight(1f),
-                            onClick = { onStationClick(station) },
-                            onDismiss = { onRemoveFavourite(station) },
-                            isFavourite = true
-                        )
+                        } else {
+                            SwipeableStationRowCard(
+                                station = station,
+                                modifier = Modifier.weight(1f),
+                                onClick = { onStationClick(station) },
+                                onDismiss = { onRemoveFavourite(station) },
+                                isFavourite = true
+                            )
+                        }
                     }
                 }
             }

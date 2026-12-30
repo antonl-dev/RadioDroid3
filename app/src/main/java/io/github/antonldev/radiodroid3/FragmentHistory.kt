@@ -34,6 +34,7 @@ import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.pulltorefresh.PullToRefreshBox
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -60,7 +61,9 @@ import kotlinx.coroutines.withContext
 import io.github.antonldev.radiodroid3.interfaces.IAdapterRefreshable
 import io.github.antonldev.radiodroid3.station.DataRadioStation
 import io.github.antonldev.radiodroid3.ui.components.CollapsibleHeader
+import io.github.antonldev.radiodroid3.ui.components.LocalStationRowListConfig
 import io.github.antonldev.radiodroid3.ui.components.SwipeableStationRowCard
+import io.github.antonldev.radiodroid3.ui.components.rememberStationRowListConfig
 import io.github.antonldev.radiodroid3.ui.components.TvAwarePullToRefreshBox
 import io.github.antonldev.radiodroid3.ui.components.rememberTvSearchFieldState
 import io.github.antonldev.radiodroid3.ui.components.dismissFocusOnTapOutside
@@ -388,22 +391,25 @@ private fun HistoryStationList(
     onStationClick: (DataRadioStation) -> Unit,
     onRemoveWithUndo: (DataRadioStation) -> Unit
 ) {
-    LazyColumn(
-        state = listState,
-        modifier = Modifier.fillMaxSize(),
-        contentPadding = PaddingValues(horizontal = 16.dp, vertical = 8.dp),
-        verticalArrangement = Arrangement.spacedBy(10.dp)
-    ) {
-        itemsIndexed(
-            items = filteredStations,
-            key = { index, item -> item.stationUuid.ifBlank { "custom_$index" } }
-        ) { _, station ->
-            SwipeableStationRowCard(
-                station = station,
-                modifier = if (isLowMemory) Modifier else Modifier.animateItem(),
-                onClick = { onStationClick(station) },
-                onDismiss = { onRemoveWithUndo(station) }
-            )
+    val rowListConfig = rememberStationRowListConfig()
+    CompositionLocalProvider(LocalStationRowListConfig provides rowListConfig) {
+        LazyColumn(
+            state = listState,
+            modifier = Modifier.fillMaxSize(),
+            contentPadding = PaddingValues(horizontal = 16.dp, vertical = 8.dp),
+            verticalArrangement = Arrangement.spacedBy(10.dp)
+        ) {
+            itemsIndexed(
+                items = filteredStations,
+                key = { index, item -> item.stationUuid.ifBlank { "custom_$index" } }
+            ) { _, station ->
+                SwipeableStationRowCard(
+                    station = station,
+                    modifier = if (isLowMemory) Modifier else Modifier.animateItem(),
+                    onClick = { onStationClick(station) },
+                    onDismiss = { onRemoveWithUndo(station) }
+                )
+            }
         }
     }
 }

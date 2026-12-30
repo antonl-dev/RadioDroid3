@@ -38,6 +38,7 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.pulltorefresh.PullToRefreshBox
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
@@ -61,7 +62,9 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import io.github.antonldev.radiodroid3.R
 import io.github.antonldev.radiodroid3.ui.components.EmptyStateView
+import io.github.antonldev.radiodroid3.ui.components.LocalStationRowListConfig
 import io.github.antonldev.radiodroid3.ui.components.StationRowCard
+import io.github.antonldev.radiodroid3.ui.components.rememberStationRowListConfig
 import io.github.antonldev.radiodroid3.ui.components.rememberTvSearchFieldState
 import io.github.antonldev.radiodroid3.ui.components.StationRowSkeletonList
 import io.github.antonldev.radiodroid3.utils.DevicePerformance
@@ -463,23 +466,26 @@ private fun StationsLazyList(
     onGroupClick: (StationGroup, Int) -> Unit,
     onStationClick: (DataRadioStation, Int) -> Unit
 ) {
-    LazyColumn(
-        state = listState,
-        modifier = Modifier.fillMaxSize(),
-        contentPadding = PaddingValues(horizontal = 16.dp, vertical = 8.dp),
-        verticalArrangement = Arrangement.spacedBy(10.dp)
-    ) {
-        itemsIndexed(
-            items = displayGroups,
-            key = { index, group -> "${group.primary.stationUuid}_$index" }
-        ) { index, group ->
-            StationRowCard(
-                station = group.primary,
-                modifier = if (isLowMemory) Modifier else Modifier.animateItem(),
-                onClick = { onGroupClick(group, index) },
-                variants = group.variants,
-                onSelectVariant = { variant -> onStationClick(variant, index) }
-            )
+    val rowListConfig = rememberStationRowListConfig()
+    CompositionLocalProvider(LocalStationRowListConfig provides rowListConfig) {
+        LazyColumn(
+            state = listState,
+            modifier = Modifier.fillMaxSize(),
+            contentPadding = PaddingValues(horizontal = 16.dp, vertical = 8.dp),
+            verticalArrangement = Arrangement.spacedBy(10.dp)
+        ) {
+            itemsIndexed(
+                items = displayGroups,
+                key = { index, group -> "${group.primary.stationUuid}_$index" }
+            ) { index, group ->
+                StationRowCard(
+                    station = group.primary,
+                    modifier = if (isLowMemory) Modifier else Modifier.animateItem(),
+                    onClick = { onGroupClick(group, index) },
+                    variants = group.variants,
+                    onSelectVariant = { variant -> onStationClick(variant, index) }
+                )
+            }
         }
     }
 }
