@@ -159,7 +159,12 @@ class FragmentTabs : Fragment(), IFragmentRefreshable, IFragmentSearchable {
         localAdapterIndex = enabledTabs.indexOf(StationsTab.LOCAL)
         searchAdapterIndex = enabledTabs.indexOf(StationsTab.SEARCH)
 
+        pager.isSaveEnabled = false
         pager.adapter = TabsPagerAdapter(enabledTabs)
+        pager.post {
+            pager.getChildAt(0)?.requestLayout()
+            pager.requestLayout()
+        }
         tabLayoutMediator = TabLayoutMediator(tabLayout, pager) { tab, position ->
             tab.setText(enabledTabs[position].titleRes)
         }.also { it.attach() }

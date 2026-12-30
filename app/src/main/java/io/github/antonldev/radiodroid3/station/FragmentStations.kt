@@ -221,6 +221,10 @@ class FragmentStations : FragmentBase(), IFragmentSearchable, StationsFilter.Dat
         }
 
         return ComposeView(requireContext()).apply {
+            layoutParams = ViewGroup.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT,
+                ViewGroup.LayoutParams.MATCH_PARENT
+            )
             setViewCompositionStrategy(ViewCompositionStrategy.DisposeOnViewTreeLifecycleDestroyed)
             setContent {
                 RadioDroidTheme {
