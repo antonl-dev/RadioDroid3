@@ -23,6 +23,7 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Modifier
@@ -77,10 +78,12 @@ private fun DismissFocusOnScrollEffect(
 
     val focusManager = LocalFocusManager.current
     val keyboardController = LocalSoftwareKeyboardController.current
+    val density = LocalDensity.current
+    val imeBottom by rememberUpdatedState(WindowInsets.ime.getBottom(density))
     LaunchedEffect(key) {
         snapshotFlow(isScrollingProvider)
             .collect { scrolling ->
-                if (scrolling) {
+                if (scrolling && imeBottom > 0) {
                     focusManager.clearFocus()
                     keyboardController?.hide()
                 }
@@ -146,11 +149,15 @@ fun rememberLandscapeSearchBarVisible(
 fun Modifier.dismissFocusOnTapOutside(): Modifier = composed {
     val focusManager = LocalFocusManager.current
     val keyboardController = LocalSoftwareKeyboardController.current
+    val density = LocalDensity.current
+    val imeBottom by rememberUpdatedState(WindowInsets.ime.getBottom(density))
     pointerInput(focusManager, keyboardController) {
         awaitEachGesture {
             awaitFirstDown(requireUnconsumed = false, pass = PointerEventPass.Initial)
-            focusManager.clearFocus()
-            keyboardController?.hide()
+            if (imeBottom > 0) {
+                focusManager.clearFocus()
+                keyboardController?.hide()
+            }
         }
     }
 }
