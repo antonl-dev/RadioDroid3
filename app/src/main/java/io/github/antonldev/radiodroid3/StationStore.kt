@@ -5,6 +5,11 @@ import android.util.Log
 import androidx.annotation.RawRes
 import androidx.preference.PreferenceManager
 import io.github.antonldev.radiodroid3.station.DataRadioStation
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.launch
 import org.json.JSONArray
 
 /** Where a [StationSaveManager] keeps its stations between runs. */
@@ -16,22 +21,33 @@ interface StationStore {
 }
 
 /** Stations as a JSON array under [key] in the default shared preferences. */
+@OptIn(ExperimentalCoroutinesApi::class)
 class PreferencesStationStore(private val context: Context, private val key: String) : StationStore {
 
+    private val appContext = context.applicationContext ?: context
+    private val saveScope = CoroutineScope(SupervisorJob() + Dispatchers.IO.limitedParallelism(1))
+
     override fun load(): List<DataRadioStation>? =
-        PreferenceManager.getDefaultSharedPreferences(context).getString(key, null)
+        PreferenceManager.getDefaultSharedPreferences(appContext).getString(key, null)
             ?.let { DataRadioStation.decodeJson(it) }
 
     override fun save(stations: List<DataRadioStation>) {
-        val json = JSONArray()
-        for (station in stations) {
-            json.put(station.toJson())
+        // Snapshot synchronously on the caller thread, then serialize and commit off the main thread.
+        val snapshot = stations.toList()
+        saveScope.launch {
+            val json = JSONArray()
+            for (station in snapshot) {
+                json.put(station.toJson())
+            }
+            val str = json.toString()
+            if (BuildConfig.DEBUG) {
+                Log.d("SAVE", "wrote ${snapshot.size} stations for $key")
+            }
+            PreferenceManager.getDefaultSharedPreferences(appContext)
+                .edit()
+                .putString(key, str)
+                .commit()
         }
-        val str = json.toString()
-        if (BuildConfig.DEBUG) {
-            Log.d("SAVE", "wrote: $str")
-        }
-        PreferenceManager.getDefaultSharedPreferences(context).edit().putString(key, str).commit()
     }
 }
 
