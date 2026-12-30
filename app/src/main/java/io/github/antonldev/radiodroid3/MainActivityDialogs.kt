@@ -6,12 +6,8 @@ import android.provider.OpenableColumns
 import android.util.Log
 import android.widget.Toast
 import io.github.antonldev.radiodroid3.ui.components.showMaterialConfirmDialog
-import com.rustamg.filedialogs.FileDialog
-import com.rustamg.filedialogs.OpenFileDialog
-import com.rustamg.filedialogs.SaveFileDialog
 import io.github.antonldev.radiodroid3.service.PlayerServiceUtil
 import io.github.antonldev.radiodroid3.ui.components.showMaterialSleepTimerDialog
-import java.io.File
 import java.io.IOException
 import java.io.InputStreamReader
 import java.io.OutputStreamWriter
@@ -82,29 +78,6 @@ internal object MainActivityDialogs {
         } catch (e: IllegalArgumentException) {
             Log.e(TAG, "Unable to get display name from SAF Uri", e)
             ""
-        }
-    }
-
-    fun handleFileSelected(
-        activity: ActivityMain,
-        dialog: FileDialog,
-        file: File,
-        selectedMenuItem: Int
-    ) {
-        try {
-            Log.i("MAIN", "save to ${file.parent}/${file.name}")
-            val transfer = PlaylistTransfer(activity.applicationContext)
-            val parentPath = file.parent ?: ""
-            if (dialog is SaveFileDialog) {
-                playlistSource(activity, selectedMenuItem)?.let { transfer.export(it, parentPath, file.name) }
-            } else if (dialog is OpenFileDialog) {
-                val favouriteManager = (activity.application as RadioDroidApp).favouriteManager
-                transfer.import(favouriteManager, parentPath, file.name)
-            }
-        } catch (e: IOException) {
-            Log.e("MAIN", e.toString())
-        } catch (e: SecurityException) {
-            Log.e("MAIN", e.toString())
         }
     }
 

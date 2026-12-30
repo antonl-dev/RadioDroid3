@@ -2,7 +2,7 @@
 <SmellBaseline>
   <ManuallySuppressedIssues/>
   <CurrentIssues>
-    <ID>LargeClass:ActivityMain.kt$ActivityMain : AppCompatActivityOnNavigationItemSelectedListenerOnItemSelectedListenerOnFileSelectedListenerOnTimeSetListenerCastAwareActivity</ID>
+    <ID>LargeClass:ActivityMain.kt$ActivityMain : AppCompatActivityOnNavigationItemSelectedListenerOnItemSelectedListenerOnTimeSetListenerCastAwareActivity</ID>
     <ID>TooManyFunctions:PlayerServiceUtil.kt$PlayerServiceUtil</ID>
     <ID>TooManyFunctions:StationSaveManager.kt$StationSaveManager</ID>
     <ID>TooManyFunctions:Utils.kt$Utils</ID>

@@ -7,7 +7,6 @@ import android.app.UiModeManager
 import android.content.Context
 import android.content.Intent
 import android.content.SharedPreferences
-import android.content.pm.PackageManager
 import android.content.res.Configuration
 import android.net.Uri
 import android.os.Build
@@ -39,7 +38,6 @@ import androidx.core.view.GravityCompat
 import androidx.core.view.ViewCompat
 import androidx.core.view.WindowInsetsCompat
 import androidx.drawerlayout.widget.DrawerLayout
-import androidx.fragment.app.DialogFragment
 import androidx.fragment.app.Fragment
 import androidx.fragment.app.FragmentManager
 import androidx.lifecycle.Lifecycle
@@ -56,9 +54,6 @@ import com.google.android.material.navigation.NavigationBarView
 import com.google.android.material.navigation.NavigationView
 import com.google.android.material.tabs.TabLayout
 import com.mikepenz.iconics.Iconics
-import com.rustamg.filedialogs.FileDialog
-import com.rustamg.filedialogs.OpenFileDialog
-import com.rustamg.filedialogs.SaveFileDialog
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
@@ -82,14 +77,12 @@ import io.github.antonldev.radiodroid3.ui.components.showAddCustomStationDialog
 import io.github.antonldev.radiodroid3.ui.components.showMaterialSleepTimerDialog
 import io.github.antonldev.radiodroid3.utils.TvNavigationHelper
 import java.io.File
-import java.io.IOException
 import java.io.InputStreamReader
 import java.io.OutputStreamWriter
 
 class ActivityMain : AppCompatActivity(),
     NavigationView.OnNavigationItemSelectedListener,
     NavigationBarView.OnItemSelectedListener,
-    FileDialog.OnFileSelectedListener,
     TimePickerDialog.OnTimeSetListener,
     CastAwareActivity {
 
@@ -415,33 +408,6 @@ class ActivityMain : AppCompatActivity(),
         setIntent(intent)
     }
 
-    @Deprecated("Deprecated in Java")
-    override fun onRequestPermissionsResult(
-        requestCode: Int,
-        permissions: Array<String>,
-        grantResults: IntArray
-    ) {
-        if (BuildConfig.DEBUG) {
-            Log.d(TAG, "on request permissions result:$requestCode")
-        }
-
-        @Suppress("DEPRECATION")
-        super.onRequestPermissionsResult(requestCode, permissions, grantResults)
-
-        when (requestCode) {
-            // Loading always goes through the document picker.
-            PERM_REQ_STORAGE_FAV_LOAD -> pickPlaylistToLoad()
-            PERM_REQ_STORAGE_FAV_SAVE -> {
-                if (grantResults.isNotEmpty() && grantResults[0] == PackageManager.PERMISSION_GRANTED) {
-                    showSavePlaylistFileDialog()
-                } else {
-                    Log.w(TAG, "permission not granted -> document picker")
-                    pickSavePlaylistDocument()
-                }
-            }
-        }
-    }
-
     override fun onDestroy() {
         super.onDestroy()
 
@@ -587,18 +553,6 @@ class ActivityMain : AppCompatActivity(),
         }
     }
 
-    override fun onFileSelected(dialog: FileDialog, file: File) {
-        MainActivityDialogs.handleFileSelected(this, dialog, file, selectedMenuItem)
-    }
-
-    /** Legacy file picker, used when storage permission is granted (Android 9 and older). */
-    private fun showSavePlaylistFileDialog() {
-        val dialog = SaveFileDialog()
-        dialog.setStyle(DialogFragment.STYLE_NO_TITLE, Utils.getThemeResId(this))
-        dialog.arguments = Bundle().apply { putString(FileDialog.EXTENSION, ".m3u") }
-        dialog.show(supportFragmentManager, SaveFileDialog::class.java.name)
-    }
-
     private fun pickSavePlaylistDocument() {
         savePlaylistLauncher.launch("RadioDroid3_Favorites.m3u")
     }
@@ -610,8 +564,8 @@ class ActivityMain : AppCompatActivity(),
     private val optionsMenuHandlers: Map<Int, () -> Unit> by lazy {
         mapOf(
             android.R.id.home to { mDrawerLayout.openDrawer(GravityCompat.START) },
-            R.id.action_save to { runWithStoragePermission(PERM_REQ_STORAGE_FAV_SAVE, ::showSavePlaylistFileDialog) },
-            R.id.action_load to { runWithStoragePermission(PERM_REQ_STORAGE_FAV_LOAD, ::pickPlaylistToLoad) },
+            R.id.action_save to { pickSavePlaylistDocument() },
+            R.id.action_load to { pickPlaylistToLoad() },
             R.id.action_set_sleep_timer to { changeTimer() },
             R.id.action_driving_mode to { DrivingModeActivity.launch(this) },
             R.id.action_open_alarm to { openAlarmFragment() },
@@ -645,18 +599,6 @@ class ActivityMain : AppCompatActivity(),
             true
         } else {
             super.onOptionsItemSelected(menuItem)
-        }
-    }
-
-    private fun runWithStoragePermission(requestCode: Int, action: () -> Unit) {
-        try {
-            if (Utils.verifyStoragePermissions(this, requestCode)) {
-                action()
-            }
-        } catch (e: SecurityException) {
-            Log.e("MAIN", e.toString())
-        } catch (e: IOException) {
-            Log.e("MAIN", e.toString())
         }
     }
 
@@ -924,8 +866,6 @@ class ActivityMain : AppCompatActivity(),
         const val LAUNCH_EQUALIZER_REQUEST = 1
         const val MAX_DYNAMIC_LAUNCHER_SHORTCUTS = 4
         const val FRAGMENT_FROM_BACKSTACK = 777
-        const val PERM_REQ_STORAGE_FAV_SAVE = 1
-        const val PERM_REQ_STORAGE_FAV_LOAD = 2
         private const val TAG = "RadioDroid"
     }
 }
