@@ -66,7 +66,7 @@ jobs:
 
       - name: Resolve release notes from fastlane changelog
         run: |
-          VERSION_CODE=$(grep -E '^\s*versionCode\s+' app/build.gradle | head -n 1 | awk '{print $2}')
+          VERSION_CODE=$(grep -E '^\s*versionCode\s*=' app/build.gradle.kts | head -n 1 | sed -E 's/.*=\s*([0-9]+).*/\1/')
           CHANGELOG="fastlane/metadata/android/en-US/changelogs/${VERSION_CODE}.txt"
           if [ -f "$CHANGELOG" ]; then
             echo "RELEASE_BODY_PATH=$CHANGELOG" >> "$GITHUB_ENV"
