@@ -45,6 +45,9 @@ open class StationSaveManager(
     private val _stationUuidsFlow = MutableStateFlow<Set<String>>(emptySet())
     val stationUuidsFlow: StateFlow<Set<String>> = _stationUuidsFlow.asStateFlow()
 
+    @Volatile
+    private var stationByUuid: Map<String, DataRadioStation> = emptyMap()
+
     init {
         load()
     }
@@ -84,9 +87,15 @@ open class StationSaveManager(
     }
 
     fun replaceList(stationsNew: List<DataRadioStation>) {
+        val indexByUuid = HashMap<String, Int>(listStations.size)
+        for (i in listStations.indices) {
+            val uuid = listStations[i].stationUuid
+            if (!indexByUuid.containsKey(uuid)) {
+                indexByUuid[uuid] = i
+            }
+        }
         for (stationNew in stationsNew) {
-            val idx = listStations.indexOfFirst { it.stationUuid == stationNew.stationUuid }
-            if (idx < 0) continue
+            val idx = indexByUuid[stationNew.stationUuid] ?: continue
             val existingIcon = listStations[idx].iconUrl
             listStations[idx] = if (existingIcon.isNotBlank() && existingIcon != stationNew.iconUrl) {
                 stationNew.copyWithIconUrl(existingIcon)
@@ -122,8 +131,7 @@ open class StationSaveManager(
     fun getFirst(): DataRadioStation? =
         if (listStations.isNotEmpty()) listStations[0] else null
 
-    fun getById(id: String): DataRadioStation? =
-        listStations.firstOrNull { id == it.stationUuid }
+    fun getById(id: String): DataRadioStation? = stationByUuid[id]
 
     fun getNextById(id: String): DataRadioStation? {
         if (listStations.isEmpty()) return null
@@ -208,8 +216,18 @@ open class StationSaveManager(
     }
 
     protected fun notifyStationsChanged() {
-        _stationsFlow.value = listStations.toList()
-        _stationUuidsFlow.value = listStations.mapTo(HashSet()) { it.stationUuid }
+        val snapshot = listStations.toList()
+        val byUuid = HashMap<String, DataRadioStation>(snapshot.size)
+        val uuids = HashSet<String>(snapshot.size)
+        for (station in snapshot) {
+            if (!byUuid.containsKey(station.stationUuid)) {
+                byUuid[station.stationUuid] = station
+            }
+            uuids.add(station.stationUuid)
+        }
+        stationByUuid = byUuid
+        _stationsFlow.value = snapshot
+        _stationUuidsFlow.value = uuids
     }
 
     fun size(): Int = listStations.size
