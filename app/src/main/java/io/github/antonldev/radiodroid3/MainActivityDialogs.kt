@@ -25,15 +25,19 @@ internal object MainActivityDialogs {
     ) {
         Log.d(TAG, "Chosen save path: $uri")
         val stations = playlistSource(activity, selectedMenuItem) ?: return
+        val displayName = resolveDisplayName(activity, uri).ifBlank { "playlist.m3u" }
+        var saved = false
         try {
             activity.contentResolver.openOutputStream(uri)?.let { os ->
-                PlaylistTransfer(activity.applicationContext).export(stations, OutputStreamWriter(os))
+                saved = PlaylistTransfer(activity.applicationContext).export(stations, OutputStreamWriter(os))
             }
         } catch (e: IOException) {
             Log.e(TAG, "Unable to write to file $e")
         } catch (e: SecurityException) {
             Log.e(TAG, "Unable to write to file $e")
         }
+        val message = if (saved) "Saved $displayName" else "Could not save $displayName"
+        Toast.makeText(activity.applicationContext, message, Toast.LENGTH_SHORT).show()
     }
 
     fun loadPlaylistFromUri(
