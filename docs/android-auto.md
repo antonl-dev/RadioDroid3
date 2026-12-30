@@ -3,8 +3,8 @@
 RadioDroid3 works as a media app in Android Auto. In the car, you can browse your stations, search radio-browser.info and control playback.
 
 <p align="center">
-  <img src="screenshots/android-auto-browse.png" width="45%" alt="Favourites tab in Android Auto, with the search button" />
-  <img src="screenshots/android-auto-search.png" width="45%" alt="Search results for &quot;jazz&quot; in Android Auto" />
+  <img src="screenshots/android-auto-browse.png" width="45%" alt="Favorites tab in Android Auto, with the search button" />
+  <img src="screenshots/android-auto-player.png" width="45%" alt="Now Playing in Android Auto, with 15s rewind" />
 </p>
 
 ## Browsing
@@ -30,7 +30,7 @@ The **Show broken stations** setting applies to the radio-browser.info results. 
 
 ## Voice
 
-Ask Google Assistant, for example "play Rock Antenne on RadioDroid". The app picks the best name match in your favourites, then your history, then a built-in list of popular stations.
+Ask Google Assistant, for example "play Rock Antenne on RadioDroid3". The app picks the best name match in your favourites, then your history, then a built-in list of popular stations.
 
 ## When a station cannot start
 
@@ -54,6 +54,6 @@ Android Auto lists apps installed outside Google Play, such as debug builds, onl
    $ANDROID_SDK_ROOT/extras/google/auto/desktop-head-unit
    ```
 
-4. Open RadioDroid from the app launcher in the head unit.
+4. Open RadioDroid3 from the app launcher in the head unit.
 
 If the head unit then fails with `Already connected`, force-stop Android Auto on the phone and start the head unit server again.
