@@ -39,7 +39,8 @@ data class MainMenuItems(
     val openAlarm: Boolean = false,
     val drivingMode: Boolean = false,
     val reorderFavorites: Boolean = false,
-    val mpd: Boolean = false
+    val mpd: Boolean = false,
+    val nowPlaying: Boolean = false
 )
 
 object MainMenu {
@@ -49,7 +50,8 @@ object MainMenu {
         val loadIcons: Boolean,
         val favouritesEmpty: Boolean,
         val historyEmpty: Boolean,
-        val hasMpdServers: Boolean
+        val hasMpdServers: Boolean,
+        val isTv: Boolean = false
     )
 
     fun itemsFor(section: MainSection, inputs: Inputs): MainMenuItems {
@@ -90,7 +92,11 @@ object MainMenu {
             )
             MainSection.OTHER -> MainMenuItems()
         }
-        return items.copy(mpd = inputs.hasMpdServers)
+        return items.copy(
+            mpd = inputs.hasMpdServers,
+            nowPlaying = inputs.isTv,
+            drivingMode = items.drivingMode && !inputs.isTv
+        )
     }
 
     fun applyTo(menu: Menu, toolbar: Toolbar, items: MainMenuItems) {
@@ -104,6 +110,7 @@ object MainMenu {
         menu.findItem(R.id.action_open_alarm)?.isVisible = items.openAlarm
         menu.findItem(R.id.action_driving_mode)?.isVisible = items.drivingMode
         menu.findItem(R.id.action_mpd)?.isVisible = items.mpd
+        menu.findItem(R.id.action_now_playing)?.isVisible = items.nowPlaying
         menu.findItem(R.id.action_save)?.let { save ->
             save.isVisible = items.saveTitle != null
             items.saveTitle?.let(save::setTitle)

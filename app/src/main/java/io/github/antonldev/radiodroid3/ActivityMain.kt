@@ -539,7 +539,8 @@ class ActivityMain : AppCompatActivity(),
             loadIcons = sharedPref.getBoolean("load_icons", false),
             favouritesEmpty = radioDroidApp?.favouriteManager?.isEmpty() != false,
             historyEmpty = radioDroidApp?.historyManager?.isEmpty() != false,
-            hasMpdServers = radioDroidApp?.mpdClient?.mpdServersRepository?.isEmpty == false
+            hasMpdServers = radioDroidApp?.mpdClient?.mpdServersRepository?.isEmpty == false,
+            isTv = isRunningOnTV
         )
     }
 
@@ -564,6 +565,7 @@ class ActivityMain : AppCompatActivity(),
     private val optionsMenuHandlers: Map<Int, () -> Unit> by lazy {
         mapOf(
             android.R.id.home to { mDrawerLayout.openDrawer(GravityCompat.START) },
+            R.id.action_now_playing to { toggleBottomSheetState() },
             R.id.action_save to { pickSavePlaylistDocument() },
             R.id.action_load to { pickPlaylistToLoad() },
             R.id.action_set_sleep_timer to { changeTimer() },
@@ -856,6 +858,11 @@ class ActivityMain : AppCompatActivity(),
                 }
                 KeyEvent.KEYCODE_MEDIA_REWIND -> {
                     PlayerServiceUtil.skipToPrevious()
+                    true
+                }
+                KeyEvent.KEYCODE_P,
+                KeyEvent.KEYCODE_MEDIA_PLAY_PAUSE -> {
+                    toggleBottomSheetState()
                     true
                 }
                 else -> false

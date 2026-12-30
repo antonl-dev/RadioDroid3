@@ -56,6 +56,7 @@ import androidx.compose.ui.viewinterop.AndroidView
 import androidx.preference.PreferenceManager
 import io.github.antonldev.radiodroid3.CountryFlagsLoader
 import io.github.antonldev.radiodroid3.R
+import io.github.antonldev.radiodroid3.Utils
 import io.github.antonldev.radiodroid3.utils.HapticCategory
 import io.github.antonldev.radiodroid3.utils.HapticHelper
 import io.github.antonldev.radiodroid3.ui.components.StationArtworkBox
@@ -335,6 +336,7 @@ internal fun FullPlayerActionChips(
     onOpenSearchPicker: (String) -> Unit
 ) {
     val context = LocalContext.current
+    val isTv = remember(context) { Utils.isRunningOnTV(context) }
     FlowRow(
         modifier = Modifier.fillMaxWidth(),
         horizontalArrangement = Arrangement.spacedBy(8.dp, Alignment.CenterHorizontally),
@@ -345,17 +347,19 @@ internal fun FullPlayerActionChips(
             onClick = onOpenEqualizer,
             label = { Text(stringResource(R.string.settings_equalizer)) }
         )
-        AssistChip(
-            onClick = { DrivingModeActivity.launch(context) },
-            leadingIcon = {
-                Icon(
-                    painter = painterResource(R.drawable.ic_directions_car_24dp),
-                    contentDescription = null,
-                    modifier = Modifier.size(18.dp)
-                )
-            },
-            label = { Text(stringResource(R.string.action_driving_mode)) }
-        )
+        if (!isTv) {
+            AssistChip(
+                onClick = { DrivingModeActivity.launch(context) },
+                leadingIcon = {
+                    Icon(
+                        painter = painterResource(R.drawable.ic_directions_car_24dp),
+                        contentDescription = null,
+                        modifier = Modifier.size(18.dp)
+                    )
+                },
+                label = { Text(stringResource(R.string.action_driving_mode)) }
+            )
+        }
         if (title.isNotBlank()) {
             AssistChip(
                 onClick = {
