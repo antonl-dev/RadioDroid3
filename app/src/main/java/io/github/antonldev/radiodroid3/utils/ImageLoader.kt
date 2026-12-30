@@ -24,6 +24,11 @@ import com.bumptech.glide.request.target.Target
 import com.bumptech.glide.request.transition.Transition
 import io.github.antonldev.radiodroid3.R
 import io.github.antonldev.radiodroid3.Utils
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 import kotlin.math.min
 import kotlin.math.roundToInt
 
@@ -45,7 +50,9 @@ object ImageLoader {
     private const val MAX_THUMBNAIL_PX = 180
     private const val ROUNDED_CORNER_RADIUS_PX = 12
     private const val OFFLINE_ICON_DP = 70f
+    private const val MAX_INLINE_COPY_PIXELS = 256 * 256
 
+    private val artworkCopyScope = CoroutineScope(SupervisorJob() + Dispatchers.Default)
     private val composeArtworkCache = LruCache<String, ComposeArtworkState>(ARTWORK_CACHE_MAX_ENTRIES)
 
     fun getCachedComposeArtwork(cacheKey: String): ComposeArtworkState? {
@@ -63,6 +70,16 @@ object ImageLoader {
         val useThumbnail: Boolean = false,
         val forceFresh: Boolean = false
     )
+
+    private fun copyAndBuildArtworkState(resource: Bitmap, minFullBleedPx: Int): ComposeArtworkState {
+        // Copy out of Glide's BitmapPool so clearing/evicting the target cannot recycle Compose's bitmap.
+        val safeBitmap = resource.copy(resource.config ?: Bitmap.Config.ARGB_8888, false) ?: resource
+        val minDim = min(safeBitmap.width, safeBitmap.height)
+        return ComposeArtworkState.Loaded(
+            bitmap = safeBitmap.asImageBitmap(),
+            isTiny = minDim in 1 until minFullBleedPx
+        )
+    }
 
     fun loadComposeArtwork(
         context: Context,
@@ -82,20 +99,33 @@ object ImageLoader {
             options = options.diskCacheStrategy(DiskCacheStrategy.NONE).skipMemoryCache(true)
         }
         val target = object : CustomTarget<Bitmap>() {
+            @Volatile
+            private var isCleared = false
+
             override fun onResourceReady(resource: Bitmap, transition: Transition<in Bitmap>?) {
-                if (resource.isRecycled) {
+                if (isCleared || resource.isRecycled) {
                     onResult(ComposeArtworkState.Failed)
                     return
                 }
-                // Copy out of Glide's BitmapPool so clearing/evicting the target cannot recycle Compose's bitmap.
-                val safeBitmap = resource.copy(resource.config ?: Bitmap.Config.ARGB_8888, false) ?: resource
-                val minDim = min(safeBitmap.width, safeBitmap.height)
-                val state = ComposeArtworkState.Loaded(
-                    bitmap = safeBitmap.asImageBitmap(),
-                    isTiny = minDim in 1 until minFullBleedPx
-                )
-                composeArtworkCache.put(request.cacheKey, state)
-                onResult(state)
+                val pixelCount = resource.width.toLong() * resource.height.toLong()
+                if (pixelCount <= MAX_INLINE_COPY_PIXELS) {
+                    val state = copyAndBuildArtworkState(resource, minFullBleedPx)
+                    composeArtworkCache.put(request.cacheKey, state)
+                    onResult(state)
+                    return
+                }
+                artworkCopyScope.launch {
+                    val state = if (isCleared || resource.isRecycled) {
+                        null
+                    } else {
+                        copyAndBuildArtworkState(resource, minFullBleedPx)
+                    }
+                    withContext(Dispatchers.Main) {
+                        if (isCleared || state == null) return@withContext
+                        composeArtworkCache.put(request.cacheKey, state)
+                        onResult(state)
+                    }
+                }
             }
 
             override fun onLoadFailed(errorDrawable: Drawable?) {
@@ -106,7 +136,7 @@ object ImageLoader {
             }
 
             override fun onLoadCleared(placeholder: Drawable?) {
-                // No-op
+                isCleared = true
             }
         }
         Glide.with(appCtx)
