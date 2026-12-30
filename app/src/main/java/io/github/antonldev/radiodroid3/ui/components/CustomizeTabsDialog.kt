@@ -10,9 +10,9 @@ import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.itemsIndexed
+import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
-import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
@@ -24,11 +24,21 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.CustomAccessibilityAction
+import androidx.compose.ui.semantics.customActions
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
-import io.github.antonldev.radiodroid3.station.StationsTab
 import io.github.antonldev.radiodroid3.station.StationsTabConfig
 import io.github.antonldev.radiodroid3.station.TabItemState
+import io.github.antonldev.radiodroid3.utils.HapticCategory
+import io.github.antonldev.radiodroid3.utils.HapticHelper
+import sh.calvin.reorderable.ReorderableItem
+import sh.calvin.reorderable.rememberReorderableLazyListState
+
+private const val DRAG_ALPHA = 0.85f
 
 fun showCustomizeTabsDialog(
     context: Context,
@@ -72,34 +82,17 @@ internal fun CustomizeTabsDialogContent(
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
-                LazyColumn(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .heightIn(max = 360.dp),
-                    verticalArrangement = Arrangement.spacedBy(4.dp)
-                ) {
-                    itemsIndexed(
-                        items = items,
-                        key = { _, item -> item.tab.id }
-                    ) { index, item ->
-                        CustomizeTabRow(
-                            item = item,
-                            canMoveUp = index > 0,
-                            canMoveDown = index < items.lastIndex,
-                            onMove = { delta ->
-                                val mutable = items.toMutableList()
-                                val moved = mutable.removeAt(index)
-                                mutable.add(index + delta, moved)
-                                items = mutable
-                            },
-                            onToggle = { checked ->
-                                items = items.mapIndexed { i, existing ->
-                                    if (i == index) existing.copy(enabled = checked) else existing
-                                }
-                            }
-                        )
+                CustomizeTabsList(
+                    items = items,
+                    onMove = { from, to ->
+                        items = items.toMutableList().apply { add(to, removeAt(from)) }
+                    },
+                    onToggle = { index, checked ->
+                        items = items.mapIndexed { i, existing ->
+                            if (i == index) existing.copy(enabled = checked) else existing
+                        }
                     }
-                }
+                )
             }
         },
         confirmButton = {
@@ -121,30 +114,87 @@ internal fun CustomizeTabsDialogContent(
 }
 
 @Composable
+private fun CustomizeTabsList(
+    items: List<TabItemState>,
+    onMove: (Int, Int) -> Unit,
+    onToggle: (Int, Boolean) -> Unit
+) {
+    val view = LocalView.current
+    val listState = rememberLazyListState()
+    val reorderableState = rememberReorderableLazyListState(listState) { from, to ->
+        onMove(from.index, to.index)
+    }
+
+    LazyColumn(
+        state = listState,
+        modifier = Modifier
+            .fillMaxWidth()
+            .heightIn(max = 360.dp),
+        verticalArrangement = Arrangement.spacedBy(4.dp)
+    ) {
+        itemsIndexed(
+            items = items,
+            key = { _, item -> item.tab.id }
+        ) { index, item ->
+            ReorderableItem(reorderableState, key = item.tab.id) { isDragging ->
+                val actions = buildList {
+                    if (index > 0) {
+                        add(CustomAccessibilityAction("Move up") { onMove(index, index - 1); true })
+                    }
+                    if (index < items.lastIndex) {
+                        add(CustomAccessibilityAction("Move down") { onMove(index, index + 1); true })
+                    }
+                }
+                CustomizeTabRow(
+                    item = item,
+                    modifier = Modifier
+                        .longPressDraggableHandle(
+                            onDragStarted = {
+                                HapticHelper.performTick(view, HapticCategory.FAVORITE)
+                            },
+                            onDragStopped = {
+                                HapticHelper.performTick(view, HapticCategory.FAVORITE)
+                            }
+                        )
+                        .graphicsLayer { alpha = if (isDragging) DRAG_ALPHA else 1f }
+                        .let { mod ->
+                            if (actions.isEmpty()) mod else mod.semantics { customActions = actions }
+                        },
+                    dragHandleModifier = Modifier.draggableHandle(
+                        onDragStarted = {
+                            HapticHelper.performTick(view, HapticCategory.FAVORITE)
+                        },
+                        onDragStopped = {
+                            HapticHelper.performTick(view, HapticCategory.FAVORITE)
+                        }
+                    ),
+                    onToggle = { checked -> onToggle(index, checked) }
+                )
+            }
+        }
+    }
+}
+
+@Composable
 private fun CustomizeTabRow(
     item: TabItemState,
-    canMoveUp: Boolean,
-    canMoveDown: Boolean,
-    onMove: (Int) -> Unit,
+    modifier: Modifier = Modifier,
+    dragHandleModifier: Modifier = Modifier,
     onToggle: (Boolean) -> Unit
 ) {
     Row(
-        modifier = Modifier
+        modifier = modifier
             .fillMaxWidth()
             .padding(vertical = 2.dp),
-        verticalAlignment = Alignment.CenterVertically
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(4.dp)
     ) {
+        ReorderDragHandle(modifier = dragHandleModifier)
         Text(
             text = stringResource(item.tab.titleRes),
             style = MaterialTheme.typography.bodyLarge,
             modifier = Modifier.weight(1f)
         )
-        IconButton(enabled = canMoveUp, onClick = { onMove(-1) }) {
-            Text("↑", style = MaterialTheme.typography.titleMedium)
-        }
-        IconButton(enabled = canMoveDown, onClick = { onMove(1) }) {
-            Text("↓", style = MaterialTheme.typography.titleMedium)
-        }
         Switch(
             checked = item.enabled,
             enabled = item.tab.canHide,
