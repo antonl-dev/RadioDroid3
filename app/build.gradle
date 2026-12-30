@@ -10,7 +10,7 @@ buildscript {
         google()
         mavenCentral()
         gradlePluginPortal()
-        maven { url 'https://jitpack.io' }
+        maven { url = 'https://jitpack.io' }
     }
     dependencies {
         classpath "de.undercouch:gradle-download-task:5.7.0"
@@ -65,11 +65,11 @@ android {
     }
 
     buildFeatures {
-        viewBinding true
-        compose true
-        aidl true
-        buildConfig true
-        resValues true
+        viewBinding = true
+        compose = true
+        aidl = true
+        buildConfig = true
+        resValues = true
     }
 
     dependenciesInfo {
@@ -85,7 +85,7 @@ android {
         versionCode 113
         versionName appVersionName
 
-        multiDexEnabled true
+        multiDexEnabled = true
         vectorDrawables.useSupportLibrary = true
 
         // Define your application name here.
@@ -114,13 +114,13 @@ android {
         // buildConfigField "java.util.concurrent.atomic.AtomicBoolean", "IS_TESTING", "new java.util.concurrent.atomic.AtomicBoolean(false)"
         buildConfigField "boolean", "IS_TESTING", "false"
 
-        multiDexKeepProguard file('multidex-config.pro')
+        multiDexKeepProguard = file('multidex-config.pro')
 
         vectorDrawables.useSupportLibrary = true
     }
 
     testOptions {
-        execution 'ANDROIDX_TEST_ORCHESTRATOR'
+        execution = 'ANDROIDX_TEST_ORCHESTRATOR'
     }
 
     sourceSets {
@@ -149,10 +149,10 @@ android {
     buildTypes {
         release {
             if (signingConfigs.release.storeFile?.exists()) {
-                signingConfig signingConfigs.release
+                signingConfig = signingConfigs.release
             }
-            minifyEnabled true
-            shrinkResources true
+            minifyEnabled = true
+            shrinkResources = true
             proguardFiles getDefaultProguardFile('proguard-android-optimize.txt'), 'proguard-rules.txt'
 
             lintOptions {
@@ -162,17 +162,17 @@ android {
     }
     productFlavors {
         play {
-            dimension "one"
+            dimension = "one"
         }
         free {
-            dimension "one"
+            dimension = "one"
         }
     }
     lint {
-        abortOnError true
+        abortOnError = true
         disable 'UnsafeOptInUsageError'
     }
-    namespace 'io.github.antonldev.radiodroid3'
+    namespace = 'io.github.antonldev.radiodroid3'
 
     testOptions {
         unitTests.all {
@@ -186,8 +186,8 @@ android {
     }
 
     task renewFallbackStations(type: Download) {
-        group 'Build Setup'
-        description 'Renews the list of some popular and recently checked fallback stations'
+        group = 'Build Setup'
+        description = 'Renews the list of some popular and recently checked fallback stations'
         src 'https://de1.api.radio-browser.info/json/stations/search?limit=10&bitrateMax=128&hidebroken=true&has_extended_info=true&order=lastchecktime&reverse=true&bitrateMax=128'
         dest new File("app/src/main/res/raw", "fallback_stations.json")
         overwrite true

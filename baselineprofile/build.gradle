@@ -2,24 +2,24 @@ apply plugin: 'com.android.test'
 apply plugin: 'androidx.baselineprofile'
 
 android {
-    namespace 'io.github.antonldev.radiodroid3.baselineprofile'
+    namespace = 'io.github.antonldev.radiodroid3.baselineprofile'
     compileSdk 37
 
     compileOptions {
-        sourceCompatibility JavaVersion.VERSION_17
-        targetCompatibility JavaVersion.VERSION_17
+        sourceCompatibility = JavaVersion.VERSION_17
+        targetCompatibility = JavaVersion.VERSION_17
     }
 
     defaultConfig {
         minSdk 28
         targetSdk 37
-        testInstrumentationRunner "androidx.test.runner.AndroidJUnitRunner"
+        testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
     }
 
     flavorDimensions "one"
     productFlavors {
-        free { dimension "one" }
-        play { dimension "one" }
+        free { dimension = "one" }
+        play { dimension = "one" }
     }
 
     targetProjectPath = ":app"
