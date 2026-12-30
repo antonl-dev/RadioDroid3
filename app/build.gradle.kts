@@ -222,7 +222,7 @@ dependencies {
     implementation("com.mikepenz:iconics-views:$iconicsVersion")
     implementation("com.mikepenz:google-material-typeface:3.0.1.6.original-kotlin@aar")
     //noinspection NewerVersionAvailable - this is the last version that contains some icons we use
-    implementation("com.mikepenz:community-material-typeface:5.0.45.1-kotlin@aar")
+    implementation("com.mikepenz:community-material-typeface:5.8.55.0-kotlin@aar")
     implementation("info.debatty:java-string-similarity:2.0.0")
     implementation("me.xdrop:fuzzywuzzy:1.4.0")
     implementation("com.github.zawadz88:MaterialPopupMenu:3.4.0")
