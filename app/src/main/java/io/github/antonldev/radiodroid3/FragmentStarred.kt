@@ -102,6 +102,7 @@ import io.github.antonldev.radiodroid3.ui.components.StarredControlsBar
 import io.github.antonldev.radiodroid3.ui.components.StationArtworkBox
 import io.github.antonldev.radiodroid3.ui.components.StationRowCard
 import io.github.antonldev.radiodroid3.ui.components.SwipeableStationRowCard
+import io.github.antonldev.radiodroid3.ui.components.TvAwarePullToRefreshBox
 import io.github.antonldev.radiodroid3.ui.components.rememberTvSearchFieldState
 import io.github.antonldev.radiodroid3.ui.theme.RadioDroidTheme
 import io.github.antonldev.radiodroid3.utils.DevicePerformance
@@ -526,7 +527,7 @@ private fun StarredContentArea(
     onRemoveFavourite: (DataRadioStation) -> Unit,
     onMoveStation: (Int, Int) -> Unit
 ) {
-    PullToRefreshBox(
+    TvAwarePullToRefreshBox(
         isRefreshing = isRefreshing,
         onRefresh = onRefresh,
         modifier = modifier

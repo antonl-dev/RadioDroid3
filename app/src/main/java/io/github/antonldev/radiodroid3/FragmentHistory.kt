@@ -61,6 +61,7 @@ import io.github.antonldev.radiodroid3.interfaces.IAdapterRefreshable
 import io.github.antonldev.radiodroid3.station.DataRadioStation
 import io.github.antonldev.radiodroid3.ui.components.CollapsibleHeader
 import io.github.antonldev.radiodroid3.ui.components.SwipeableStationRowCard
+import io.github.antonldev.radiodroid3.ui.components.TvAwarePullToRefreshBox
 import io.github.antonldev.radiodroid3.ui.components.rememberTvSearchFieldState
 import io.github.antonldev.radiodroid3.ui.components.dismissFocusOnTapOutside
 import io.github.antonldev.radiodroid3.ui.components.rememberLandscapeSearchBarVisible
@@ -300,7 +301,7 @@ private fun HistoryContentArea(
     onStationClick: (DataRadioStation) -> Unit,
     onRemoveWithUndo: (DataRadioStation) -> Unit
 ) {
-    PullToRefreshBox(
+    TvAwarePullToRefreshBox(
         isRefreshing = isRefreshing,
         onRefresh = onRefresh,
         modifier = modifier

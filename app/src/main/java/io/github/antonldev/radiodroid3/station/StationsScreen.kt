@@ -45,6 +45,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import io.github.antonldev.radiodroid3.ui.components.CollapsibleHeader
+import io.github.antonldev.radiodroid3.ui.components.TvAwarePullToRefreshBox
 import io.github.antonldev.radiodroid3.ui.components.dismissFocusOnTapOutside
 import io.github.antonldev.radiodroid3.ui.components.rememberLandscapeSearchBarVisible
 import io.github.antonldev.radiodroid3.ui.components.rememberScrollHeaderVisibility
@@ -379,7 +380,7 @@ private fun StationsContentArea(
     onGroupClick: (StationGroup, Int) -> Unit,
     onStationClick: (DataRadioStation, Int) -> Unit
 ) {
-    PullToRefreshBox(
+    TvAwarePullToRefreshBox(
         isRefreshing = isRefreshing,
         onRefresh = onRefresh,
         modifier = modifier

@@ -50,6 +50,7 @@ import io.github.antonldev.radiodroid3.data.DataCategory
 import io.github.antonldev.radiodroid3.station.StationFilterHelpers
 import io.github.antonldev.radiodroid3.station.StationsFilter
 import io.github.antonldev.radiodroid3.ui.components.CollapsibleHeader
+import io.github.antonldev.radiodroid3.ui.components.TvAwarePullToRefreshBox
 import io.github.antonldev.radiodroid3.ui.components.dismissFocusOnTapOutside
 import io.github.antonldev.radiodroid3.ui.components.rememberScrollHeaderVisibility
 import io.github.antonldev.radiodroid3.ui.components.rememberTvSearchFieldState
@@ -270,7 +271,7 @@ private fun CategoriesScreen(
                 )
             }
 
-            PullToRefreshBox(
+            TvAwarePullToRefreshBox(
                 isRefreshing = isRefreshing,
                 onRefresh = onRefresh,
                 modifier = Modifier.weight(1f).dismissFocusOnTapOutside()
