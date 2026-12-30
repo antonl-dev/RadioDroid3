@@ -1,33 +1,36 @@
-# Privacy Policy for RadioDroid
+# Privacy Policy for RadioDroid3
 
-Last updated: 2023/09/28
+Last updated: 2026-12-30
 
-Welcome to RadioDroid! We are committed to protecting the privacy of our users. This Privacy Policy outlines how we handle and protect your information while you use RadioDroid.
+Welcome to RadioDroid3. This Privacy Policy explains how RadioDroid3 handles your data.
 
-## Introduction
+## Overview
 
-RadioDroid is an open-source Android application designed to play radio streams. We prioritize the privacy of our users, and in alignment with that, this app does not collect, store, or share any personal data.
+RadioDroid3 is an ad-free, open-source Android internet radio player. It does not include ads, analytics, or user tracking, and it does not collect, sell, or share personal data.
 
-## Data We Don't Collect
+## Data Stored on Your Device
 
-We do not collect, store, or process any personal data when you use RadioDroid. Our primary function is to play radio streams, and for that, we don’t need to access or store any personal information from you.
+Your favorites, station history, track history, custom stations, alarms, and app settings are stored locally on your device. You can export or delete this data at any time from the app.
+
+## Network Requests
+
+To play radio and show station metadata, RadioDroid3 connects directly from your device to:
+
+- **Radio Browser API** (`radio-browser.info`) to browse, search, and resolve station directory listings.
+- **Radio station stream URLs** operated by the stations you choose to play.
+- **Album art & metadata services** (MusicBrainz / Cover Art Archive, Deezer, iTunes, or Last.fm if you enable album art lookup or provide an API key).
+- **Google Cast** (only in the `play` flavor, when you choose to cast playback to a Cast device).
 
 ## Permissions
 
-The app might require certain device permissions to function optimally, like [e.g., "internet access" for streaming]. These permissions do not involve accessing personal data, and are only in place to ensure the app functions as intended.
+RadioDroid3 only requests permissions needed for core functionality (such as internet access for streaming, notifications for playback controls and radio alarms, exact alarms for scheduled wake-up alarms, and optional storage/microphone permissions if you record streams or use external files).
 
-## Open Source Nature
+## Open Source
 
-As an open-source project, the source code of RadioDroid is available for public view at [https://github.com/segler-alex/RadioDroid]. This ensures a transparent operation where you can review the codebase to understand how the app functions.
+RadioDroid3 is open-source software licensed under GPLv3. The source code is available at:
+[https://github.com/antonl-dev/RadioDroid3](https://github.com/antonl-dev/RadioDroid3)
 
-## Links to Other Websites
+## Contact
 
-Our app may contain links to other websites, for instance, radio websites or related resources. Note that these third-party websites are not operated by us, so we advise you to review the Privacy Policy of these websites. We have no control over and assume no responsibility for the content, privacy policies, or practices of any third-party websites or services.
-
-## Changes to This Privacy Policy
-
-While we do not foresee changes in our approach to privacy, we may update our Privacy Policy from time to time. We will notify users of any changes by posting the new Privacy Policy on this page.
-
-## Contact Us
-
-If you have any questions about our Privacy Policy, please contact us at [mailto:segler_alex@web.de]
+If you have questions about this Privacy Policy, please open an issue on GitHub:
+[https://github.com/antonl-dev/RadioDroid3/issues](https://github.com/antonl-dev/RadioDroid3/issues)
