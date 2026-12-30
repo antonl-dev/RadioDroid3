@@ -165,7 +165,10 @@ class ActivityMain : AppCompatActivity(),
 
         setupBackPressedCallback()
         setupStartUpFragment()
-        io.github.antonldev.radiodroid3.database.StationDirectorySyncManager.syncIfNeededAsync(applicationContext)
+        io.github.antonldev.radiodroid3.database.StationDirectorySyncManager.syncIfNeededAsync(
+            applicationContext,
+            initialDelayMs = io.github.antonldev.radiodroid3.database.StationDirectorySyncManager.STARTUP_SYNC_DELAY_MS
+        )
         checkForUpdatesOnStartup()
     }
 

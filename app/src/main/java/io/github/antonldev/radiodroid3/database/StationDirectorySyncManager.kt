@@ -2,6 +2,7 @@ package io.github.antonldev.radiodroid3.database
 
 import android.content.Context
 import android.database.sqlite.SQLiteException
+import android.os.Process
 import android.util.Log
 import androidx.preference.PreferenceManager
 import com.google.gson.stream.JsonReader
@@ -13,6 +14,7 @@ import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import java.io.IOException
 import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -32,6 +34,7 @@ object StationDirectorySyncManager {
     const val PREF_SYNC_WIFI_ONLY = "directory_sync_wifi_only"
     const val PREF_LAST_SYNC_MS = "directory_last_sync_ms"
     const val PREF_STATION_COUNT = "directory_station_count"
+    const val STARTUP_SYNC_DELAY_MS = 20_000L
 
     private const val BATCH_SIZE = 500
     private const val PAGE_LIMIT = 5_000
@@ -104,6 +107,7 @@ object StationDirectorySyncManager {
     fun syncIfNeededAsync(
         context: Context,
         force: Boolean = false,
+        initialDelayMs: Long = 0L,
         onComplete: ((Boolean, Int) -> Unit)? = null
     ) {
         val appContext = context.applicationContext
@@ -116,14 +120,28 @@ object StationDirectorySyncManager {
             return
         }
 
-        _syncProgressCount.value = 0
-        _isSyncing.value = true
         scope.launch {
             var success = false
             var count = 0
             try {
-                count = performSync(appContext)
-                success = count > 0
+                if (!force && initialDelayMs > 0L) {
+                    delay(initialDelayMs)
+                    if (!shouldSyncNow(appContext, false)) {
+                        count = PreferenceManager.getDefaultSharedPreferences(appContext)
+                            .getInt(PREF_STATION_COUNT, 0)
+                        return@launch
+                    }
+                }
+                _syncProgressCount.value = 0
+                _isSyncing.value = true
+                val previousPriority = Process.getThreadPriority(Process.myTid())
+                Process.setThreadPriority(Process.THREAD_PRIORITY_BACKGROUND)
+                try {
+                    count = performSync(appContext)
+                    success = count > 0
+                } finally {
+                    Process.setThreadPriority(previousPriority)
+                }
             } catch (e: IOException) {
                 Log.w(TAG, "Directory sync failed: ${e.message}", e)
             } catch (e: SQLiteException) {
@@ -170,6 +188,7 @@ object StationDirectorySyncManager {
                             dao.insertBatch(batch)
                             pageInserted += batch.size
                             _syncProgressCount.value = totalInserted + pageInserted
+                            Thread.yield()
                         }
                     }
                 }
