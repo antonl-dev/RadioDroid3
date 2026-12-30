@@ -9,7 +9,6 @@ import android.net.Network
 import android.net.NetworkCapabilities
 import android.net.NetworkRequest
 import android.os.Build
-import androidx.core.net.ConnectivityManagerCompat
 
 class ConnectivityChecker {
 
@@ -53,7 +52,7 @@ class ConnectivityChecker {
             networkBroadcastReceiver = object : BroadcastReceiver() {
                 override fun onReceive(context: Context, intent: Intent) {
                     val connected = !intent.hasExtra(ConnectivityManager.EXTRA_NO_CONNECTIVITY)
-                    val metered = ConnectivityManagerCompat.isActiveNetworkMetered(cm)
+                    val metered = cm.isActiveNetworkMetered
                     val type = if (metered) ConnectionType.METERED else ConnectionType.NOT_METERED
                     onConnectivityChanged(connected, type)
                 }
@@ -89,7 +88,7 @@ class ConnectivityChecker {
         @JvmStatic
         fun getCurrentConnectionType(context: Context): ConnectionType {
             val cm = context.getSystemService(Context.CONNECTIVITY_SERVICE) as ConnectivityManager
-            return if (ConnectivityManagerCompat.isActiveNetworkMetered(cm)) {
+            return if (cm.isActiveNetworkMetered) {
                 ConnectionType.METERED
             } else {
                 ConnectionType.NOT_METERED

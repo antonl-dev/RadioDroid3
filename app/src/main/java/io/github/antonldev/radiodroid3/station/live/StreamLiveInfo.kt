@@ -2,6 +2,7 @@ package io.github.antonldev.radiodroid3.station.live
 
 import android.os.Parcel
 import android.os.Parcelable
+import androidx.core.os.ParcelCompat
 
 class StreamLiveInfo : Parcelable {
 
@@ -39,7 +40,7 @@ class StreamLiveInfo : Parcelable {
         artist = `in`.readString() ?: ""
         track = `in`.readString() ?: ""
         val map = HashMap<String, String>()
-        `in`.readMap(map, String::class.java.classLoader)
+        ParcelCompat.readMap(`in`, map, String::class.java.classLoader, String::class.java, String::class.java)
         rawMetadata = map
     }
 
