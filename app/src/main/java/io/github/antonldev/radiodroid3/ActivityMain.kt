@@ -814,6 +814,19 @@ class ActivityMain : AppCompatActivity(),
         invalidateOptionsMenu()
     }
 
+    override fun dispatchKeyEvent(event: KeyEvent): Boolean {
+        val isTvTabDown = isRunningOnTV &&
+            event.action == KeyEvent.ACTION_DOWN &&
+            event.keyCode == KeyEvent.KEYCODE_DPAD_DOWN
+        if (isTvTabDown && tabsView.hasFocus()) {
+            val tabsFrag = mFragmentManager.findFragmentById(R.id.containerView) as? FragmentTabs
+            if (tabsFrag?.focusCurrentPage() == true) {
+                return true
+            }
+        }
+        return super.dispatchKeyEvent(event)
+    }
+
     @Suppress("GestureBackNavigation")
     override fun onKeyDown(keyCode: Int, event: KeyEvent): Boolean {
         // Handle TV remote control keys

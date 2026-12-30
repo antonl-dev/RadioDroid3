@@ -26,9 +26,11 @@ import androidx.compose.ui.composed
 import androidx.compose.ui.input.pointer.PointerEventPass
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalConfiguration
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.platform.LocalSoftwareKeyboardController
+import io.github.antonldev.radiodroid3.Utils
 
 /**
  * Tracks whether a collapsible header above a [LazyListState] should be visible:
@@ -65,6 +67,10 @@ private fun DismissFocusOnScrollEffect(
     key: Any,
     isScrollingProvider: () -> Boolean
 ) {
+    val context = LocalContext.current
+    val isTv = remember(context) { Utils.isRunningOnTV(context) }
+    if (isTv) return
+
     val focusManager = LocalFocusManager.current
     val keyboardController = LocalSoftwareKeyboardController.current
     LaunchedEffect(key) {
@@ -84,6 +90,9 @@ private fun rememberScrollHeaderVisibility(
     thresholdPx: Int,
     positionProvider: () -> Pair<Int, Int>
 ): Boolean {
+    val context = LocalContext.current
+    if (remember(context) { Utils.isRunningOnTV(context) }) return true
+
     var visible by remember(key) { mutableStateOf(true) }
     LaunchedEffect(key) {
         var (prevIndex, prevOffset) = positionProvider()
@@ -159,3 +168,4 @@ fun CollapsibleHeader(
         content = content
     )
 }
+

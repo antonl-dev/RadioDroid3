@@ -1,6 +1,7 @@
 package io.github.antonldev.radiodroid3
 
 import android.content.Context
+import android.graphics.Rect
 import android.os.Bundle
 import android.telephony.TelephonyManager
 import android.util.Log
@@ -265,6 +266,15 @@ class FragmentTabs : Fragment(), IFragmentRefreshable, IFragmentSearchable {
         if (!isAdded || position !in activeTabs.indices) return null
         val itemId = viewPager?.adapter?.getItemId(position) ?: position.toLong()
         return childFragmentManager.findFragmentByTag("f$itemId")
+    }
+
+    fun focusCurrentPage(): Boolean {
+        val currentView = viewPager?.let { findFragmentAt(it.currentItem)?.view }
+        val target = (currentView as? ViewGroup)?.getChildAt(0) ?: currentView
+        return target?.requestFocus(
+            View.FOCUS_DOWN,
+            Rect(0, 0, currentView?.width?.coerceAtLeast(1) ?: 1, 1)
+        ) == true
     }
 
     override fun search(searchStyle: StationsFilter.SearchStyle, query: String?) {
