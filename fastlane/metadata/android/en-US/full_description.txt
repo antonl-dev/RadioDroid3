@@ -7,5 +7,5 @@ Modernized with 100% Kotlin, Jetpack Compose, Material 3 (Material You), and And
 • Playback, 15s Rewind & Equalizer: Built-in multi-band Equalizer with presets and Bass Boost, 15-second live stream rewind, stream recording, and one-tap track copy/search.
 • Data Saver & Metered Protection: Automatically switches to lower-bitrate streams or warns before playing high-bitrate streams on metered networks.
 • Favorites, History & Backup: Swipe-to-remove with Undo, list or grid favorites view, .m3u playlist import/export, Room-backed track history, and one-tap JSON backup & restore.
-• Sleep Timer, Radio Alarms, Home Screen Widget & Android Auto support.
+• Sleep Timer, Radio Alarms, Home Screen Widget, Android Auto & Android TV support.
 • Zero Ads, Zero Tracking: 100% FOSS (`free` flavor has no Google Play Services).
