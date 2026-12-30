@@ -46,6 +46,7 @@ class FragmentTabs : Fragment(), IFragmentRefreshable, IFragmentSearchable {
     private var activeTabs: List<StationsTab> = emptyList()
     private var localAdapterIndex: Int = -1
     private var searchAdapterIndex: Int = -1
+    private var loadedCountryCode: String? = null
     private var localTabUrl: String = itsAdressWWWLocal
 
     override fun onCreateView(
@@ -102,7 +103,12 @@ class FragmentTabs : Fragment(), IFragmentRefreshable, IFragmentSearchable {
         super.onResume()
         val tabLayout = requireActivity().findViewById<TabLayout>(R.id.tabs)
         tabLayout.visibility = View.VISIBLE
-        context?.let { updateLocalTabFlag(tabLayout, it) }
+        val pager = viewPager
+        val ctx = context
+        if (pager != null && ctx != null && getCountryCode() != loadedCountryCode) {
+            setupViewPager(pager, tabLayout)
+        }
+        ctx?.let { updateLocalTabFlag(tabLayout, it) }
         syncCurrentTabLoading()
     }
 
@@ -141,7 +147,6 @@ class FragmentTabs : Fragment(), IFragmentRefreshable, IFragmentSearchable {
 
     private fun getCountryCode(): String? {
         val ctx = context ?: return null
-        localTabUrl = "json/stations/bycountrycodeexact/?order=clickcount&reverse=true"
         val prefValue = PreferenceManager.getDefaultSharedPreferences(ctx)
             .getString(LocalCountryHelper.PREF_KEY, LocalCountryHelper.VALUE_AUTO)
         return LocalCountryHelper.resolveCountryCode(prefValue, getAutoDetectedCountryCode(ctx))
@@ -149,8 +154,11 @@ class FragmentTabs : Fragment(), IFragmentRefreshable, IFragmentSearchable {
 
     private fun setupViewPager(pager: ViewPager2, tabLayout: TabLayout) {
         val countryCode = getCountryCode()
-        if (countryCode != null) {
-            localTabUrl = "json/stations/bycountrycodeexact/$countryCode?order=clickcount&reverse=true"
+        loadedCountryCode = countryCode
+        localTabUrl = if (countryCode != null) {
+            "json/stations/bycountrycodeexact/$countryCode?order=clickcount&reverse=true"
+        } else {
+            itsAdressWWWLocal
         }
 
         val prefs = PreferenceManager.getDefaultSharedPreferences(requireContext())
@@ -160,7 +168,7 @@ class FragmentTabs : Fragment(), IFragmentRefreshable, IFragmentSearchable {
         searchAdapterIndex = enabledTabs.indexOf(StationsTab.SEARCH)
 
         pager.isSaveEnabled = false
-        pager.adapter = TabsPagerAdapter(enabledTabs)
+        pager.adapter = TabsPagerAdapter(enabledTabs, countryCode)
         pager.post {
             pager.getChildAt(0)?.requestLayout()
             pager.requestLayout()
@@ -255,7 +263,8 @@ class FragmentTabs : Fragment(), IFragmentRefreshable, IFragmentSearchable {
 
     private fun findFragmentAt(position: Int): Fragment? {
         if (!isAdded || position !in activeTabs.indices) return null
-        return childFragmentManager.findFragmentByTag("f$position")
+        val itemId = viewPager?.adapter?.getItemId(position) ?: position.toLong()
+        return childFragmentManager.findFragmentByTag("f$itemId")
     }
 
     override fun search(searchStyle: StationsFilter.SearchStyle, query: String?) {
@@ -328,13 +337,28 @@ class FragmentTabs : Fragment(), IFragmentRefreshable, IFragmentSearchable {
     }
 
     private inner class TabsPagerAdapter(
-        private val tabs: List<StationsTab>
+        private val tabs: List<StationsTab>,
+        private val localCountryCode: String?
     ) : FragmentStateAdapter(this) {
         override fun getItemCount(): Int = tabs.size
+        override fun getItemId(position: Int): Long {
+            val tab = tabs[position]
+            return if (tab == StationsTab.LOCAL) {
+                (tab.ordinal.toLong() shl COUNTRY_ID_SHIFT) or
+                    ((localCountryCode?.hashCode()?.toLong() ?: 0L) and COUNTRY_HASH_MASK)
+            } else {
+                tab.ordinal.toLong()
+            }
+        }
+
+        override fun containsItem(itemId: Long): Boolean = tabs.indices.any { getItemId(it) == itemId }
+
         override fun createFragment(position: Int): Fragment = createTabFragment(tabs[position])
     }
 
     companion object {
         private const val KEY_TAB_DOWNLOAD = "tabs_current_download"
+        private const val COUNTRY_ID_SHIFT = 32
+        private const val COUNTRY_HASH_MASK = 0xFFFFFFFFL
     }
 }
