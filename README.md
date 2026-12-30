@@ -42,6 +42,14 @@
   <img src="docs/screenshots/history.png" width="28%" alt="Station History" />
   <img src="docs/screenshots/settings.png" width="28%" alt="Material 3 Settings" />
 </p>
+<p align="center">
+  <img src="docs/screenshots/android-auto-browse.png" width="43%" alt="Android Auto Favorites and History Browse" />
+  <img src="docs/screenshots/android-auto-player.png" width="43%" alt="Android Auto Now Playing with 15s Rewind" />
+</p>
+<p align="center">
+  <img src="docs/screenshots/android-tv-stations.png" width="43%" alt="Android TV Station Browser" />
+  <img src="docs/screenshots/android-tv-player.png" width="43%" alt="Android TV Now Playing" />
+</p>
 
 ---
 
@@ -55,7 +63,7 @@
 - **Modern Playback, Rewind & Track Lookup:** Powered by **AndroidX Media3 (ExoPlayer)** with 15-second live stream rewind, stream recording, sleep timer, radio alarms, and one-tap **Copy track** / **Search track** chips.
 - **Material You Home Screen Widget:** Play/pause and view the active station and live track metadata right from your home screen.
 - **Favorites, History & One-Tap Backup:** Swipe-to-remove with Undo, list or icon-grid favorites view, `.m3u` playlist import/export, Room-backed track history with Last.fm album art, and one-tap JSON backup & restore in Settings.
-- **Android Auto & 100% Kotlin:** Built with Kotlin Coroutines, `StateFlow`, Room + KSP, Jetpack Compose, and Android Auto `MediaBrowserService` support.
+- **Android Auto, Android TV & 100% Kotlin:** Built with Kotlin Coroutines, `StateFlow`, Room + KSP, Jetpack Compose, Android Auto `MediaBrowserService`, and Android TV D-pad navigation.
 - **Zero Ads & Privacy-First:** No tracking, no ads (`free` flavor has no Google Play Services; `play` flavor adds Google Cast support).
 
 ---
