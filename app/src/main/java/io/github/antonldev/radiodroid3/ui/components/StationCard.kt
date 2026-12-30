@@ -38,6 +38,7 @@ import androidx.compose.material3.SwipeToDismissBoxValue
 import androidx.compose.material3.Text
 import androidx.compose.material3.rememberSwipeToDismissBoxState
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -519,16 +520,16 @@ fun SwipeableStationRowCard(
     isFavourite: Boolean? = null,
     onFavouriteToggled: (() -> Unit)? = null
 ) {
-    val dismissState = rememberSwipeToDismissBoxState(
-        confirmValueChange = { value ->
-            if (value == SwipeToDismissBoxValue.EndToStart || value == SwipeToDismissBoxValue.StartToEnd) {
-                onDismiss()
-                true
-            } else {
-                false
-            }
+    val dismissState = rememberSwipeToDismissBoxState()
+    LaunchedEffect(dismissState.currentValue) {
+        if (dismissState.currentValue == SwipeToDismissBoxValue.EndToStart ||
+            dismissState.currentValue == SwipeToDismissBoxValue.StartToEnd
+        ) {
+            // Reset before onDismiss() removes the item so rememberSaveable restores Settled on Undo.
+            dismissState.snapTo(SwipeToDismissBoxValue.Settled)
+            onDismiss()
         }
-    )
+    }
 
     SwipeToDismissBox(
         state = dismissState,
