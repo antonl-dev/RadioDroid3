@@ -3,8 +3,6 @@ package io.github.antonldev.radiodroid3.station
 import android.content.Intent
 import android.content.SharedPreferences
 import android.os.Bundle
-import android.os.Handler
-import android.os.Looper
 import android.util.Log
 import android.view.LayoutInflater
 import android.view.View
@@ -335,22 +333,6 @@ class FragmentStations : FragmentBase(), IFragmentSearchable, StationsFilter.Dat
         }
     }
 
-    override fun onResume() {
-        super.onResume()
-
-        val ctx = context
-        val isTv = ctx != null && Utils.isRunningOnTV(ctx)
-
-        if (searchEnabled && isTv) {
-            Handler(Looper.getMainLooper()).postDelayed({
-                val act = activity
-                if (act is ActivityMain && isAdded) {
-                    act.focusSearchView()
-                }
-            }, TV_SEARCH_FOCUS_DELAY_MS)
-        }
-    }
-
     private fun performStationSearch(searchStyle: StationsFilter.SearchStyle, query: String?) {
         Log.d("STATIONS", "query = $query searchStyle=$searchStyle")
         lastQuery = query
@@ -412,6 +394,5 @@ class FragmentStations : FragmentBase(), IFragmentSearchable, StationsFilter.Dat
         const val KEY_SEARCH_ENABLED = "SEARCH_ENABLED"
         private const val PREF_DATA_SAVER_WARN_HIGH_BITRATE = "data_saver_warn_high_bitrate"
         private const val SEARCH_DELETE_DELAY_MS = 500L
-        private const val TV_SEARCH_FOCUS_DELAY_MS = 500L
     }
 }

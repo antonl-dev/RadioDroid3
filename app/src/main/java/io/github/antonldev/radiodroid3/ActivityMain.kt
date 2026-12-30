@@ -798,13 +798,6 @@ class ActivityMain : AppCompatActivity(),
         }
     }
 
-    @JvmOverloads
-    fun focusSearchView(tvOnly: Boolean = true) {
-        if (!tvOnly || isRunningOnTV) {
-            search(StationsFilter.SearchStyle.ByName, null)
-        }
-    }
-
     private fun changeTimer() {
         MainActivityDialogs.showSleepTimerDialog(this, sharedPref)
     }
