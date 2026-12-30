@@ -59,11 +59,16 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.platform.ComposeView
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.platform.ViewCompositionStrategy
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.CustomAccessibilityAction
+import androidx.compose.ui.semantics.customActions
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
@@ -92,13 +97,19 @@ import io.github.antonldev.radiodroid3.ui.components.applyCustomStationIcon
 import io.github.antonldev.radiodroid3.ui.components.EmptyStateView
 import io.github.antonldev.radiodroid3.ui.components.FolderAssignDialog
 import io.github.antonldev.radiodroid3.ui.components.FolderNameDialog
-import io.github.antonldev.radiodroid3.ui.components.ReorderStepControls
+import io.github.antonldev.radiodroid3.ui.components.ReorderDragHandle
 import io.github.antonldev.radiodroid3.ui.components.StarredControlsBar
 import io.github.antonldev.radiodroid3.ui.components.StationArtworkBox
+import io.github.antonldev.radiodroid3.ui.components.StationRowCard
 import io.github.antonldev.radiodroid3.ui.components.SwipeableStationRowCard
 import io.github.antonldev.radiodroid3.ui.theme.RadioDroidTheme
 import io.github.antonldev.radiodroid3.utils.DevicePerformance
+import io.github.antonldev.radiodroid3.utils.HapticCategory
+import io.github.antonldev.radiodroid3.utils.HapticHelper
 import io.github.antonldev.radiodroid3.utils.ImageLoader
+import sh.calvin.reorderable.ReorderableItem
+import sh.calvin.reorderable.rememberReorderableLazyGridState
+import sh.calvin.reorderable.rememberReorderableLazyListState
 
 class FragmentStarred : Fragment(), IAdapterRefreshable {
     private data class StarredUiState(
@@ -266,6 +277,8 @@ class FragmentStarred : Fragment(), IAdapterRefreshable {
 private const val SEARCH_FILTER_MIN_STATIONS = 5
 private const val STARRED_STATE_GRID = 2
 private const val STARRED_STATE_LIST = 3
+private const val REORDER_DRAG_SCALE = 1.02f
+private const val REORDER_DRAG_ALPHA = 0.92f
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -596,6 +609,11 @@ private fun StarredIconsGrid(
     onRemoveFavourite: (DataRadioStation) -> Unit,
     onMoveStation: (Int, Int) -> Unit
 ) {
+    val view = LocalView.current
+    val reorderableState = rememberReorderableLazyGridState(gridState) { from, to ->
+        onMoveStation(from.index, to.index)
+    }
+
     LazyVerticalGrid(
         columns = GridCells.Adaptive(minSize = 104.dp),
         state = gridState,
@@ -608,17 +626,44 @@ private fun StarredIconsGrid(
             items = filteredStations,
             key = { index, item -> item.stationUuid.ifBlank { "custom_$index" } }
         ) { index, station ->
-            StarredIconTile(
-                station = station,
-                modifier = if (isLowMemory) Modifier else Modifier.animateItem(),
-                reorderMode = reorderMode,
-                canMoveUp = index > 0,
-                canMoveDown = index < filteredStations.lastIndex,
-                onMoveUp = { onMoveStation(index, index - 1) },
-                onMoveDown = { onMoveStation(index, index + 1) },
-                onClick = { onStationClick(station) },
-                onRemove = { onRemoveFavourite(station) }
-            )
+            val itemKey = station.stationUuid.ifBlank { "custom_$index" }
+            ReorderableItem(reorderableState, key = itemKey) { isDragging ->
+                val itemModifier = Modifier
+                    .let { if (isLowMemory) it else it.animateItem() }
+                    .reorderDragGraphics(isDragging)
+                    .reorderAccessibilityActions(
+                        reorderMode = reorderMode,
+                        canMoveUp = index > 0,
+                        canMoveDown = index < filteredStations.lastIndex,
+                        onMoveUp = { onMoveStation(index, index - 1) },
+                        onMoveDown = { onMoveStation(index, index + 1) }
+                    )
+                val dragHandleModifier = if (reorderMode) {
+                    Modifier.draggableHandle(
+                        onDragStarted = { HapticHelper.performTick(view, HapticCategory.FAVORITE) },
+                        onDragStopped = { HapticHelper.performTick(view, HapticCategory.FAVORITE) }
+                    )
+                } else {
+                    Modifier
+                }
+                val tileDragModifier = if (reorderMode) {
+                    Modifier.longPressDraggableHandle(
+                        onDragStarted = { HapticHelper.performTick(view, HapticCategory.FAVORITE) },
+                        onDragStopped = { HapticHelper.performTick(view, HapticCategory.FAVORITE) }
+                    )
+                } else {
+                    Modifier
+                }
+                StarredIconTile(
+                    station = station,
+                    modifier = itemModifier,
+                    reorderMode = reorderMode,
+                    dragHandleModifier = dragHandleModifier,
+                    tileDragModifier = tileDragModifier,
+                    onClick = { onStationClick(station) },
+                    onRemove = { onRemoveFavourite(station) }
+                )
+            }
         }
     }
 }
@@ -633,6 +678,11 @@ private fun StarredStationList(
     onRemoveFavourite: (DataRadioStation) -> Unit,
     onMoveStation: (Int, Int) -> Unit
 ) {
+    val view = LocalView.current
+    val reorderableState = rememberReorderableLazyListState(listState) { from, to ->
+        onMoveStation(from.index, to.index)
+    }
+
     LazyColumn(
         state = listState,
         modifier = Modifier.fillMaxSize(),
@@ -643,29 +693,93 @@ private fun StarredStationList(
             items = filteredStations,
             key = { index, item -> item.stationUuid.ifBlank { "custom_$index" } }
         ) { index, station ->
-            Row(
-                modifier = if (isLowMemory) Modifier.fillMaxWidth() else Modifier.fillMaxWidth().animateItem(),
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(4.dp)
-            ) {
-                if (reorderMode) {
-                    ReorderStepControls(
+            val itemKey = station.stationUuid.ifBlank { "custom_$index" }
+            ReorderableItem(reorderableState, key = itemKey) { isDragging ->
+                val rowModifier = Modifier
+                    .fillMaxWidth()
+                    .let { if (isLowMemory) it else it.animateItem() }
+                    .reorderDragGraphics(isDragging)
+                    .reorderAccessibilityActions(
+                        reorderMode = reorderMode,
                         canMoveUp = index > 0,
                         canMoveDown = index < filteredStations.lastIndex,
                         onMoveUp = { onMoveStation(index, index - 1) },
                         onMoveDown = { onMoveStation(index, index + 1) }
                     )
+                Row(
+                    modifier = rowModifier,
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(4.dp)
+                ) {
+                    if (reorderMode) {
+                        StationRowCard(
+                            station = station,
+                            modifier = Modifier
+                                .weight(1f)
+                                .longPressDraggableHandle(
+                                    onDragStarted = {
+                                        HapticHelper.performTick(view, HapticCategory.FAVORITE)
+                                    },
+                                    onDragStopped = {
+                                        HapticHelper.performTick(view, HapticCategory.FAVORITE)
+                                    }
+                                ),
+                            onClick = { onStationClick(station) },
+                            isFavourite = true
+                        )
+                        ReorderDragHandle(
+                            modifier = Modifier.draggableHandle(
+                                onDragStarted = {
+                                    HapticHelper.performTick(view, HapticCategory.FAVORITE)
+                                },
+                                onDragStopped = {
+                                    HapticHelper.performTick(view, HapticCategory.FAVORITE)
+                                }
+                            )
+                        )
+                    } else {
+                        SwipeableStationRowCard(
+                            station = station,
+                            modifier = Modifier.weight(1f),
+                            onClick = { onStationClick(station) },
+                            onDismiss = { onRemoveFavourite(station) },
+                            isFavourite = true
+                        )
+                    }
                 }
-                SwipeableStationRowCard(
-                    station = station,
-                    modifier = Modifier.weight(1f),
-                    onClick = { onStationClick(station) },
-                    onDismiss = { onRemoveFavourite(station) },
-                    isFavourite = true
-                )
             }
         }
     }
+}
+
+private fun Modifier.reorderDragGraphics(isDragging: Boolean): Modifier =
+    if (isDragging) {
+        graphicsLayer {
+            scaleX = REORDER_DRAG_SCALE
+            scaleY = REORDER_DRAG_SCALE
+            alpha = REORDER_DRAG_ALPHA
+        }
+    } else {
+        this
+    }
+
+private fun Modifier.reorderAccessibilityActions(
+    reorderMode: Boolean,
+    canMoveUp: Boolean,
+    canMoveDown: Boolean,
+    onMoveUp: () -> Unit,
+    onMoveDown: () -> Unit
+): Modifier {
+    if (!reorderMode) return this
+    val actions = buildList {
+        if (canMoveUp) {
+            add(CustomAccessibilityAction("Move up") { onMoveUp(); true })
+        }
+        if (canMoveDown) {
+            add(CustomAccessibilityAction("Move down") { onMoveDown(); true })
+        }
+    }
+    return if (actions.isEmpty()) this else semantics { customActions = actions }
 }
 
 @OptIn(ExperimentalFoundationApi::class)
@@ -674,10 +788,8 @@ private fun StarredIconTile(
     station: DataRadioStation,
     modifier: Modifier = Modifier,
     reorderMode: Boolean,
-    canMoveUp: Boolean,
-    canMoveDown: Boolean,
-    onMoveUp: () -> Unit,
-    onMoveDown: () -> Unit,
+    dragHandleModifier: Modifier,
+    tileDragModifier: Modifier,
     onClick: () -> Unit,
     onRemove: () -> Unit
 ) {
@@ -694,16 +806,12 @@ private fun StarredIconTile(
         Column(horizontalAlignment = Alignment.CenterHorizontally) {
             StarredIconTileCard(
                 station = station,
+                modifier = tileDragModifier,
                 onClick = onClick,
-                onOpenMenu = { showMenu = true }
+                onOpenMenu = { if (!reorderMode) showMenu = true }
             )
             if (reorderMode) {
-                ReorderStepControls(
-                    canMoveUp = canMoveUp,
-                    canMoveDown = canMoveDown,
-                    onMoveUp = onMoveUp,
-                    onMoveDown = onMoveDown
-                )
+                ReorderDragHandle(modifier = dragHandleModifier)
             }
         }
 
@@ -762,11 +870,12 @@ private fun StarredIconTile(
 @Composable
 private fun StarredIconTileCard(
     station: DataRadioStation,
+    modifier: Modifier = Modifier,
     onClick: () -> Unit,
     onOpenMenu: () -> Unit
 ) {
     ElevatedCard(
-        modifier = Modifier
+        modifier = modifier
             .fillMaxWidth()
             .combinedClickable(
                 onClick = onClick,

@@ -13,8 +13,8 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.FilterChip
+import androidx.compose.material3.FilterChipDefaults
 import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
@@ -26,13 +26,10 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import io.github.antonldev.radiodroid3.R
-import io.github.antonldev.radiodroid3.utils.HapticCategory
-import io.github.antonldev.radiodroid3.utils.HapticHelper
 
 @OptIn(ExperimentalFoundationApi::class)
 @Composable
@@ -57,7 +54,11 @@ internal fun StarredControlsBar(
             FilterChip(
                 selected = true,
                 onClick = onDoneReorder,
-                label = { Text("Done") }
+                label = { Text("Done") },
+                colors = FilterChipDefaults.filterChipColors(
+                    selectedContainerColor = MaterialTheme.colorScheme.primary,
+                    selectedLabelColor = MaterialTheme.colorScheme.onPrimary
+                )
             )
         }
         FilterChip(
@@ -89,56 +90,17 @@ internal fun StarredControlsBar(
 }
 
 @Composable
-internal fun ReorderStepControls(
-    canMoveUp: Boolean,
-    canMoveDown: Boolean,
-    onMoveUp: () -> Unit,
-    onMoveDown: () -> Unit,
+internal fun ReorderDragHandle(
     modifier: Modifier = Modifier
 ) {
-    val view = LocalView.current
-    Row(
-        modifier = modifier,
-        horizontalArrangement = Arrangement.spacedBy(2.dp),
-        verticalAlignment = Alignment.CenterVertically
-    ) {
-        IconButton(
-            onClick = {
-                HapticHelper.performTick(view, HapticCategory.FAVORITE)
-                onMoveUp()
-            },
-            enabled = canMoveUp,
-            modifier = Modifier.size(36.dp)
-        ) {
-            Icon(
-                painter = painterResource(R.drawable.ic_expand_less_black_24dp),
-                contentDescription = "Move up",
-                tint = if (canMoveUp) {
-                    MaterialTheme.colorScheme.primary
-                } else {
-                    MaterialTheme.colorScheme.onSurface.copy(alpha = 0.3f)
-                }
-            )
-        }
-        IconButton(
-            onClick = {
-                HapticHelper.performTick(view, HapticCategory.FAVORITE)
-                onMoveDown()
-            },
-            enabled = canMoveDown,
-            modifier = Modifier.size(36.dp)
-        ) {
-            Icon(
-                painter = painterResource(R.drawable.ic_expand_more_black_24dp),
-                contentDescription = "Move down",
-                tint = if (canMoveDown) {
-                    MaterialTheme.colorScheme.primary
-                } else {
-                    MaterialTheme.colorScheme.onSurface.copy(alpha = 0.3f)
-                }
-            )
-        }
-    }
+    Icon(
+        painter = painterResource(R.drawable.ic_drag_handle_24dp),
+        contentDescription = "Reorder",
+        tint = MaterialTheme.colorScheme.primary,
+        modifier = modifier
+            .size(40.dp)
+            .padding(8.dp)
+    )
 }
 
 @Composable
