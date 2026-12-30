@@ -54,7 +54,7 @@
 <string name="share_action">Dijeli poveznicu stanice s...</string>
 
 <string name="nav_item_stations">Stanice</string>
-<string_item_starred">Favoriti</string>
+<string name="nav_item_starred">Favoriti</string>
 <string name="nav_item_history">Povijest</string>
 <string name="nav_item_settings">Postavke</string>
 <string name="nav_item_alarm">Alarm</string>
@@ -110,7 +110,7 @@ GPLv3 licencom.\nhttps://www.gnu.org/licenses/gpl-3.0.html</string>
 <string name="theme_dark">Tamna</string>
 <string name="settings_accent_color_title">Naglašena boja</string>
 <string name="accent_system_desc">Prati boje pozadine</string>
-<string name="accent_system">Sustav</string> dinamično</string>
+<string name="accent_system">Sustav dinamično</string>
 <string name="accent_blue">Plava</string>
 <string name="accent_green">Zelena</string>
 <string name="accent_yellow">Žuta</string>
@@ -411,7 +411,7 @@ GPLv3 licencom.\nhttps://www.gnu.org/licenses/gpl-3.0.html</string>
 
 <string-array name="actions_station_link">
 <item>Posjeti web-stranicu</item>
-<item>Kopiraj URL prijenosa</string>
+<item>Kopiraj URL prijenosa</item>
 </string-array>
 
 <string name="alert_metered_connection_title">Otkrivena je veza s ograničenim prometom</string>
