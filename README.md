@@ -33,21 +33,38 @@
 
 ## Screenshots
 
+### <img src="docs/icons/phone.svg" width="20" height="20" alt="" /> Phone
+
 <p align="center">
   <img src="docs/screenshots/stations.png" width="28%" alt="Stations with Group Duplicates and Bitrate/Codec Filters" />
+  &nbsp;
   <img src="docs/screenshots/player.png" width="28%" alt="Full Player with Equalizer and Track Lookup" />
+  &nbsp;
   <img src="docs/screenshots/favorites.png" width="28%" alt="Favorites Grid View" />
 </p>
 <p align="center">
   <img src="docs/screenshots/history.png" width="28%" alt="Station History" />
+  &nbsp;
   <img src="docs/screenshots/settings.png" width="28%" alt="Material 3 Settings" />
 </p>
+
+<br />
+
+### <img src="docs/icons/android-auto.svg" width="20" height="20" alt="" /> Android Auto
+
 <p align="center">
   <img src="docs/screenshots/android-auto-browse.png" width="43%" alt="Android Auto Favorites and History Browse" />
+  &nbsp;&nbsp;
   <img src="docs/screenshots/android-auto-player.png" width="43%" alt="Android Auto Now Playing with 15s Rewind" />
 </p>
+
+<br />
+
+### <img src="docs/icons/android-tv.svg" width="20" height="20" alt="" /> Android TV
+
 <p align="center">
   <img src="docs/screenshots/android-tv-stations.png" width="43%" alt="Android TV Station Browser" />
+  &nbsp;&nbsp;
   <img src="docs/screenshots/android-tv-player.png" width="43%" alt="Android TV Now Playing" />
 </p>
 
