@@ -61,6 +61,7 @@ import androidx.compose.ui.unit.dp
 import io.github.antonldev.radiodroid3.R
 import io.github.antonldev.radiodroid3.ui.components.EmptyStateView
 import io.github.antonldev.radiodroid3.ui.components.StationRowCard
+import io.github.antonldev.radiodroid3.ui.components.rememberTvSearchFieldState
 import io.github.antonldev.radiodroid3.ui.components.StationRowSkeletonList
 import io.github.antonldev.radiodroid3.utils.DevicePerformance
 import kotlinx.coroutines.delay
@@ -305,8 +306,10 @@ private fun StationsSearchBar(
     val keyboardController = LocalSoftwareKeyboardController.current
     val focusRequester = remember { FocusRequester() }
     var searchEditNonce by remember { mutableIntStateOf(0) }
+    val tvSearch = rememberTvSearchFieldState()
     LaunchedEffect(focusSearchRequest) {
         if (focusSearchRequest > 0) {
+            tvSearch.activate()
             focusRequester.requestFocus()
             keyboardController?.show()
             onFocusSearchHandled()
@@ -325,10 +328,12 @@ private fun StationsSearchBar(
             searchEditNonce++
             onSearchQueryChange(it)
         },
+        readOnly = tvSearch.readOnly,
         modifier = Modifier
             .fillMaxWidth()
             .padding(horizontal = 16.dp, vertical = 8.dp)
-            .focusRequester(focusRequester),
+            .focusRequester(focusRequester)
+            .then(tvSearch.modifier),
         placeholder = { Text(stringResource(R.string.action_search)) },
         singleLine = true,
         shape = RoundedCornerShape(28.dp),

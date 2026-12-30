@@ -52,6 +52,7 @@ import io.github.antonldev.radiodroid3.station.StationsFilter
 import io.github.antonldev.radiodroid3.ui.components.CollapsibleHeader
 import io.github.antonldev.radiodroid3.ui.components.dismissFocusOnTapOutside
 import io.github.antonldev.radiodroid3.ui.components.rememberScrollHeaderVisibility
+import io.github.antonldev.radiodroid3.ui.components.rememberTvSearchFieldState
 import io.github.antonldev.radiodroid3.ui.theme.RadioDroidTheme
 
 private enum class CategorySortOrder(val label: String) {
@@ -304,10 +305,12 @@ private fun CategoriesHeaderContent(
     onFilterQueryChange: (String) -> Unit,
     onSortOrderChange: (CategorySortOrder) -> Unit
 ) {
+    val tvSearch = rememberTvSearchFieldState()
     val searchField: @Composable (Modifier) -> Unit = { fieldModifier ->
         OutlinedTextField(
             value = filterQuery,
             onValueChange = onFilterQueryChange,
+            readOnly = tvSearch.readOnly,
             placeholder = { Text(stringResource(R.string.action_search)) },
             singleLine = true,
             shape = RoundedCornerShape(28.dp),
@@ -320,7 +323,7 @@ private fun CategoriesHeaderContent(
             } else {
                 null
             },
-            modifier = fieldModifier
+            modifier = fieldModifier.then(tvSearch.modifier)
         )
     }
     val sortChips: @Composable () -> Unit = {

@@ -34,6 +34,7 @@ import androidx.compose.ui.viewinterop.AndroidView
 import io.github.antonldev.radiodroid3.R
 import io.github.antonldev.radiodroid3.players.ExternalPlayerHelper
 import io.github.antonldev.radiodroid3.ui.components.rememberShimmerBrush
+import io.github.antonldev.radiodroid3.ui.components.rememberTvSearchFieldState
 
 private const val DISABLED_ALPHA = 0.45f
 private val VALID_GREEN = Color(0xFF2E7D32)
@@ -44,9 +45,11 @@ internal fun SettingsSearchField(
     onQueryChange: (String) -> Unit,
     modifier: Modifier = Modifier
 ) {
+    val tvSearch = rememberTvSearchFieldState()
     OutlinedTextField(
         value = query,
         onValueChange = onQueryChange,
+        readOnly = tvSearch.readOnly,
         placeholder = { Text("Search settings…") },
         leadingIcon = {
             Icon(
@@ -70,6 +73,7 @@ internal fun SettingsSearchField(
         modifier = modifier
             .fillMaxWidth()
             .padding(horizontal = 16.dp, vertical = 10.dp)
+            .then(tvSearch.modifier)
     )
 }
 

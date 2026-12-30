@@ -61,6 +61,7 @@ import io.github.antonldev.radiodroid3.interfaces.IAdapterRefreshable
 import io.github.antonldev.radiodroid3.station.DataRadioStation
 import io.github.antonldev.radiodroid3.ui.components.CollapsibleHeader
 import io.github.antonldev.radiodroid3.ui.components.SwipeableStationRowCard
+import io.github.antonldev.radiodroid3.ui.components.rememberTvSearchFieldState
 import io.github.antonldev.radiodroid3.ui.components.dismissFocusOnTapOutside
 import io.github.antonldev.radiodroid3.ui.components.rememberLandscapeSearchBarVisible
 import io.github.antonldev.radiodroid3.ui.components.rememberScrollHeaderVisibility
@@ -333,12 +334,15 @@ private fun HistoryFilterField(
     filterQuery: String,
     onFilterQueryChange: (String) -> Unit
 ) {
+    val tvSearch = rememberTvSearchFieldState()
     OutlinedTextField(
         value = filterQuery,
         onValueChange = onFilterQueryChange,
+        readOnly = tvSearch.readOnly,
         modifier = Modifier
             .fillMaxWidth()
-            .padding(horizontal = 16.dp, vertical = 8.dp),
+            .padding(horizontal = 16.dp, vertical = 8.dp)
+            .then(tvSearch.modifier),
         placeholder = { Text(stringResource(R.string.action_search)) },
         singleLine = true,
         shape = RoundedCornerShape(28.dp),

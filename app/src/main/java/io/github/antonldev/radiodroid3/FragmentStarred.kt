@@ -102,6 +102,7 @@ import io.github.antonldev.radiodroid3.ui.components.StarredControlsBar
 import io.github.antonldev.radiodroid3.ui.components.StationArtworkBox
 import io.github.antonldev.radiodroid3.ui.components.StationRowCard
 import io.github.antonldev.radiodroid3.ui.components.SwipeableStationRowCard
+import io.github.antonldev.radiodroid3.ui.components.rememberTvSearchFieldState
 import io.github.antonldev.radiodroid3.ui.theme.RadioDroidTheme
 import io.github.antonldev.radiodroid3.utils.DevicePerformance
 import io.github.antonldev.radiodroid3.utils.HapticCategory
@@ -574,12 +575,15 @@ private fun StarredFilterField(
     filterQuery: String,
     onFilterQueryChange: (String) -> Unit
 ) {
+    val tvSearch = rememberTvSearchFieldState()
     OutlinedTextField(
         value = filterQuery,
         onValueChange = onFilterQueryChange,
+        readOnly = tvSearch.readOnly,
         modifier = Modifier
             .fillMaxWidth()
-            .padding(horizontal = 16.dp, vertical = 8.dp),
+            .padding(horizontal = 16.dp, vertical = 8.dp)
+            .then(tvSearch.modifier),
         placeholder = { Text(stringResource(R.string.action_search)) },
         singleLine = true,
         shape = RoundedCornerShape(28.dp),
