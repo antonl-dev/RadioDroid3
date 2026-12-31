@@ -33,6 +33,7 @@ import androidx.media3.exoplayer.upstream.LoadErrorHandlingPolicy
 import androidx.media3.extractor.metadata.icy.IcyHeaders
 import androidx.media3.extractor.metadata.icy.IcyInfo
 import androidx.media3.extractor.metadata.id3.Id3Frame
+import androidx.media3.extractor.metadata.id3.TextInformationFrame
 import androidx.preference.PreferenceManager
 import io.github.antonldev.radiodroid3.BuildConfig
 import io.github.antonldev.radiodroid3.R
@@ -293,9 +294,13 @@ class ExoPlayerWrapper :
                     onDataSourceShoutcastInfo(ShoutcastInfo(entry))
                 }
                 is Id3Frame -> {
-                    Log.d(TAG, "id3 metadata: $entry")
+                    if (BuildConfig.DEBUG) Log.d(TAG, "id3 metadata: $entry")
                 }
             }
+        }
+        extractId3StreamTitle(metadata)?.let { id3Title ->
+            val rawMetadata = hashMapOf("StreamTitle" to id3Title)
+            onDataSourceStreamLiveInfo(StreamLiveInfo(rawMetadata))
         }
     }
 
@@ -477,5 +482,30 @@ class ExoPlayerWrapper :
         private const val REWIND_BACK_BUFFER_MS = 20_000
         private const val REWIND_RING_BUFFER_BYTES =
             (REWIND_BACK_BUFFER_MS / MS_PER_SECOND_INT) * ESTIMATED_STREAM_BYTES_PER_SEC
+
+        /** Builds a `StreamTitle` string from HLS ID3 text frames (`TPE1`, `TIT2`, `TXXX`). */
+        internal fun extractId3StreamTitle(metadata: Metadata): String? {
+            val frames = (0 until metadata.length()).mapNotNull { metadata[it] as? TextInformationFrame }
+            val customStreamTitle = frames.firstNonBlankValue {
+                it.id == "TXXX" && it.description.equals("StreamTitle", ignoreCase = true)
+            }
+            if (customStreamTitle != null) return customStreamTitle
+            val title = frames.firstNonBlankValue { it.id == "TIT2" }
+            val artist = frames.firstNonBlankValue { it.id == "TPE1" }
+            return combineArtistAndTitle(artist, title)
+        }
+
+        private inline fun List<TextInformationFrame>.firstNonBlankValue(
+            predicate: (TextInformationFrame) -> Boolean
+        ): String? = firstNotNullOfOrNull { frame ->
+            if (!predicate(frame)) return@firstNotNullOfOrNull null
+            frame.values.firstOrNull()?.trim()?.takeIf { it.isNotEmpty() }
+        }
+
+        private fun combineArtistAndTitle(artist: String?, title: String?): String? = when {
+            title != null && artist != null && !title.contains(" - ") -> "$artist - $title"
+            title != null -> title
+            else -> artist
+        }
     }
 }
