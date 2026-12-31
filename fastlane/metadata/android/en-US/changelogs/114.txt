@@ -1,0 +1,5 @@
+- Migrate Settings to Compose Material 3 with search and live toggles
+- Support setting Sleep Timer by time of day with Material 3 time picker
+- Add drag-to-reorder handles in Favourites and Customize Tabs
+- Parse ID3 track titles on HLS radio streams
+- Improve Android TV D-pad navigation, startup speed, and Croatian translation

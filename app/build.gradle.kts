@@ -40,7 +40,7 @@ fun gitHash(): String =
 fun buildDate(): String =
     SimpleDateFormat("yyyy-MM-dd HH:mm:ss", Locale.US).format(Date())
 
-val appVersionName = "1.0.13"
+val appVersionName = "1.0.14"
 
 android {
     namespace = "io.github.antonldev.radiodroid3"
@@ -70,7 +70,7 @@ android {
         minSdk = 23
         targetSdk = 37
 
-        versionCode = 113
+        versionCode = 114
         versionName = appVersionName
 
         multiDexEnabled = true
