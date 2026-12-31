@@ -23,8 +23,8 @@ import java.util.concurrent.TimeUnit
  * Local alarm sound used when the radio station of an alarm cannot be heard
  * (no stream address, network failure, player error, stream stuck buffering...).
  *
- * It is an alarm-category notification whose sound repeats until the user stops it,
- * opens it or the alarm duration is over. It needs no network and plays on the alarm volume.
+ * It is an alarm-category notification that rings once, needs no network and plays on the
+ * alarm volume. It stays until the user stops or opens it, or the alarm duration is over.
  */
 object AlarmBuzzer {
     private const val TAG = "AlarmBuzzer"

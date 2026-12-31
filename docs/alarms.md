@@ -15,14 +15,14 @@ A radio alarm needs the network and a working stream. When the station cannot be
 The fallback sound rings when:
 
 - the stream address cannot be fetched (no network, radio-browser.info unreachable);
-- the station has not started playing 30 seconds after the alarm went off (server down, stream stuck buffering, player error);
+- the station is not playing 30 seconds after the alarm went off (server down, stream stuck buffering, player error);
 - the stream stops for more than 30 seconds while the alarm plays, or the player gives up;
 - headphones or a Bluetooth speaker disconnect while the alarm plays;
 - the alarm goes off on mobile data while **Off-Wi-Fi warning** is on.
 
 It does not ring when you pause, stop or change the station yourself, or when another app takes over the audio. A phone call only pauses the station: it comes back after the call.
 
-The fallback sound is your phone's alarm sound, or your ringtone or notification sound when no alarm sound is set. It plays on the alarm volume and repeats until you tap **Stop**, open the notification or pull down the notification shade. It stops by itself after the alarm duration. Do Not Disturb lets it through as long as alarms are allowed.
+The fallback sound is your phone's alarm sound, or your ringtone or notification sound when no alarm sound is set. It rings once on the alarm volume, and its notification stays until you tap **Stop** or open it, or the alarm duration is over. Do Not Disturb lets it through as long as alarms are allowed.
 
 Notifications must be allowed for RadioDroid3, otherwise the fallback sound cannot play. You can change its sound or vibration in Android's notification settings, under the **Alternative Alarm** category.
 

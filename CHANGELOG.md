@@ -18,8 +18,9 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 
 ### Fixed
 
+- Radio alarms: the fallback alarm sound no longer rings while the station plays, and a stream address found on an early try is no longer lost when a later try fails; the fallback sound rings once instead of repeating
 - Radio alarms play again on recent Android versions: the system refused audio focus to the app woken by the alarm, so the station never started and the alarm stayed silent; the alarm now asks for focus as an alarm, and still plays if focus is refused
-- Radio alarms: when the station cannot be heard (no network, server down, stream stuck buffering, player error, stream dropping for more than 30 seconds, or headphones disconnecting), a local alarm sound now rings until you stop it, for up to the alarm duration; before, the alarm stayed silent unless the stream address itself could not be fetched (see [docs/alarms.md](docs/alarms.md))
+- Radio alarms: when the station cannot be heard (no network, server down, stream stuck buffering, player error, stream dropping for more than 30 seconds, or headphones disconnecting), a local alarm sound now rings; before, the alarm stayed silent unless the stream address itself could not be fetched (see [docs/alarms.md](docs/alarms.md))
 - Station search (by name, country, language or tag) returns results again when the offline station directory is synced; since 1.0.12 every station read from the directory came back empty, so searches showed no station
 - Turning "Show station icons" off now hides icons everywhere right away; before, the first screen to ask still showed icons and the change only fully applied after restarting the app
 - Playback no longer stays stuck on "buffering" after an unrecoverable player error (for example an audio decoder failure, or a stream that keeps failing after the retry timeout); it now stops and shows "Unable to play stream", including in Android Auto
