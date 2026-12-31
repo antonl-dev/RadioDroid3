@@ -62,6 +62,7 @@ import io.github.antonldev.radiodroid3.RadioDroidApp
 import io.github.antonldev.radiodroid3.service.PlayerEvents
 import io.github.antonldev.radiodroid3.service.PlayerServiceUtil
 import io.github.antonldev.radiodroid3.ui.components.formatSleepTimerEnd
+import io.github.antonldev.radiodroid3.ui.components.formatSleepTimerRemaining
 import io.github.antonldev.radiodroid3.ui.components.openSleepTimerDialog
 import io.github.antonldev.radiodroid3.ui.theme.RadioDroidTheme
 import io.github.antonldev.radiodroid3.utils.HapticCategory
@@ -204,8 +205,6 @@ private fun AlarmsScreen(
     }
 }
 
-private const val SECONDS_PER_MINUTE_LONG = 60L
-
 @Composable
 private fun SleepTimerQuickCard(
     timerSeconds: Long,
@@ -213,8 +212,6 @@ private fun SleepTimerQuickCard(
     onClearClick: () -> Unit
 ) {
     val context = LocalContext.current
-    val mins = timerSeconds / SECONDS_PER_MINUTE_LONG
-    val secs = timerSeconds % SECONDS_PER_MINUTE_LONG
     ElevatedCard(
         modifier = Modifier
             .fillMaxWidth()
@@ -242,7 +239,7 @@ private fun SleepTimerQuickCard(
                 )
                 Text(
                     text = if (timerSeconds > 0L) {
-                        String.format(Locale.US, "%02d:%02d remaining", mins, secs) + " · " +
+                        "${formatSleepTimerRemaining(timerSeconds)} remaining · " +
                             stringResource(R.string.sleep_timer_stops_at, formatSleepTimerEnd(context, timerSeconds))
                     } else {
                         "Tap to stop playback automatically"

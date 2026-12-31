@@ -1,6 +1,5 @@
 package io.github.antonldev.radiodroid3.ui.components
 
-import android.app.TimePickerDialog
 import android.content.Context
 import android.graphics.Color
 import android.graphics.drawable.ColorDrawable
@@ -18,12 +17,18 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
+import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.SegmentedButton
+import androidx.compose.material3.SegmentedButtonDefaults
+import androidx.compose.material3.SingleChoiceSegmentedButtonRow
 import androidx.compose.material3.Slider
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
+import androidx.compose.material3.TimePicker
+import androidx.compose.material3.rememberTimePickerState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -53,14 +58,29 @@ import io.github.antonldev.radiodroid3.utils.HapticCategory
 import io.github.antonldev.radiodroid3.utils.HapticHelper
 import kotlinx.coroutines.delay
 import java.util.Calendar
+import java.util.Locale
 import kotlin.math.roundToInt
 
 private const val MAX_SLEEP_MINUTES = 120
 private const val SECONDS_PER_MINUTE = 60L
+private const val SECONDS_PER_HOUR = 3600L
 private const val MINUTES_PER_HOUR = 60
 private const val ONE_SECOND_MS = 1000L
 private const val SUGGESTED_END_MINUTES_AHEAD = 60
 private val SLEEP_PRESET_MINUTES = listOf(15, 30, 45, 60, 90)
+
+/** Formats [seconds] as H:MM:SS when >= 1 hour, or MM:SS when under 1 hour. */
+fun formatSleepTimerRemaining(seconds: Long): String {
+    val safeSeconds = seconds.coerceAtLeast(0L)
+    val hours = safeSeconds / SECONDS_PER_HOUR
+    val mins = (safeSeconds % SECONDS_PER_HOUR) / SECONDS_PER_MINUTE
+    val secs = safeSeconds % SECONDS_PER_MINUTE
+    return if (hours > 0L) {
+        String.format(Locale.US, "%d:%02d:%02d", hours, mins, secs)
+    } else {
+        String.format(Locale.US, "%02d:%02d", mins, secs)
+    }
+}
 
 /** Local time of day, formatted the way the user's device shows times (12 or 24 hours). */
 fun formatTimeOfDay(context: Context, hour: Int, minute: Int): String {
@@ -113,13 +133,7 @@ private fun SleepTimerDialogContent(
 
     AlertDialog(
         onDismissRequest = onDismiss,
-        title = {
-            Text(
-                stringResource(
-                    if (state.mode == Mode.END_TIME) R.string.sleep_timer_title_end_time else R.string.sleep_timer_title
-                )
-            )
-        },
+        title = { Text(stringResource(R.string.settings_alarm_sleep_timer)) },
         text = { SleepTimerDialogBody(state, remainingSeconds) },
         confirmButton = {
             val view = LocalView.current
@@ -161,8 +175,13 @@ private fun confirmationText(context: Context, choice: SleepTimerChoice): String
         context.getString(R.string.sleep_timer_stops_at, formatTimeOfDay(context, choice.hour, choice.minute))
 }
 
+@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 private fun SleepTimerDialogBody(state: SleepTimerDialogState, remainingSeconds: Long) {
+    val modes = listOf(
+        Mode.DURATION to stringResource(R.string.sleep_timer_mode_duration),
+        Mode.END_TIME to stringResource(R.string.sleep_timer_mode_end_time)
+    )
     Column(
         modifier = Modifier.fillMaxWidth(),
         horizontalAlignment = Alignment.CenterHorizontally,
@@ -171,17 +190,15 @@ private fun SleepTimerDialogBody(state: SleepTimerDialogState, remainingSeconds:
         if (remainingSeconds > 0L) {
             ActiveTimerBadge(remainingSeconds)
         }
-        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            FilterChip(
-                selected = state.mode == Mode.DURATION,
-                onClick = { state.mode = Mode.DURATION },
-                label = { Text(stringResource(R.string.sleep_timer_mode_duration)) }
-            )
-            FilterChip(
-                selected = state.mode == Mode.END_TIME,
-                onClick = { state.mode = Mode.END_TIME },
-                label = { Text(stringResource(R.string.sleep_timer_mode_end_time)) }
-            )
+        SingleChoiceSegmentedButtonRow(modifier = Modifier.fillMaxWidth()) {
+            modes.forEachIndexed { index, (mode, label) ->
+                SegmentedButton(
+                    selected = state.mode == mode,
+                    onClick = { state.mode = mode },
+                    shape = SegmentedButtonDefaults.itemShape(index = index, count = modes.size),
+                    label = { Text(label) }
+                )
+            }
         }
         when (state.mode) {
             Mode.DURATION -> DurationPicker(state.minutes) { state.minutes = it }
@@ -194,20 +211,18 @@ private fun SleepTimerDialogBody(state: SleepTimerDialogState, remainingSeconds:
 private fun ActiveTimerBadge(remainingSeconds: Long) {
     val context = LocalContext.current
     Surface(
+        modifier = Modifier.fillMaxWidth(),
         shape = RoundedCornerShape(12.dp),
         color = MaterialTheme.colorScheme.secondaryContainer
     ) {
         Column(
-            modifier = Modifier.padding(horizontal = 12.dp, vertical = 6.dp),
+            modifier = Modifier.padding(horizontal = 14.dp, vertical = 8.dp),
             horizontalAlignment = Alignment.CenterHorizontally
         ) {
             Text(
-                text = stringResource(
-                    R.string.sleep_timer,
-                    (remainingSeconds / SECONDS_PER_MINUTE).toInt(),
-                    (remainingSeconds % SECONDS_PER_MINUTE).toInt()
-                ),
-                style = MaterialTheme.typography.labelLarge,
+                text = formatSleepTimerRemaining(remainingSeconds),
+                style = MaterialTheme.typography.titleMedium,
+                fontWeight = FontWeight.SemiBold,
                 color = MaterialTheme.colorScheme.onSecondaryContainer
             )
             Text(
@@ -249,42 +264,79 @@ private fun DurationPicker(minutes: Float, onMinutesChange: (Float) -> Unit) {
     }
 }
 
+@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 private fun EndTimePicker(
     endTime: SleepTimerEndTime.HourMinute,
     onEndTimeChange: (SleepTimerEndTime.HourMinute) -> Unit
 ) {
     val context = LocalContext.current
-    val pickTime = {
-        TimePickerDialog(
-            context,
-            { _, hour, minute -> onEndTimeChange(SleepTimerEndTime.HourMinute(hour, minute)) },
-            endTime.hour,
-            endTime.minute,
-            DateFormat.is24HourFormat(context)
-        ).show()
-    }
+    var showTimePicker by remember { mutableStateOf(false) }
     val secondsLeft = SleepTimerChoice.EndTime(endTime.hour, endTime.minute).seconds(System.currentTimeMillis())
     // Round up so 12:40 picked at 11:35:20 reads "1 h 05 min", like the clock difference.
     val totalMinutes = (secondsLeft + SECONDS_PER_MINUTE.toInt() - 1) / SECONDS_PER_MINUTE.toInt()
-    Text(
-        text = formatTimeOfDay(context, endTime.hour, endTime.minute),
-        style = MaterialTheme.typography.headlineMedium,
-        fontWeight = FontWeight.SemiBold,
-        color = MaterialTheme.colorScheme.primary,
-        modifier = Modifier.clickable(onClick = pickTime)
-    )
-    Text(
-        text = stringResource(
-            R.string.sleep_timer_in,
-            totalMinutes / MINUTES_PER_HOUR,
-            totalMinutes % MINUTES_PER_HOUR
-        ),
-        style = MaterialTheme.typography.bodyMedium,
-        color = MaterialTheme.colorScheme.onSurfaceVariant
-    )
-    TextButton(onClick = pickTime) {
-        Text(stringResource(R.string.sleep_timer_change_time))
+    val hours = totalMinutes / MINUTES_PER_HOUR
+    val mins = totalMinutes % MINUTES_PER_HOUR
+
+    Surface(
+        modifier = Modifier
+            .fillMaxWidth()
+            .clickable { showTimePicker = true },
+        shape = RoundedCornerShape(16.dp),
+        color = MaterialTheme.colorScheme.surfaceContainerHigh
+    ) {
+        Column(
+            modifier = Modifier.padding(horizontal = 16.dp, vertical = 14.dp),
+            horizontalAlignment = Alignment.CenterHorizontally,
+            verticalArrangement = Arrangement.spacedBy(4.dp)
+        ) {
+            Text(
+                text = formatTimeOfDay(context, endTime.hour, endTime.minute),
+                style = MaterialTheme.typography.headlineMedium,
+                fontWeight = FontWeight.SemiBold,
+                color = MaterialTheme.colorScheme.primary
+            )
+            Text(
+                text = if (hours > 0) {
+                    stringResource(R.string.sleep_timer_in, hours, mins)
+                } else {
+                    "In $mins min"
+                },
+                style = MaterialTheme.typography.bodyMedium,
+                color = MaterialTheme.colorScheme.onSurfaceVariant
+            )
+            Text(
+                text = stringResource(R.string.sleep_timer_change_time),
+                style = MaterialTheme.typography.labelLarge,
+                color = MaterialTheme.colorScheme.primary
+            )
+        }
+    }
+
+    if (showTimePicker) {
+        val pickerState = rememberTimePickerState(
+            initialHour = endTime.hour,
+            initialMinute = endTime.minute,
+            is24Hour = DateFormat.is24HourFormat(context)
+        )
+        AlertDialog(
+            onDismissRequest = { showTimePicker = false },
+            title = { Text(stringResource(R.string.sleep_timer_change_time)) },
+            text = { TimePicker(state = pickerState) },
+            confirmButton = {
+                Button(onClick = {
+                    onEndTimeChange(SleepTimerEndTime.HourMinute(pickerState.hour, pickerState.minute))
+                    showTimePicker = false
+                }) {
+                    Text(stringResource(android.R.string.ok))
+                }
+            },
+            dismissButton = {
+                TextButton(onClick = { showTimePicker = false }) {
+                    Text(stringResource(android.R.string.cancel))
+                }
+            }
+        )
     }
 }
 
