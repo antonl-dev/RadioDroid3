@@ -12,6 +12,8 @@ jobs:
   build-and-test:
     name: Test & Build Debug
     runs-on: ubuntu-latest
+    permissions:
+      contents: read
 
     steps:
       - uses: actions/checkout@v7
